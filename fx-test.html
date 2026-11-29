@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>直播特效測試</title>
+<!-- 測試頁（CÉON 11/29「開始測試」）：確認 iPhone 能不能讀到直播畫面、找到 Chance 的臉、把皇冠／墨鏡／鬼臉戴上去。
+     影片用 11/25 第一次手機開播的錄影（Cloudflare Stream，跟直播同一個網域）。不連後台、不記錄任何東西。 -->
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0a08;color:#f1ece3;font:17px/1.55 -apple-system,"PingFang TC",sans-serif}
+main{max-width:480px;margin:0 auto;padding:14px 14px 40px}
+h1{font-size:22px;margin:6px 0 10px}
+.stage{position:relative;width:100%;aspect-ratio:9/16;background:#000;border-radius:16px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.row{display:flex;gap:10px;margin:14px 0}
+.row button{flex:1;min-height:50px;border-radius:25px;border:1px solid rgba(217,184,126,.5);background:transparent;color:#E8D3A6;font:700 17px -apple-system,"PingFang TC",sans-serif}
+.row button.on{background:linear-gradient(180deg,#EED39F,#C9A266);color:#1A140C;border:0}
+#play{width:100%;min-height:54px;border-radius:27px;border:0;background:#FE2C55;color:#fff;font:700 18px -apple-system,"PingFang TC",sans-serif;margin-top:12px}
+.st{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);font-size:17px}
+.st b{display:inline-block;min-width:1.4em}
+.ok{color:#7fd19b}.bad{color:#ff8a8a}.wait{color:#e8c878}
+</style></head><body><main>
+<h1>直播特效測試</h1>
+<div class="stage"><video id="v" playsinline muted crossorigin="anonymous" preload="auto"></video><canvas id="fx"></canvas></div>
+<button id="play" type="button">▶ 開始測試</button>
+<div class="row"><button type="button" data-fx="crown" class="on">👑 皇冠</button><button type="button" data-fx="shades">😎 墨鏡</button><button type="button" data-fx="clown">🤡 鬼臉</button></div>
+<div class="st" id="s1"><b class="wait">…</b> 1. 讀得到直播畫面</div>
+<div class="st" id="s2"><b class="wait">…</b> 2. 找臉的程式載入</div>
+<div class="st" id="s3"><b class="wait">…</b> 3. 找到 Chance 的臉</div>
+<div class="st" id="s4">速度：—</div>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script type="module">
+const SRC = "https://customer-f8qkcer7nrw72sl1.cloudflarestream.com/7d2555030010b4023cc66202913d26cf/manifest/video.m3u8";
+const v = document.getElementById("v"), cv = document.getElementById("fx"), ctx = cv.getContext("2d");
+const mark = (id, ok, txt) => { const el = document.getElementById(id); el.querySelector("b").className = ok === true ? "ok" : ok === false ? "bad" : "wait"; el.querySelector("b").textContent = ok === true ? "✓" : ok === false ? "✗" : "…"; if (txt) el.lastChild.textContent = " " + txt; };
+/* 三個特效（跟 Figma「直播特效」頁同一份圖） */
+const SVG = {
+ crown: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="124" viewBox="0 0 200 124"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".55" stop-color="#E8C878"/><stop offset="1" stop-color="#A87C2A"/></linearGradient></defs><path d="M14 96 L6 26 L56 62 L100 6 L144 62 L194 26 L186 96 Z" fill="url(#g)" stroke="#7A5A1C" stroke-width="4" stroke-linejoin="round"/><rect x="12" y="92" width="176" height="26" rx="8" fill="url(#g)" stroke="#7A5A1C" stroke-width="4"/><circle cx="6" cy="26" r="9" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="100" cy="8" r="10" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="194" cy="26" r="9" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="100" cy="105" r="9" fill="#FE2C55" stroke="#7A5A1C" stroke-width="3"/><circle cx="58" cy="105" r="7" fill="#4FA3FF" stroke="#7A5A1C" stroke-width="3"/><circle cx="142" cy="105" r="7" fill="#4FA3FF" stroke="#7A5A1C" stroke-width="3"/></svg>`,
+ shades: `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="74" viewBox="0 0 220 74"><path d="M2 14 H218" stroke="#111" stroke-width="8" stroke-linecap="round"/><path d="M10 12 H96 Q100 12 99 18 L94 50 Q91 68 70 68 H36 Q16 68 12 50 L8 18 Q7 12 10 12 Z" fill="#141414" stroke="#E8C878" stroke-width="4"/><path d="M124 12 H210 Q213 12 212 18 L208 50 Q204 68 184 68 H150 Q129 68 126 50 L121 18 Q120 12 124 12 Z" fill="#141414" stroke="#E8C878" stroke-width="4"/><path d="M96 20 Q110 10 124 20" fill="none" stroke="#E8C878" stroke-width="5"/><path d="M24 24 L44 24 M24 34 L36 34" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M138 24 L158 24 M138 34 L150 34" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/></svg>`,
+ clown: `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96"><path d="M80 62 C60 48 34 50 22 66 C14 76 2 74 0 64 C8 84 34 86 52 78 C64 72 74 68 80 66 C86 68 96 72 108 78 C126 86 152 84 160 64 C158 74 146 76 138 66 C126 50 100 48 80 62 Z" fill="#2A1A10"/><circle cx="80" cy="30" r="26" fill="#FF3B3B" stroke="#B11212" stroke-width="3"/><circle cx="71" cy="21" r="8" fill="#fff" opacity=".75"/></svg>`
+};
+const IMG = {}; for (const k in SVG) { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG[k]); IMG[k] = im; }
+let fx = "crown";
+document.querySelectorAll("[data-fx]").forEach((b) => b.addEventListener("click", () => { fx = b.dataset.fx; document.querySelectorAll("[data-fx]").forEach((x) => x.classList.toggle("on", x === b)); }));
+
+function attach() {
+  if (v.canPlayType("application/vnd.apple.mpegurl") && /iPhone|iPad|iPod|Macintosh.*Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent)) { v.src = SRC; return "iPhone 內建播放器"; }
+  if (window.Hls && Hls.isSupported()) { const h = new Hls(); h.loadSource(SRC); h.attachMedia(v); return "hls.js"; }
+  v.src = SRC; return "內建播放器";
+}
+/* 1. 讀得到畫面嗎：把一格畫到小畫布上，讀像素（被擋會丟 SecurityError；讀到全黑也算不行） */
+function canRead() {
+  const c = document.createElement("canvas"); c.width = 64; c.height = 112; const x = c.getContext("2d", { willReadFrequently: true });
+  try { x.drawImage(v, 0, 0, 64, 112); const d = x.getImageData(0, 0, 64, 112).data; let sum = 0; for (let i = 0; i < d.length; i += 16) sum += d[i] + d[i + 1] + d[i + 2]; return sum > 2000 ? "ok" : "black"; }
+  catch (e) { return "blocked:" + (e && e.name); }
+}
+let detector = null;
+async function loadDetector() {
+  try {
+    const t0 = performance.now();
+    const vis = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const files = await vis.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    detector = await vis.FaceDetector.createFromOptions(files, { baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite", delegate: "CPU" }, runningMode: "VIDEO", minDetectionConfidence: 0.5 });
+    mark("s2", true, "2. 找臉的程式載入（" + Math.round(performance.now() - t0) + " 毫秒）");
+  } catch (e) { mark("s2", false, "2. 找臉的程式載入失敗：" + (e && e.message || e)); }
+}
+/* 臉的位置 → 特效位置（用兩眼算大小和角度，跟著頭轉） */
+let sm = null, found = 0, frames = 0, msSum = 0, lastLog = performance.now();
+function draw(face) {
+  const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+  ctx.clearRect(0, 0, W, H);
+  if (!face) return;
+  const vw = v.videoWidth, vh = v.videoHeight, s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;   // object-fit: cover
+  const P = (k) => ({ x: ox + k.x * vw * s, y: oy + k.y * vh * s });
+  const kp = face.keypoints; if (!kp || kp.length < 4) return;
+  const eR = P(kp[0]), eL = P(kp[1]), nose = P(kp[2]);
+  const cx = (eR.x + eL.x) / 2, cy = (eR.y + eL.y) / 2, dist = Math.hypot(eL.x - eR.x, eL.y - eR.y), ang = Math.atan2(eL.y - eR.y, eL.x - eR.x);
+  const cur = { cx, cy, dist, ang, nx: nose.x, ny: nose.y };
+  if (!sm) sm = cur; else for (const k in cur) sm[k] += (cur[k] - sm[k]) * 0.45;   // 讓特效不要抖
+  const im = IMG[fx]; if (!im.complete) return;
+  ctx.save();
+  if (fx === "crown") { const w = sm.dist * 2.6, h = w * 124 / 200; ctx.translate(sm.cx, sm.cy); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -sm.dist * 1.15 - h, w, h); }
+  if (fx === "shades") { const w = sm.dist * 2.35, h = w * 74 / 220; ctx.translate(sm.cx, sm.cy); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -h * 0.42, w, h); }
+  if (fx === "clown") { const w = sm.dist * 1.9, h = w * 96 / 160; ctx.translate(sm.nx, sm.ny); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -h * (30 / 96), w, h); }
+  ctx.restore();
+}
+function loop() {
+  if (!v.paused && !v.ended && detector && v.readyState >= 2) {
+    const t0 = performance.now();
+    let face = null;
+    try { const r = detector.detectForVideo(v, t0); face = r && r.detections && r.detections[0] || null; } catch (e) { mark("s3", false, "3. 找臉出錯：" + (e && e.message || e)); }
+    const ms = performance.now() - t0; frames++; msSum += ms; if (face) found++;
+    draw(face);
+    if (performance.now() - lastLog > 1000) {
+      document.getElementById("s4").textContent = "速度：每次找臉 " + (msSum / frames).toFixed(0) + " 毫秒，大約每秒 " + Math.min(60, Math.round(1000 / Math.max(16, msSum / frames))) + " 次；找到臉 " + Math.round(found / frames * 100) + "%";
+      if (found > 0) mark("s3", true, "3. 找到 Chance 的臉（" + Math.round(found / frames * 100) + "% 的畫面）");
+      frames = 0; msSum = 0; found = 0; lastLog = performance.now();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.getElementById("play").addEventListener("click", async () => {
+  const how = attach(); mark("s1", null, "1. 讀直播畫面（" + how + "）…");
+  try { await v.play(); } catch (e) { mark("s1", false, "1. 影片播不起來：" + (e && e.message || e)); return; }
+  document.getElementById("play").textContent = "測試中…";
+  setTimeout(() => { const r = canRead(); mark("s1", r === "ok", r === "ok" ? "1. 讀得到直播畫面（" + how + "）" : r === "black" ? "1. 讀到的是全黑畫面（" + how + "）" : "1. 被瀏覽器擋住，讀不到畫面（" + r + "）"); }, 2500);
+  loadDetector(); loop();
+});
+</script>
+</main></body></html>
