@@ -3937,6 +3937,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #terms-sheet .tm-doc .tm-kv{font:400 15px/1.75 -apple-system,"PingFang TC",system-ui,sans-serif!important;gap:12px;margin-bottom:4px}
 #terms-sheet .tm-doc .tm-kv span:first-child{width:84px}
 #terms-sheet .tm-doc .tm-kv span:last-child{min-width:0;overflow-wrap:anywhere}
+#terms-sheet .tm-doc .tm-new{border:1.5px solid rgba(230,203,149,.55);border-radius:12px;padding:12px 14px;margin:0 0 18px;font-size:16px;line-height:1.7}#terms-sheet .tm-doc .tm-new ol{margin:6px 0 0;padding-left:1.2em}#terms-sheet .tm-doc .tm-new li{margin:4px 0}   /* 隱私 P1（CÉON 11/30）：政策最上面的版本日期與「這次改了什麼」 */
 #terms-sheet .tm-doc .tm-meta{font:400 14px/1.7 -apple-system,"PingFang TC",system-ui,sans-serif!important;margin-top:24px}
 #terms-sheet .tm-kv span:first-child{color:rgba(255,255,255,.55)}
 #terms-sheet .tm-kv span:last-child{color:#fff}
@@ -13249,7 +13250,8 @@ window.ALBUM_SWITCH = {
 <li>2026 年 8 月 21 日以前購買 SIGNAL 私訊頻道者（含已停售的 feed-pass 方案），頻道更新依原公告至 2027 年 6 月；已停售商品的兌換碼永久有效。</li>
 </ol>
 <div class="tm-meta">版本日期：2026 年 11 月 22 日</div>`;
-  var PRIVACY_HTML = DOC_EN ? `<p>This notice is given under Article 8 of Taiwan's Personal Data Protection Act.</p>
+  var PRIVACY_HTML = DOC_EN ? `<div class="tm-new"><b>Version: November 30, 2026</b><br>What changed this time:<ol><li>New: "CHANCE News" (new songs, ticket sales, member offers). It is optional and off unless you join; you can leave any time.</li><li>Microsoft Clarity only runs after you tap "Accept" on the cookie notice; pages with your name, phone or seat are hidden from it.</li><li>We now list every service that handles your data, including services outside Taiwan and the AI tool we use to sort support emails.</li></ol></div>
+<p>This notice is given under Article 8 of Taiwan's Personal Data Protection Act.</p>
 <h3>1. Who collects your data</h3>
 <p>夏米爾企業社 (Xiamier Enterprise), Business ID 38472654.</p>
 <h3>2. Why we collect it</h3>
@@ -13261,6 +13263,9 @@ window.ALBUM_SWITCH = {
 <li>Managing digital content licences and preventing misuse</li>
 <li>Customer service, disputes and refunds</li>
 <li>Records we must keep or report by law</li>
+<li>Anonymous usage statistics, to see which features are used and fix problems</li>
+<li>Website analytics to improve the service (codes 135, 157): <strong>only if you accept analytics cookies</strong></li>
+<li>Marketing (code 040): <strong>only if you choose to join "CHANCE News"</strong>, to send news about new CHANCE / THE SKY releases, events and ticket sales, and member offers</li>
 </ol>
 <h3>3. What we collect</h3>
 <ol>
@@ -13270,25 +13275,42 @@ window.ALBUM_SWITCH = {
 <li><strong>Purchase records</strong> (items, amounts, order numbers, times)</li>
 <li><strong>Ticket and entry records</strong> (seat, ticket number, transfers, entry time)</li>
 <li><strong>Notification subscription</strong> (only if you turn notifications on)</li>
-<li><strong>Usage data</strong> (only after you tap "Accept" on the cookie notice: taps, scrolling, time spent on each screen and device type; text you type is masked)</li>
+<li><strong>CHANCE News record</strong>: whether you joined, when you joined or left, where (App invitation or My account), and the policy version at that time</li>
+<li><strong>Usage data</strong> (only after you tap "Accept" on the cookie notice): pages viewed, taps and scrolling, device and browser type, approximate region. Text you type and pages with your name, phone or seat are hidden; no payment data</li>
+<li><strong>Anonymous statistics</strong> (recorded without signing in): a random device ID, tabs used and time spent, tracks played, device type, approximate city. No name, email or phone</li>
 <li>Card details are collected and processed by ECPay; we never see or store them.</li>
 </ol>
 <h3>4. How long, where, by whom, how</h3>
-<div class="tm-kv"><span>How long</span><span>From collection until the service ends or the legal retention period ends</span></div>
+<div class="tm-kv"><span>How long</span><span>From collection until the service ends or the legal retention period ends. CHANCE News: from when you join until you leave; after you leave we keep only a "left" record and your email, so we never send you marketing again</span></div>
 <div class="tm-kv"><span>Where</span><span>Taiwan, and the countries where the processors below run their servers (including outside Taiwan)</span></div>
-<div class="tm-kv"><span>By whom</span><span>Us; ECPay (payments); Cloudflare, Inc. (data storage and hosting); Resend, Inc. (email); Microsoft Corporation (Clarity usage analytics, only after you accept cookies); the courier or Chunghwa Post when merch is shipped; and authorities with legal powers to investigate</span></div>
-<div class="tm-kv"><span>How</span><span>Electronic files, over the internet and by email</span></div>
-<p>The cloud and email providers' servers are outside Taiwan, so your data is transferred abroad for processing. By completing a purchase you acknowledge this.</p>
-<h3>5. Your rights</h3>
-<p>Under Article 3 of the Act you may ask to view, copy, add to, correct, stop the collection or use of, or delete your personal data. Email heartbeats0693@gmail.com from the address you bought with; we will handle it within 15 days (extendable by 15 days with notice). A reasonable fee may apply as allowed by law.</p>
-<h3>6. If you don't provide data</h3>
-<p>Without an email address we cannot complete a purchase or send codes and tickets. Without a name and mobile number we cannot sell event tickets or merch; without delivery details we cannot ship.</p>
-<h3>7. Security and browser storage</h3>
+<div class="tm-kv"><span>By whom</span><span>Us; ECPay (payments); Cloudflare, Inc. (data storage and hosting); Resend, Inc. (email); Google LLC (our Gmail support inbox); Anthropic, PBC (AI tool that helps us sort support emails and run operations); Microsoft Corporation (Clarity analytics, only if you accept cookies); the event organiser or venue (only the name, last 4 digits of the mobile number, seat and ticket number needed for entry checks at that event); the courier or Chunghwa Post when merch is shipped; and authorities with legal powers to investigate</span></div>
+<div class="tm-kv"><span>How</span><span>Electronic files, over the internet, by email and through in-app notices</span></div>
+<p>The cloud, email, analytics and AI providers' servers are outside Taiwan, so your data is transferred abroad for processing. By completing a purchase or joining you acknowledge this.</p>
+<h3>5. CHANCE News (marketing)</h3>
+<ol>
+<li><strong>Completely optional</strong>: joining or not does not affect buying, unlocking, using tickets or any other service.</li>
+<li><strong>How to join</strong>: through the invitation in the app or in My account. We never tick it for you or bundle it with any other agreement. Before you join we tell you what you will receive, how, and that not joining changes nothing.</li>
+<li><strong>If you gave us your email before this update</strong>: it was only used for orders, tickets and support. We will only send you CHANCE News if you join.</li>
+<li><strong>What you get</strong>: new songs and releases, events and ticket sales, member offers, by email and in-app notices. We keep it infrequent.</li>
+<li><strong>Leave any time, effective immediately</strong>: tap "Unsubscribe" at the bottom of any email (no sign-in needed), turn off "CHANCE News" in My account, or email heartbeats0693@gmail.com. Service messages (tickets, orders, refunds) are not affected.</li>
+<li><strong>Member offers</strong> follow the terms, period and conditions announced each time.</li>
+<li><strong>Under 18</strong>: please get a parent's or legal guardian's consent before joining.</li>
+</ol>
+<h3>6. Cookies and analytics</h3>
+<p>Necessary cookies and browser storage keep you signed in, remember what you unlocked, your card collection and playback preferences; the app needs them to work.</p>
+<p>Analytics cookies (Microsoft Clarity) only start after you tap "Accept" on the cookie notice. "Decline" or no answer means they never start. We have set Clarity to hide text you type and the pages with your name, phone or seat; payment happens on ECPay's page and is not recorded. We do not use this data to identify you. For how Microsoft handles it, see the Microsoft Privacy Statement (privacy.microsoft.com). To change your choice, tap <b class="tm-link" data-ck-reset>Change cookie settings</b>.</p>
+<h3>7. Your rights</h3>
+<p>Under Article 3 of the Act you may ask to view, copy, add to, correct, stop the collection or use of, or delete your personal data. Email heartbeats0693@gmail.com from the address you bought with; we will handle it within 15 days (extendable by 15 days with notice). A reasonable fee may apply as allowed by law. Leaving CHANCE News needs no reason and is free.</p>
+<h3>8. If you don't provide data</h3>
+<p>Without an email address we cannot complete a purchase or send codes and tickets. Without a name and mobile number we cannot sell event tickets or merch; without delivery details we cannot ship. Not joining CHANCE News or not accepting analytics cookies does not affect any purchase or use.</p>
+<h3>9. Security and browser storage</h3>
 <p>We use HTTPS across the site and access controls; no internet transfer is perfectly secure. The app uses your browser's local storage for unlock status, sign-in, card collection progress and playback preferences; this stays on your device, and your email and code are only sent to us to check access when you unlock or play paid content.</p>
-<p>We use Microsoft Clarity to see how people use the app so we can make it better. It only runs after you tap "Accept" on the cookie notice. It uses cookies and records taps, scrolling and time spent on each screen; text you type is masked. We do not use this data to identify you. For how Microsoft handles it, see the Microsoft Privacy Statement (privacy.microsoft.com). To change your choice, tap <b class="tm-link" data-ck-reset>choose cookie settings again</b>.</p>
-<h3>8. Minors</h3>
+<h3>10. Minors</h3>
 <p>Buyers under 18 need consent from a parent or legal guardian.</p>
-<div class="tm-meta">Updated: November 16, 2026</div>` : `<p>依《個人資料保護法》第 8 條規定告知如下。</p>
+<h3>11. Changes to this policy</h3>
+<p>When this policy changes, we tell you in the app and update the version date. <strong>We will always ask for your consent before using your data for a new purpose.</strong></p>
+<div class="tm-meta">Updated: November 30, 2026</div>` : `<div class="tm-new"><b>版本日期：2026 年 11 月 30 日</b><br>這次改了什麼：<ol><li>新增「CHANCE 最新消息」（新歌、開賣、會員優惠）：完全自願，你沒有加入就不會收到，可以隨時取消。</li><li>Microsoft Clarity 只在你於 cookie 提示按「接受」後才會啟用；有姓名、手機、座位的頁面會遮住。</li><li>寫清楚所有會處理你資料的服務，包含境外的服務，和我們用來整理客服來信的 AI 工具。</li></ol></div>
+<p>依《個人資料保護法》第 8 條規定告知如下。</p>
 <h3>一、蒐集機構</h3>
 <p>夏米爾企業社（統一編號 38472654）</p>
 <h3>二、蒐集目的</h3>
@@ -13300,6 +13322,9 @@ window.ALBUM_SWITCH = {
 <li>數位內容授權管理與防盜用</li>
 <li>客戶服務、爭議處理與退費作業</li>
 <li>依法令規定的保存與申報</li>
+<li>服務品質統計（匿名使用統計，用來了解哪些功能有人用、修正問題）</li>
+<li>網站使用分析與改善服務（代號 135 資（通）訊服務、157 調查、統計與研究分析）：<strong>僅在你同意使用分析 Cookie 時</strong></li>
+<li>行銷（代號 040 行銷）：<strong>僅在你主動選擇「加入 CHANCE 最新消息」時</strong>，寄送 CHANCE／THE SKY 的新作品、活動與售票、會員優惠消息</li>
 </ol>
 <h3>三、個人資料類別</h3>
 <ol>
@@ -13309,25 +13334,41 @@ window.ALBUM_SWITCH = {
 <li><strong>購買紀錄</strong>（商品、金額、訂單編號、時間）</li>
 <li><strong>票券與入場紀錄</strong>（座位、票號、轉讓紀錄、入場時間）</li>
 <li><strong>通知訂閱資料</strong>（僅在你開啟新動態通知時）</li>
-<li><strong>使用紀錄</strong>（僅在你於 cookie 提示按「接受」之後：在 App 裡的點擊、滑動、停留時間與裝置類型；你輸入的文字會被遮住）</li>
+<li><strong>最新消息的選擇紀錄</strong>：是否加入、加入與取消的時間、加入的地方（App 的邀請或「我的帳號」）、當時的條款版本</li>
+<li><strong>使用行為資料</strong>（僅在你同意分析 Cookie 時）：瀏覽的頁面、點擊與捲動、裝置與瀏覽器類型、概略地區；你輸入的文字和有姓名、手機、座位的頁面會遮住；不含付款資料</li>
+<li><strong>匿名使用統計</strong>（不需登入就會記錄）：隨機產生的裝置代號、使用的分頁與停留時間、播放的曲目、裝置類型、概略城市；不含姓名、信箱、電話</li>
 <li>信用卡資訊由綠界科技直接蒐集與處理，本營業人不接觸、不儲存。</li>
 </ol>
 <h3>四、利用期間、地區、對象及方式</h3>
-<div class="tm-kv"><span>期間</span><span>自蒐集日起至本服務終止或法定保存期間屆滿為止</span></div>
+<div class="tm-kv"><span>期間</span><span>自蒐集日起至本服務終止或法定保存期間屆滿為止。最新消息：自你加入起至你取消為止；取消後，僅保留「已取消」的紀錄與信箱，用來確保不再寄送行銷訊息給你</span></div>
 <div class="tm-kv"><span>地區</span><span>中華民國，及下列受託處理者伺服器所在地（含境外）</span></div>
-<div class="tm-kv"><span>對象</span><span>本營業人；綠界科技（金流）；Cloudflare, Inc.（資料儲存與網站服務）；Resend, Inc.（電子郵件寄送）；Microsoft Corporation（Clarity 使用分析，僅在你接受 cookie 後）；寄送周邊時的物流業者或中華郵政；及依法有調查權的機關</span></div>
-<div class="tm-kv"><span>方式</span><span>電子檔案，透過網際網路及電子郵件為之</span></div>
-<p>本服務使用的雲端與郵件服務商伺服器位於境外，你的個人資料將傳輸至境外處理；完成購買即表示知悉此情形。</p>
-<h3>五、你的權利</h3>
-<p>你可依《個人資料保護法》第 3 條，請求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理利用、或刪除你的個人資料。請以原購買信箱寄信至 heartbeats0693@gmail.com，本營業人將於收到後 15 日內處理（必要時得延長 15 日並通知）；依法得酌收必要成本費用。</p>
-<h3>六、不提供個人資料的影響</h3>
-<p>未提供電子郵件信箱，將無法完成購買、收取兌換碼或票券；未提供姓名與手機號碼，無法購買活動門票與周邊；未提供收件資料，無法寄送商品。</p>
-<h3>七、資料安全與瀏覽器儲存</h3>
+<div class="tm-kv"><span>對象</span><span>本營業人；綠界科技（金流）；Cloudflare, Inc.（資料儲存與網站服務）；Resend, Inc.（電子郵件寄送）；Google LLC（客服信箱 Gmail）；Anthropic, PBC（AI 輔助服務：協助整理客服來信與營運資料）；Microsoft Corporation（Clarity 使用分析，僅限同意分析 Cookie 者）；活動主辦或場地單位（僅限該場活動入場與座位核對所需的姓名、手機末四碼、座位與票號）；寄送周邊時的物流業者或中華郵政；及依法有調查權的機關</span></div>
+<div class="tm-kv"><span>方式</span><span>電子檔案，透過網際網路、電子郵件與 App 內通知為之</span></div>
+<p>本服務使用的雲端、郵件、分析與 AI 服務商伺服器位於境外，你的個人資料將傳輸至境外處理；完成購買或加入即表示知悉此情形。</p>
+<h3>五、CHANCE 最新消息（行銷）</h3>
+<ol>
+<li><strong>完全自願</strong>：加入與否，不影響你購買、解鎖、使用票券或任何服務。</li>
+<li><strong>怎麼加入</strong>：在 App 的邀請或「我的帳號」選擇「加入 CHANCE 最新消息」。我們不會替你預先勾選，也不會把它和其他同意綁在一起。加入前，我們會先告訴你會收到什麼、用哪些方式通知，以及不加入不影響任何服務。</li>
+<li><strong>之前留下資料的會員</strong>：你在本次更新前提供的電子郵件，原本只用於訂單、票券與客服；只有在你另外選擇加入後，才會用來寄送最新消息。</li>
+<li><strong>會收到什麼</strong>：新歌與新作品、活動與售票、會員優惠。透過電子郵件與 App 內通知寄送，我們會控制頻率、不濫發。</li>
+<li><strong>隨時取消，立即生效</strong>：點每封信下方的「取消訂閱」（不需登入）、在 App「我的帳號」關掉「CHANCE 最新消息」，或寄信至 heartbeats0693@gmail.com。取消後我們會立即停止寄送行銷訊息；票券、訂單、退款等服務通知不受影響。</li>
+<li><strong>會員優惠</strong>：只給加入者的優惠，以當次公告的內容、期限與條件為準。</li>
+<li><strong>未滿 18 歲</strong>：加入最新消息，應經法定代理人同意。</li>
+</ol>
+<h3>六、Cookie 與使用分析</h3>
+<p>必要 Cookie 與瀏覽器本機儲存：記錄登入狀態、解鎖狀態、抽卡收藏與播放偏好，是使用本 App 所必需。</p>
+<p>分析 Cookie（Microsoft Clarity）：只有你在提示中按「接受」後才會啟用；按「拒絕」或沒有回答都不會啟用。我們已設定 Clarity 遮蔽你輸入的文字，以及有姓名、手機、座位的頁面；付款在綠界科技的頁面進行，不會被記錄。本營業人不會用這些資料辨識你。Microsoft 如何處理這些資料，請見 Microsoft 隱私權聲明（privacy.microsoft.com）。想改變選擇，請點<b class="tm-link" data-ck-reset>重新選擇 cookie 設定</b>。</p>
+<h3>七、你的權利</h3>
+<p>你可依《個人資料保護法》第 3 條，請求查詢或閱覽、製給複製本、補充或更正、停止蒐集處理利用、或刪除你的個人資料。請以原購買信箱寄信至 heartbeats0693@gmail.com，本營業人將於收到後 15 日內處理（必要時得延長 15 日並通知）；依法得酌收必要成本費用。取消最新消息不需任何理由、也不收費。</p>
+<h3>八、不提供個人資料的影響</h3>
+<p>未提供電子郵件信箱，將無法完成購買、收取兌換碼或票券；未提供姓名與手機號碼，無法購買活動門票與周邊；未提供收件資料，無法寄送商品。不加入最新消息、不同意分析 Cookie，不影響任何購買與使用。</p>
+<h3>九、資料安全與瀏覽器儲存</h3>
 <p>本營業人採取合理的技術與管理措施保護你的個人資料，包含全站 HTTPS 加密傳輸與存取權限控管；但網際網路傳輸無法保證絕對安全。本 App 使用瀏覽器本機儲存，記錄你的解鎖狀態、登入狀態、抽卡收藏進度與播放偏好，資料只存在你的裝置；其中的信箱與兌換碼，只在你解鎖或播放付費內容時傳送至本營業人伺服器驗證。</p>
-<p>本 App 使用 Microsoft Clarity 了解大家怎麼使用，讓它更好用；只有在你於 cookie 提示按「接受」之後才會啟用。它會使用 cookie，記錄點擊、滑動與停留時間，你輸入的文字會被遮住；本營業人不會用這些資料辨識你。Microsoft 如何處理這些資料，請見 Microsoft 隱私權聲明（privacy.microsoft.com）。想改變選擇，請點<b class="tm-link" data-ck-reset>重新選擇 cookie 設定</b>。</p>
-<h3>八、未成年人</h3>
+<h3>十、未成年人</h3>
 <p>未滿 18 歲者購買本服務，應經法定代理人同意。</p>
-<div class="tm-meta">版本日期：2026 年 11 月 16 日</div>`;
+<h3>十一、政策更新</h3>
+<p>本政策如有修改，會在 App 中通知並更新版本日期。<strong>新增的利用目的，一定會先取得你的同意才使用你的資料。</strong></p>
+<div class="tm-meta">版本日期：2026 年 11 月 30 日</div>`;
   var RULES_HTML = DOC_EN ? `<h3>1. Your album</h3>
 <p>Your code never expires. On any phone or computer, enter the email you bought with + your code (OWN → "Purchased? Enter your code"). New phone or cleared data? Just enter them again — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to enter them once in each.</p>
 <h3>2. Your tickets</h3>
@@ -13404,7 +13445,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B591T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B594T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -14235,6 +14276,141 @@ window.skyBanner = function (o) {
     }
   }
   var t = 0; new MutationObserver(function () { if (t) return; t = requestAnimationFrame(function () { t = 0; add(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<style>
+/* 隱私 P1（CÉON 11/30）：加入 CHANCE 最新消息的確認卡（跟通知同一種玻璃樣式）＋「我的帳號」裡的開關 */
+#mktCard{position:fixed;inset:0;z-index:100004;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5);opacity:0;transition:opacity .25s}
+#mktCard.in{opacity:1}
+#mktCard .mk-box{width:100%;max-width:360px;border-radius:24px;padding:22px 20px 18px;background:rgba(245,242,238,.9);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);color:#111;box-shadow:0 18px 50px rgba(0,0,0,.35);transform:scale(.96);transition:transform .25s}
+#mktCard.in .mk-box{transform:none}
+#mktCard h4{margin:0 0 14px;font-size:21px;font-weight:700;line-height:1.35}
+#mktCard .mk-r{display:flex;gap:12px;margin:0 0 10px;font-size:17px;line-height:1.5}
+#mktCard .mk-r b{flex:none;min-width:4.2em;font-weight:600;color:#6b5a3a}
+#mktCard .mk-pol{display:inline-block;margin:4px 0 16px;font-size:16px;color:#3c3630;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer}
+#mktCard .mk-btns{display:flex;gap:10px}
+#mktCard .mk-btns button{flex:1;min-height:50px;border-radius:14px;border:0;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+#mktCard .mk-y{background:#111;color:#fff}
+#mktCard .mk-n{background:rgba(0,0,0,.09);color:#111}
+.mkt-acc{margin:14px 0 4px;padding:14px;border:1px solid rgba(255,236,200,.18);border-radius:14px}
+.mkt-acc b{display:block;font-size:18px;color:#E6CB95}
+.mkt-acc span{display:block;margin:4px 0 10px;font-size:16px;line-height:1.5;color:#d9d0c2}
+.mkt-acc button{width:100%;min-height:46px;border-radius:12px;border:1.5px solid #d8b878;background:transparent;color:#E6CB95;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.mkt-acc button.on{background:#d8b878;color:#1a140c}
+</style>
+<script>
+/* 隱私 P1（CÉON 11/30，只在 test.html，轉正時整段搬進 index.html）：
+   1. 加入 CHANCE 最新消息（行銷同意）：聽完一首歌後跳一次邀請（iOS 通知樣式）→ 按［加入］→ 確認卡三行 →［確認加入］才算同意。
+      預設沒加入；不加入什麼都不影響；「我的帳號」可以隨時加入或取消。每次都送到後台存證（時間、哪裡、App 版本、政策版本、文字版本）。
+   2. Clarity 遮住有姓名、手機、座位的畫面（票夾、票、結帳、周邊結帳、所有彈出卡）。
+   預覽：?mktbar=1 直接跳邀請，?mktcard=1 直接跳確認卡。 */
+(function () {
+  var POLICY = "2026-11-30", TEXT = "mkt-t1";
+  var TEST = /\/test\.html$/i.test(location.pathname);
+  var API = TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev";
+  var SK = TEST ? "tk:session-test" : "tk:session", ASK = "sky:mkt:asked";
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsw(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function en() { return window.SKY_LANG === "en"; }
+  function sess() { return ls(SK); }
+  function build() { var b = document.getElementById("__build"); return b ? (b.textContent || "").trim().slice(0, 40) : ""; }
+  function call(path, body) {
+    body = body || {}; body.session = sess();
+    return fetch(API + path, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function status() { if (!sess()) return Promise.resolve(null); return call("/ticket/mkt/status").then(function (j) { return j && j.ok ? !!j.joined : null; }).catch(function () { return null; }); }
+  function setJoin(on, src) { return call("/ticket/mkt/set", { join: on, src: src, policy: POLICY, text: TEXT, app: build() }); }
+  function say(t, b) { if (window.skyBanner) window.skyBanner({ id: "__mktOk", ms: 3800, title: t, body: b }); }
+  function busy() {
+    var s = document.getElementById("terms-sheet");
+    return !!(document.getElementById("sky-splash") || document.getElementById("mktCard") || (s && !s.classList.contains("hidden")) || document.querySelector(".skyA"));
+  }
+
+  /* 確認卡：告知三件事（會收到什麼、用什麼方式、不加入也能用＋隨時取消），按［確認加入］才算同意（個資法第 7 條第 2 項） */
+  function card(src, preview) {
+    if (document.getElementById("mktCard")) return;
+    var E = en(), w = document.createElement("div"); w.id = "mktCard"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+    w.innerHTML = '<div class="mk-box"><h4>' + (E ? "Join CHANCE News" : "加入 CHANCE 最新消息") + '</h4>' +
+      '<div class="mk-r"><b>' + (E ? "You get" : "會收到") + '</b><span>' + (E ? "New songs · ticket sales · member offers" : "新歌・開賣・會員優惠") + '</span></div>' +
+      '<div class="mk-r"><b>' + (E ? "How" : "方式") + '</b><span>' + (E ? "Email · in-app notices" : "Email・App 內通知") + '</span></div>' +
+      '<div class="mk-r"><b>' + (E ? "Promise" : "放心") + '</b><span>' + (E ? "Not joining changes nothing · leave any time" : "不加入也能正常使用・隨時可取消") + '</span></div>' +
+      '<button type="button" class="mk-pol" data-open-terms="privacy">' + (E ? "Privacy policy" : "隱私權政策") + '</button>' +
+      '<div class="mk-btns"><button type="button" class="mk-n">' + (E ? "Not now" : "先不要") + '</button><button type="button" class="mk-y">' + (E ? "Confirm and join" : "確認加入") + '</button></div></div>';
+    document.body.appendChild(w);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
+    function shut() { w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 260); }
+    w.querySelector(".mk-pol").addEventListener("click", function () { shut(); });   // 去看政策：卡先收起來（政策頁由 data-open-terms 打開）
+    w.querySelector(".mk-n").addEventListener("click", function () { lsw(ASK, "no:" + Date.now()); shut(); });
+    w.querySelector(".mk-y").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      if (preview && !sess()) { shut(); say(E ? "Preview only" : "預覽", E ? "Sign in to join for real." : "這是預覽；登入後按確認加入才會真的加入。"); return; }
+      setJoin(true, src).then(function (j) {
+        shut();
+        if (j && j.ok) { lsw(ASK, "yes:" + Date.now()); say(E ? "You joined CHANCE News" : "已加入 CHANCE 最新消息", E ? "We'll let you know about new songs, sales and offers. Leave any time in My account." : "之後有新歌、開賣、會員優惠會通知你。可以在「我的帳號」隨時取消。"); refreshAcc(); }
+        else say(E ? "Couldn't join" : "沒有加入成功", E ? "Please try again later." : "請稍後再試一次。");
+      }).catch(function () { b.disabled = false; shut(); say(E ? "Couldn't join" : "沒有加入成功", E ? "Please check your connection." : "請確認網路後再試一次。"); });
+    });
+  }
+
+  /* 邀請（iOS 通知樣式）：只問已登入、還沒加入、這支手機還沒回答過的人；聽完一首歌才問，一次 */
+  function invite(preview) {
+    if (!preview && (ls(ASK) || !sess())) return;
+    if (busy()) { setTimeout(function () { invite(preview); }, 2000); return; }
+    var go = function () {
+      var E = en(), api = window.skyBanner && window.skyBanner({ id: "__mktBar", ms: 0, onTap: function () {}, title: E ? "Join CHANCE News" : "加入 CHANCE 最新消息", body: E ? "New songs, ticket sales and member offers." : "新歌、開賣、會員優惠，加入就通知你。" });
+      if (!api) return;
+      api.el.classList.add("skyA-ck");
+      var row = document.createElement("div"); row.className = "skyA-ckb";
+      function btn(cls, txt, fn) { var b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = txt; b.addEventListener("click", function (e) { e.stopPropagation(); fn(); }); row.appendChild(b); }
+      btn("ck-n", E ? "No thanks" : "不用了", function () { lsw(ASK, "no:" + Date.now()); api.hide(); });
+      btn("ck-y", E ? "Join" : "加入", function () { api.hide(); setTimeout(function () { card("invite", preview); }, 300); });
+      api.el.appendChild(row);
+    };
+    if (preview) return go();
+    status().then(function (j) { if (j === false) go(); else if (j === true) lsw(ASK, "yes:joined"); });
+  }
+  document.addEventListener("ended", function (e) { if (e.target && e.target.tagName === "AUDIO") setTimeout(function () { invite(false); }, 1200); }, true);
+
+  /* 「我的帳號」：加一塊 CHANCE 最新消息，可以加入（一樣走確認卡）或取消（立即生效、不用確認） */
+  function refreshAcc() {
+    var box = document.querySelector(".mkt-acc"); if (!box) return;
+    var E = en(), st = box.querySelector("span"), b = box.querySelector("button");
+    status().then(function (j) {
+      if (j === null) { st.textContent = E ? "Couldn't load. Try again later." : "讀取不到，請稍後再試。"; b.style.display = "none"; return; }
+      b.style.display = ""; b.className = j ? "" : "on";
+      st.textContent = j ? (E ? "Joined. You get new songs, ticket sales and member offers." : "已加入。會收到新歌、開賣、會員優惠。") : (E ? "Not joined. New songs, ticket sales and member offers." : "未加入。新歌、開賣、會員優惠，加入就通知你。");
+      b.textContent = j ? (E ? "Leave CHANCE News" : "取消加入") : (E ? "Join" : "加入");
+      b.onclick = function () {
+        if (!j) { card("account"); return; }
+        b.disabled = true;
+        setJoin(false, "account").then(function (r) { b.disabled = false; if (r && r.ok) { say(E ? "You left CHANCE News" : "已取消 CHANCE 最新消息", E ? "We won't send you marketing. Service messages still arrive." : "之後不會再寄最新消息給你；票券、訂單等服務通知不受影響。"); refreshAcc(); } });
+      };
+    });
+  }
+  function injectAcc() {
+    var lo = document.querySelector('.tk-menu [data-sact="logout"]'); if (!lo) return;
+    var menu = lo.closest(".tk-menu"); if (!menu || menu.previousElementSibling && menu.previousElementSibling.classList.contains("mkt-acc")) return;
+    var E = en(), box = document.createElement("div"); box.className = "mkt-acc";
+    box.innerHTML = '<b>' + (E ? "CHANCE News" : "CHANCE 最新消息") + '</b><span>' + (E ? "Loading…" : "讀取中…") + '</span><button type="button" style="display:none"></button>';
+    menu.parentNode.insertBefore(box, menu); refreshAcc();
+  }
+
+  /* Clarity：有姓名、手機、座位的畫面整塊遮住（活動介紹、SHOP 列表沒有個資，不遮） */
+  var OPEN = { buy: 1, merch: 1, cxl: 1, cxd: 1 };
+  function mask() {
+    var L = document.querySelectorAll(".tk-layer, .tk-sheet, #tk-paycover");
+    for (var i = 0; i < L.length; i++) {
+      var el = L[i], keep = el.classList.contains("tk-layer") && OPEN[el.getAttribute("data-layer")];
+      if (keep) { if (el.hasAttribute("data-clarity-mask")) el.removeAttribute("data-clarity-mask"); }
+      else if (el.getAttribute("data-clarity-mask") !== "true") el.setAttribute("data-clarity-mask", "true");
+    }
+  }
+  var t = 0;
+  new MutationObserver(function () { if (t) return; t = setTimeout(function () { t = 0; mask(); injectAcc(); }, 60); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-layer"] });
+  mask();
+
+  if (/[?&]mktbar=1/.test(location.search)) setTimeout(function () { invite(true); }, 2500);
+  if (/[?&]mktcard=1/.test(location.search)) setTimeout(function () { card("invite", true); }, 2500);
 })();
 </script>
 </body>
