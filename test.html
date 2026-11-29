@@ -13521,7 +13521,7 @@ window.skyBanner = function (o) {
   function put(v) { try { localStorage.setItem(KEY, v); localStorage.setItem(KEY + ":at", String(Date.now())); } catch (e) {} }
   function busy() {
     var s = document.getElementById("terms-sheet");
-    return !!(document.getElementById("sky-splash") || s && !s.classList.contains("hidden") || document.querySelector(".skyA:not(#__ckBar), #__langBar, #a2tip, #a2ok, .a2m, .a2pg, #__nickWrap"));
+    return !!(document.getElementById("sky-splash") || s && !s.classList.contains("hidden") || document.querySelector(".skyA:not(#__ckBar), #__langBar, #a2tip, #a2ok, .a2m, .a2pg, #__nickWrap, #mktCard"));   /* 隱私 P1：最新消息的確認卡開著時不跳 */
   }
   function close(again) { var a = api; api = again ? null : api; if (a) a.hide(); if (again) setTimeout(show, 1500); }
   function show() {
@@ -14323,7 +14323,7 @@ window.skyBanner = function (o) {
   function say(t, b) { if (window.skyBanner) window.skyBanner({ id: "__mktOk", ms: 3800, title: t, body: b }); }
   function busy() {
     var s = document.getElementById("terms-sheet");
-    return !!(document.getElementById("sky-splash") || document.getElementById("mktCard") || (s && !s.classList.contains("hidden")) || document.querySelector(".skyA"));
+    return !!(document.getElementById("sky-splash") || document.getElementById("mktCard") || (s && !s.classList.contains("hidden")) || document.querySelector(".skyA, #__langBar, #a2tip, #a2ok, .a2m, .a2pg, #__nickWrap"));   // 別的提示（cookie、加到主畫面、語言…）開著就等一下
   }
 
   /* 確認卡：告知三件事（會收到什麼、用什麼方式、不加入也能用＋隨時取消），按［確認加入］才算同意（個資法第 7 條第 2 項） */
