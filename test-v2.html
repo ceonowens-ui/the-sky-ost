@@ -3055,14 +3055,38 @@ body.a2pv-on #a2guide:not(.low){top:calc(52px + env(safe-area-inset-top))}
 .beta-b{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:9px;background:#E6CB95;color:#1a140c;font:800 16px/1.5 -apple-system,"PingFang TC",sans-serif;letter-spacing:.5px;vertical-align:middle}
 #a2unlock .acb-ol{margin:14px 0 8px;padding-left:24px;font-size:17px;line-height:1.6;color:#EDE6DA;text-align:left}#a2unlock .acb-ol li{margin:0 0 8px}
 #a2unlock .cs-s{font-size:17px;line-height:1.65;margin:12px 0 6px;color:#D9D0C2}
-#a2unlock[data-state="whatsnew"] .m-dim{background:radial-gradient(300px 300px at 10% 32%,rgba(214,182,111,.30),transparent 70%),radial-gradient(280px 280px at 92% 68%,rgba(214,182,111,.22),transparent 70%),rgba(0,0,0,.66);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-#a2unlock[data-state="whatsnew"] .m-card{max-width:340px;background:rgba(18,14,10,.84);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1.5px solid rgba(230,203,149,.55);border-radius:34px;padding:30px 26px 28px;box-shadow:0 0 44px rgba(214,182,111,.22),0 24px 60px rgba(0,0,0,.6);text-align:center}
+#a2unlock[data-state="whatsnew"] .m-dim{background:radial-gradient(320px 320px at 8% 30%,rgba(214,182,111,.26),transparent 70%),radial-gradient(300px 300px at 94% 70%,rgba(214,182,111,.20),transparent 70%),rgba(0,0,0,.42);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:csDim .4s ease both}
+/* V2-28（CÉON 12/01）：液態玻璃卡。玻璃板是 Blender 算的（有厚度、邊緣會反光，assets/images/sky/glass-card.webp），用九宮格拉成任何高度；卡片本身比較透，後面的畫面看得到 */
+#a2unlock[data-state="whatsnew"] .m-card{max-width:340px;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30));-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.06);backdrop-filter:blur(16px) saturate(1.9) brightness(1.06);border:0;border-radius:34px;padding:32px 28px 30px;box-shadow:0 26px 70px rgba(0,0,0,.5),0 0 54px rgba(214,182,111,.20);text-align:center;overflow:hidden;animation:csCardIn .52s cubic-bezier(.2,.9,.25,1.12) both}
+#a2unlock[data-state="whatsnew"] .m-card::before{content:"";position:absolute;inset:0;border:40px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 40px stretch;pointer-events:none;z-index:0}
+#a2unlock[data-state="whatsnew"] .m-card::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:46%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-14deg);pointer-events:none;z-index:0;animation:csSheen 1.5s .35s cubic-bezier(.3,.6,.3,1) both}
+#a2unlock[data-state="whatsnew"] .m-card > *{position:relative;z-index:1}
+#a2unlock[data-state="whatsnew"] .m-card .m-x{position:absolute;z-index:2}
+#a2unlock[data-state="whatsnew"] .m-t{text-shadow:0 2px 14px rgba(0,0,0,.55)}
+#a2unlock[data-state="whatsnew"] .cs-s{color:#EFE8DC;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 #a2unlock[data-state="whatsnew"] .m-b{margin-top:18px}
-#a2unlock .cs-beta{display:inline-block;padding:4px 14px;border-radius:999px;border:1px solid rgba(230,203,149,.7);background:rgba(230,203,149,.14);color:#E6CB95;font:800 15px/1.4 -apple-system,"PingFang TC",sans-serif;letter-spacing:.12em;margin:0 0 14px}
-#a2unlock .cs-track{height:14px;border-radius:7px;background:rgba(255,255,255,.08);border:1px solid rgba(230,203,149,.3);overflow:hidden;margin:18px 0 10px}
-#a2unlock .cs-track i{display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8)}
-#a2unlock .cs-pr{display:flex;justify-content:space-between;align-items:center;font:500 16px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F1E9DB}
-#a2unlock .cs-ok{width:76px;height:76px;margin:0 auto 14px}#a2unlock .cs-ok svg{width:40px;height:40px}
+#a2unlock .cs-beta{display:inline-block;padding:4px 14px;border-radius:999px;border:1px solid rgba(230,203,149,.75);background:rgba(230,203,149,.16);color:#F0DCA8;font:800 15px/1.4 -apple-system,"PingFang TC",sans-serif;letter-spacing:.12em;margin:0 0 14px}
+#a2unlock .cs-track{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.12);border:1px solid rgba(240,220,168,.38);overflow:hidden;margin:18px 0 10px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+#a2unlock .cs-track i{position:relative;display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F6E7BD);box-shadow:0 0 12px rgba(240,220,168,.55);overflow:hidden}
+#a2unlock .cs-track i::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:csShim 1.15s linear infinite}
+#a2unlock .cs-pr{display:flex;justify-content:space-between;align-items:center;font:500 16px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F4EDE0;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#a2unlock #cs-now{transition:opacity .18s,transform .18s}#a2unlock #cs-now.sw{opacity:0;transform:translateY(6px)}
+#a2unlock .cs-ok{position:relative;width:76px;height:76px;margin:0 auto 14px;overflow:visible;animation:csPop .5s cubic-bezier(.2,.9,.3,1.5) both}#a2unlock .cs-ok svg{width:40px;height:40px}
+#a2unlock .cs-ok svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:csDraw .42s .22s cubic-bezier(.6,0,.3,1) forwards}
+#a2unlock .cs-ok::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(240,220,168,.8);animation:csRing .9s .2s ease-out both}
+/* 換畫面：舊的淡出 → 卡片高度平順地變 → 新的一行一行浮上來 */
+#a2unlock .m-card.cs-out > *{opacity:0;transform:translateY(-6px);transition:opacity .14s,transform .14s}
+#a2unlock .m-card.cs-in > *{animation:csUp .44s cubic-bezier(.2,.8,.2,1) both}
+#a2unlock .m-card.cs-in > *:nth-child(2){animation-delay:.05s}#a2unlock .m-card.cs-in > *:nth-child(3){animation-delay:.1s}#a2unlock .m-card.cs-in > *:nth-child(4){animation-delay:.15s}#a2unlock .m-card.cs-in > *:nth-child(5){animation-delay:.2s}
+@keyframes csDim{from{opacity:0}}
+@keyframes csCardIn{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes csSheen{from{left:-60%}to{left:130%}}
+@keyframes csShim{to{left:120%}}
+@keyframes csUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes csPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes csDraw{to{stroke-dashoffset:0}}
+@keyframes csRing{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+@media (prefers-reduced-motion:reduce){#a2unlock[data-state="whatsnew"] .m-card,#a2unlock[data-state="whatsnew"] .m-card::after,#a2unlock .cs-track i::after,#a2unlock .cs-ok,#a2unlock .cs-ok::before,#a2unlock .m-card.cs-in > *{animation:none}#a2unlock .cs-ok svg path{animation:none;stroke-dashoffset:0}}
 #a2unlock .cs-lk{background:none;border:0;padding:0;margin:0;color:#E6CB95;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #a2unlock .cs-pol{display:block;margin:16px 0 2px;background:none;border:0;padding:0;color:#E6CB95;font:inherit;font-size:17px;line-height:1.5;text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}
 #a2unlock .acm{margin:18px 0 6px;padding:16px;border:1px solid rgba(255,236,200,.2);border-radius:16px;text-align:left}
@@ -9658,8 +9682,24 @@ window.ALBUM_SWITCH = {
     clearTimeout(CS.auto); CS.step = "ask"; CS.busy = false; document.body.classList.remove("a2ck-on");
     var w = a2UnlockEl(); if (w && w.getAttribute("data-state") === "whatsnew") a2UnlockClose(true);
   }
+  /* V2-28：換畫面不硬切：舊內容淡出 → 卡片高度平順變 → 新內容一行一行浮上來 */
+  function csSwap(step, after) {
+    var w = a2UnlockEl(), card = w && w.querySelector(".m-card"); if (!card) return;
+    var red = false; try { red = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (red) { CS.step = step; a2UnlockPaint("whatsnew"); if (after) after(); return; }
+    var h0 = card.offsetHeight; card.classList.add("cs-out");
+    setTimeout(function () {
+      var w2 = a2UnlockEl(); if (!w2 || w2.getAttribute("data-state") !== "whatsnew") return;
+      CS.step = step; a2UnlockPaint("whatsnew");
+      var h1 = card.offsetHeight; card.style.height = h0 + "px"; void card.offsetHeight;
+      card.style.transition = "height .44s cubic-bezier(.2,.8,.2,1)"; card.style.height = h1 + "px";
+      card.classList.remove("cs-out"); card.classList.add("cs-in");
+      setTimeout(function () { card.style.height = ""; card.style.transition = ""; card.classList.remove("cs-in"); }, 700);
+      if (after) after();
+    }, 160);
+  }
   function csDone() {
-    if (CS.busy) return; CS.busy = true; CS.step = "run"; a2UnlockPaint("whatsnew");
+    if (CS.busy) return; CS.busy = true;
     if (!CS.pv) {
       try { localStorage.setItem("sky:consent", CS.POLICY); localStorage.setItem("sky:whatsnew", WHATSNEW.v); localStorage.setItem("sky:ck", "1"); localStorage.setItem("sky:ck:at", String(Date.now())); localStorage.setItem("sky:mkt:want", "1"); localStorage.setItem("sky:beta", "1"); } catch (e) {}
       try { if (window.__skyClarityGo) window.__skyClarityGo(); } catch (e) {}
@@ -9671,16 +9711,28 @@ window.ALBUM_SWITCH = {
     }
     var EN = window.SKY_LANG === "en", red = false; try { red = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
     var STEPS = EN ? [[0, "Updating the rules"], [28, "Adding Email sign-in"], [55, "Adding the Wallet album card"], [80, "Adding LIVE"]] : [[0, "正在更新使用規則"], [28, "正在加入 Email 登入"], [55, "正在加入 Wallet 專輯卡"], [80, "正在加入 LIVE 直播"]];
-    var t0 = 0, D = red ? 900 : 2800;
-    (function tick(now) {
-      var w = a2UnlockEl(); if (!w || w.getAttribute("data-state") !== "whatsnew" || CS.step !== "run") { CS.busy = false; CS.step = "ask"; return; }
-      if (!t0) t0 = now;
-      var p = Math.min(1, (now - t0) / D), pc = Math.round((1 - Math.pow(1 - p, 2.2)) * 100), bar = w.querySelector("#cs-bar"), pct = w.querySelector("#cs-pct"), nw = w.querySelector("#cs-now"), tr = w.querySelector(".cs-track"), txt = STEPS[0][1];
-      for (var k = 0; k < STEPS.length; k++) if (pc >= STEPS[k][0]) txt = STEPS[k][1];
-      if (bar) bar.style.width = pc + "%"; if (pct) pct.textContent = pc + "%"; if (tr) tr.setAttribute("aria-valuenow", String(pc)); if (nw && nw.textContent !== txt) nw.textContent = txt;
-      if (p < 1) { requestAnimationFrame(tick); return; }
-      setTimeout(function () { CS.step = "done"; CS.busy = false; var w2 = a2UnlockEl(); if (w2 && w2.getAttribute("data-state") === "whatsnew") { a2UnlockPaint("whatsnew"); CS.auto = setTimeout(csFin, 6000); } }, 380);
-    })(performance.now());
+    /* 進度不是等速：一開始快、中間慢一點、快到底停一下再衝完，像真的在裝東西 */
+    var KF = [[0, 0], [0.28, 0.42], [0.6, 0.74], [0.8, 0.84], [1, 1]], D = red ? 900 : 3300;
+    function curve(p) { for (var k = 1; k < KF.length; k++) if (p <= KF[k][0]) { var a = KF[k - 1], b = KF[k], t = (p - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t); return a[1] + (b[1] - a[1]) * t; } return 1; }
+    csSwap("run", function () {
+      var t0 = 0, last = "";
+      (function tick(now) {
+        var w = a2UnlockEl(); if (!w || w.getAttribute("data-state") !== "whatsnew" || CS.step !== "run") { CS.busy = false; CS.step = "ask"; return; }
+        if (!t0) t0 = now + 260;   /* 等新畫面浮上來再開始跑 */
+        var p = Math.max(0, Math.min(1, (now - t0) / D)), pc = Math.round(curve(p) * 100), bar = w.querySelector("#cs-bar"), pct = w.querySelector("#cs-pct"), nw = w.querySelector("#cs-now"), tr = w.querySelector(".cs-track"), txt = STEPS[0][1];
+        for (var k = 0; k < STEPS.length; k++) if (pc >= STEPS[k][0]) txt = STEPS[k][1];
+        if (bar) bar.style.width = pc + "%"; if (pct) pct.textContent = pc + "%"; if (tr) tr.setAttribute("aria-valuenow", String(pc));
+        if (nw && txt !== last) { last = txt; if (!nw.textContent.trim() || red) nw.textContent = txt; else { nw.classList.add("sw"); (function (t2) { setTimeout(function () { nw.textContent = t2; nw.classList.remove("sw"); }, 180); })(txt); } }
+        if (p < 1) { requestAnimationFrame(tick); return; }
+        setTimeout(function () {
+          var w2 = a2UnlockEl(); if (!w2 || w2.getAttribute("data-state") !== "whatsnew") { CS.busy = false; return; }
+          csSwap("done", function () {
+            CS.busy = false; CS.auto = setTimeout(csFin, 7000);
+            try { var ok = a2UnlockEl().querySelector(".cs-ok"); if (ok && window.ButtonMotion) { window.ButtonMotion.spark(ok, { n: 16, dist: 58, delay: 320 }); window.ButtonMotion.haptic([12, 40, 12]); } } catch (e) {}
+          });
+        }, 420);
+      })(performance.now());
+    });
   }
   (function csAuto(n) {
     setTimeout(function () {
@@ -14203,7 +14255,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-27（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-28（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
