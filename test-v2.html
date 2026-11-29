@@ -4125,7 +4125,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
         <div class="pass-cta">
           <button class="pass-play" id="btn-goto-player">▶ 播放我的專輯</button>
           <button class="pass-unlock hidden" id="btn-upgrade">解鎖 SIGNAL 頻道・補 NT$500</button>
+          <button type="button" class="pass-xfer hidden" id="btn-acard">把專輯卡加入 Apple 錢包</button><!-- V2-20 -->
           <button type="button" class="pass-xfer hidden" id="btn-xfer">轉讓這張專輯</button><!-- V2-19 -->
+          <button type="button" class="pass-xfer" id="btn-share">分享卡・送朋友試聽</button><!-- V2-20 -->
           <p class="pass-xfer-note hidden" id="xfer-note"></p>
         </div>
       </div>
@@ -8003,7 +8005,7 @@ window.ALBUM_SWITCH = {
     var full = (purchasedProduct() === "deluxe") || !!fp.full;
     $("btn-upgrade").classList.toggle("hidden", full);
     $("btn-redeem-owned").classList.remove("hidden"); /* 已購仍可兌換其他有效碼 */
-    try { xferPaintOwn(); } catch (e) {}   /* V2-19 */
+    try { xferPaintOwn(); acardPaintOwn(); } catch (e) {}   /* V2-19／V2-20 */
     renderPass();
   }
 
@@ -8938,7 +8940,7 @@ window.ALBUM_SWITCH = {
       return;
     }
     /* V2-17（CÉON 11/29）：Email 驗證碼登入取代兌換碼。login＝輸入 Email；otp＝輸入 6 位數；nofind＝這個 Email 還沒有紀錄。兌換碼（form）留著當備用 */
-    if (state === "login" || state === "otp" || state === "nofind" || /^(xfer|rebind)/.test(state)) { acctPaint(card, state, opt, badge + x, pg); return; }
+    if (state === "login" || state === "otp" || state === "nofind" || /^(xfer|rebind|acard|share|inapp|xreq|whatsnew)/.test(state)) { acctPaint(card, state, opt, badge + x, pg); return; }
     var bad = state === "bad";
     card.innerHTML = badge + x + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3>' + (pg ? '<p class="m-s pg-sub">輸入購買時的 Email 與信中的兌換碼。</p>' : '') +
       '<form class="m-f" novalidate><label for="a2u-e">購買時的 Email</label><input id="a2u-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
@@ -8963,6 +8965,14 @@ window.ALBUM_SWITCH = {
     if (a === "xcancel") { xferCancel(); return; }   /* V2-19 */
     if (a === "xlogin") { AC.e = (XF.inv && XF.inv.to) || AC.e; AC.after = "xferin"; acctSend(true); return; }
     if (a === "rebind") { a2UnlockPaint("rebind"); return; }
+    if (a === "acmine") { AC.after = "acard"; a2UnlockPaint("login"); return; }   /* V2-20 */
+    if (a === "acreq") { if (acctSess()) acardRequest(); else { AC.after = "acardreq"; a2UnlockPaint("login"); setTimeout(function () { var p2 = document.querySelector("#a2unlock .pg-sub"); if (p2) p2.textContent = "用你自己的 Email 登入，再請持有人轉給你。"; }, 0); } return; }
+    if (a === "acplay") { a2UnlockClose(); try { go("player"); } catch (x) {} return; }
+    if (a === "shwallet") { shareWallet(); return; }
+    if (a === "shlink") { shareLink(); return; }
+    if (a === "shqr") { a2UnlockPaint("shareqr"); return; }
+    if (a === "xok") { xreqAnswer(true); return; }
+    if (a === "xno") { xreqAnswer(false); return; }
     if (a === "rbresend") { rebindSend(true); return; }
     if (a === "retry") { a2UnlockSubmit(A267.vals.e, A267.vals.c); return; }
   }
@@ -9073,6 +9083,43 @@ window.ALBUM_SWITCH = {
       if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
       return;
     }
+    if (state === "whatsnew") {   /* V2-21（CÉON 11/29）：新版第一次打開，說一次這次更新了什麼 */
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">這次更新了什麼</h3>' +
+        '<ul style="margin:14px 0 0;padding:0 0 0 22px;font:500 18px/1.65 -apple-system,\'PingFang TC\',sans-serif;color:#EDE6DA">' + WHATSNEW.items.map(function (x) { return '<li style="margin:0 0 12px">' + acctEsc(x) + '</li>'; }).join("") + '</ul>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button></div>';
+      return;
+    }
+    if (state === "acard") {   /* V2-20：點 Wallet 專輯卡上的「開啟專輯」 */
+      var c = AK.card || {}, noT = "No." + String(c.no || 0).padStart(3, "0");
+      if (!c.valid) { card.innerHTML = head + '<h3 id="a2u-t" class="m-t">這張卡已經失效了</h3><p class="m-s pg-sub">《THE SKY》' + noT + ' 已經轉給別人。<br>如果你就是新的持有人，在 OWN 頁重新加一張卡。</p><div class="m-b"><button type="button" class="pri" data-u="acplay">先試聽</button></div>'; return; }
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">《THE SKY》' + noT + '</h3><p class="m-s pg-sub">這張專輯卡屬於 <b>' + acctEsc(c.holderMask) + '</b>。</p>' +
+        (c.requested ? '<p class="m-pend">已經請持有人確認了。對方在 App 按「確認轉給他」，專輯就是你的；在那之前可以先試聽。</p>' : '') +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="acmine">我是持有人，登入打開</button>' + (c.requested ? '' : '<button type="button" data-u="acreq">我想收下這張專輯</button>') + '<button type="button" class="m-link" data-u="acplay">先試聽</button></div>';
+      return;
+    }
+    if (state === "xreq") {   /* V2-20：持有人：有人想收下你的專輯 */
+      var q = AK.req || {};
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">有人想收下你的專輯</h3><p class="m-s pg-sub"><b>' + acctEsc(q.toMask) + '</b> 拿到了你的專輯卡，想收下《THE SKY》' + (q.no ? ' No.' + String(q.no).padStart(3, "0") : '') + '。<br>確認之後專輯就是他的，你這邊會打不開；SIGNAL 照留。</p>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="xok">確認轉給他</button><button type="button" data-u="xno">不要</button></div>';
+      return;
+    }
+    if (state === "share") {   /* V2-20：分享卡 */
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">分享卡・送朋友試聽</h3><p class="m-s pg-sub">朋友加進 Apple 錢包後，隨時點開就能試聽《THE SKY》，喜歡再決定要不要買。分享卡不是你的專輯，送出去不會影響你。</p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="shwallet">加到我的 Apple 錢包，再 AirDrop 給朋友</button><button type="button" data-u="shlink">傳連結（LINE、訊息、IG）</button><button type="button" data-u="shqr">顯示 QR 碼給朋友掃</button><button type="button" class="m-link" data-u="close">先不要</button></div>' +
+        '<p class="m-s" style="margin-top:14px">AirDrop 找不到朋友：請對方到「設定 → 一般 → AirDrop」選「所有人（10 分鐘）」，或改掃 QR 碼。</p>';
+      return;
+    }
+    if (state === "shareqr") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">請朋友用相機掃</h3><p class="m-s pg-sub">掃了會打開《THE SKY》，可以試聽，也可以把分享卡加進他的 Apple 錢包。</p><div style="display:flex;justify-content:center;margin:18px 0"><canvas id="a2u-qr" width="260" height="260" style="width:260px;height:260px;border-radius:16px;background:#fff"></canvas></div><div class="m-b"><button type="button" class="pri" data-u="close">好了</button></div>';
+      (function draw(n) { try { var cv = card.querySelector("#a2u-qr"); if (!cv) return; if (window.QRious) { new QRious({ element: cv, value: shareUrl(), size: 520, level: "M", background: "#fff", foreground: "#111" }); return; } if (n < 8) setTimeout(function () { draw(n + 1); }, 600); } catch (e) {} })(0);   /* QR 程式跟 SHOP 一起載入（碰一下下面的分頁列就會開始載） */
+      return;
+    }
+    if (state === "inapp") {   /* LINE／IG／FB 內建瀏覽器加不進 Wallet */
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">請改用 Safari 開啟</h3><p class="m-s pg-sub" style="font-size:20px;line-height:1.6">這個畫面是 LINE／IG 裡面的瀏覽器，不能加入 Apple 錢包。<br><br><b>請按右上角「⋯」，選「用 Safari 開啟」</b>，再按一次加入。</p><div class="m-b"><button type="button" class="pri" data-u="close">知道了</button></div>';
+      return;
+    }
     if (state === "xfer") {   /* V2-19：轉讓這張專輯 */
       var pd = XF.pending;
       card.innerHTML = head + '<h3 id="a2u-t" class="m-t">轉讓這張專輯</h3><p class="m-s pg-sub">對方用自己的 Email 收下後，這張專輯就是他的。你這邊會打不開，兌換碼也一起失效。<br>SIGNAL 私訊頻道會留在你這裡。</p>' +
@@ -9145,6 +9192,9 @@ window.ALBUM_SWITCH = {
       try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
       if (AC.after === "xferin") { AC.after = ""; AC.busy = false; a2UnlockPaint("xferin"); xferAccept(); return; }   /* V2-19：從轉讓連結來的，登入後直接收下 */
       if (AC.after === "xfer") { AC.after = ""; acctRestore(true, function () { AC.busy = false; xferOpen(); }); return; }
+      if (AC.after === "acard") { AC.after = ""; acctRestore(true, function () { AC.busy = false; acardOpen(AK.tok); }); return; }   /* V2-20 */
+      if (AC.after === "acardreq") { AC.after = ""; AC.busy = false; acardRequest(); return; }
+      if (AC.after === "card") { AC.after = ""; acctRestore(true, function () { AC.busy = false; acardIssue(); }); return; }
       acctRestore(true, function (n, why) {
         AC.busy = false;
         if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
@@ -9282,6 +9332,118 @@ window.ALBUM_SWITCH = {
   }, 2500);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") heldCheck(); });
   try { $("btn-xfer").addEventListener("click", function () { try { hap(8); } catch (e) {} xferOpen(); }); } catch (e) {}
+  /* ---------- V2-20（CÉON 11/29 選 B）：有編號的專輯 Wallet 卡＋分享卡 ----------
+     專輯卡：持有人加入 Apple 錢包（依加入順序編號），卡上「開啟專輯」→ 這支手機用持有人的 Email 登入就打開。
+     朋友拿到卡（AirDrop）→ 點開 →「我想收下」→ 用自己的 Email 登入 → 持有人 App 跳「確認轉給他」→ 一步轉過去，編號不變。
+     分享卡：誰都能加，點開是試聽＋購買；記是誰分享的（匿名代號）。 */
+  var AK = { tok: "", card: null, req: null, sid: "" }, ALBUM_V2 = "https://the-sky-album-test.anthonywen0693.workers.dev/album/v2/";
+  function inApp() { return /Line\/|Instagram|FBAN|FBAV|FB_IAB|MicroMessenger/i.test(navigator.userAgent || ""); }
+  function walletOk() { return /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (/Macintosh/.test(navigator.userAgent || "") && /Safari/.test(navigator.userAgent || "") && !/Chrome/.test(navigator.userAgent || "")); }
+  function walletGo(url) {
+    if (inApp()) { if (!a2UnlockEl()) a2UnlockOpen({ state: "inapp", page: true }); else a2UnlockPaint("inapp"); return; }
+    if (!walletOk()) { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "這支手機不能加 Apple 錢包", body: "請用 iPhone 的 Safari 打開這一頁再加。", ms: 4200 }); } catch (e) {} return; }
+    location.href = url;   /* Safari 會跳出「加入」Apple 錢包的畫面 */
+  }
+  function acardPaintOwn() {
+    var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
+  }
+  function acardIssue() {
+    if (!xferMyAlbum()) return;
+    if (!acctSess()) { var u0 = xferMyAlbum(); AC.after = "card"; AC.e = (u0.holder || u0.email || "").toLowerCase(); a2UnlockOpen({ state: "login", page: true }); setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; }, 0); return; }
+    acctPost("/account/card/issue", { session: acctSess() }).then(function (j) {
+      if (j && j.ok && j.url) { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "你的專輯卡是 No." + String(j.no).padStart(3, "0"), body: "按「加入」放進 Apple 錢包。", ms: 3600 }); } catch (e) {} if (a2UnlockEl()) a2UnlockClose(true); walletGo(j.url); return; }
+      if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} acardIssue(); return; }
+      try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "沒有拿到專輯卡", body: j && j.error === "not_holder" ? "這張專輯目前不在你的 Email 名下。" : j && j.error === "no_album" ? "這個 Email 還沒有專輯。" : "請再試一次。", ms: 4200 }); } catch (e) {}
+    }).catch(function () { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "暫時連不上", body: "請再試一次。", ms: 3200 }); } catch (e) {} });
+  }
+  function acardOpen(tok) {
+    AK.tok = tok;
+    acctPost("/account/card/open", { tok: tok, session: acctSess() || undefined }).then(function (j) {
+      if (!j || !j.ok) { a2UnlockOpen({ state: "xferbad", page: true, t: "這張卡讀不到", s: "連結可能不完整，請從 Apple 錢包再點一次「開啟專輯」。" }); return; }
+      AK.card = j;
+      if (j.mine && j.valid) {   /* 持有人自己：打開專輯 */
+        acctRestore(false, function () { if (a2UnlockEl()) a2UnlockClose(true); try { go("player"); } catch (e) {} try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "《THE SKY》No." + String(j.no).padStart(3, "0"), body: "已經打開你的專輯。", ms: 3000 }); } catch (e) {} });
+        return;
+      }
+      if (a2UnlockEl()) a2UnlockPaint("acard"); else a2UnlockOpen({ state: "acard", page: true });
+    }).catch(function () { a2UnlockOpen({ state: "xferbad", page: true, t: "暫時連不上", s: "請等一下再從 Apple 錢包點一次。" }); });
+  }
+  function acardRequest() {
+    if (AC.busy || !AK.tok) return;
+    AC.busy = true; if (!a2UnlockEl()) a2UnlockOpen({ state: "wait", page: true }); else a2UnlockPaint("wait");
+    acctPost("/account/card/request", { tok: AK.tok, session: acctSess() }).then(function (j) {
+      AC.busy = false;
+      if (j && j.ok) { AK.card = Object.assign({}, AK.card || {}, { requested: true, valid: true, holderMask: j.holderMask, no: j.no }); a2UnlockPaint("acard"); return; }
+      if (j && j.error === "mine") { acardOpen(AK.tok); return; }
+      if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} AC.after = "acardreq"; a2UnlockPaint("login"); return; }
+      a2UnlockPaint("acard", { err: j && j.error === "bad_card" ? "這張卡已經失效了" : "沒有送出，請再試一次" });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("acard", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 持有人：有人想收下 → 跳確認 */
+  var xreqAt = 0;
+  function xreqCheck() {
+    if (!acctSess() || !xferMyAlbum() || a2UnlockEl() || Date.now() - xreqAt < 15000) return; xreqAt = Date.now();
+    acctPost("/account/xfer/requests", { session: acctSess() }).then(function (j) {
+      var q = j && j.ok && j.items && j.items[0]; if (!q || a2UnlockEl()) return;
+      AK.req = q; a2UnlockOpen({ state: "xreq", page: true });
+    }).catch(function () {});
+  }
+  function xreqAnswer(ok) {
+    var q = AK.req; if (!q || AC.busy) return;
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost(ok ? "/account/xfer/approve" : "/account/xfer/decline", { session: acctSess(), code: q.code }).then(function (j) {
+      AC.busy = false; AK.req = null;
+      if (!ok) { a2UnlockClose(); return; }
+      if (j && j.ok) { a2UnlockClose(true); heldAt = 0; heldCheck(); return; }   /* 專輯已轉出 → 這支手機收掉 */
+      a2UnlockPaint("xferbad", { t: "沒有轉成功", s: j && j.error === "gone" ? "這個請求已經過期了。" : "請再試一次。" });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("xreq", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 分享卡 */
+  function shareUrl() { return "https://chance1228.com/test-v2.html#share=" + (AK.sid || "0"); }
+  function shareOpen() {
+    var go2 = function () { a2UnlockOpen({ state: "share", page: true }); };
+    if (AK.sid || !acctSess()) { go2(); return; }
+    acctPost("/account/share/id", { session: acctSess() }).then(function (j) { if (j && j.sid) AK.sid = j.sid; go2(); }).catch(go2);
+  }
+  function shareWallet() { walletGo(ALBUM_V2 + "share.pkpass?sid=" + (AK.sid || "")); }
+  function shareLink() {
+    var u = shareUrl();
+    if (navigator.share) { navigator.share({ title: "CHANCE《THE SKY》", text: "我想分享這張專輯給你，可以先試聽：", url: u }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(u).then(function () { if (window.skyBanner) window.skyBanner({ id: "share", title: "連結已複製", body: "貼到 LINE 或訊息傳給朋友。", ms: 2600 }); }); } catch (e) {}
+  }
+  setTimeout(function () {
+    acardPaintOwn(); xreqCheck();
+    var h = location.hash || "", m1 = /(?:^#|&)acard=(AC1\.\d{1,6}\.[0-9a-f]{8}\.[0-9a-f]{24})/.exec(h), m2 = /(?:^#|&)share=([0-9a-f]{0,12})/.exec(h);
+    if (m1 || m2) { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} }
+    if (m1) acardOpen(m1[1]);
+    else if (m2) {
+      if (m2[1]) acctPost("/account/share/visit", { sid: m2[1] }).catch(function () {});
+      if (!xferMyAlbum()) { try { go("player"); } catch (e) {} AK.sid = m2[1] || ""; try { if (window.skyBanner) window.skyBanner({ id: "share", title: "朋友分享了《THE SKY》給你", body: "可以先試聽。點這裡把分享卡加進 Apple 錢包，之後隨時打開。", ms: 9000, onTap: function (api) { api.hide(); shareWallet(); } }); } catch (e) {} }
+    }
+  }, 2600);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") xreqCheck(); });
+  try { $("btn-acard").addEventListener("click", function () { try { hap(8); } catch (e) {} acardIssue(); }); } catch (e) {}
+  try { $("btn-share").addEventListener("click", function () { try { hap(8); } catch (e) {} shareOpen(); }); } catch (e) {}
+
+  /* ---------- V2-21：這次更新了什麼（新版第一次打開跳一次，按「知道了」就不再跳；內容每次發版改這裡） ---------- */
+  var WHATSNEW = { v: "V2-21", items: [
+    "用 Email 登入就能打開專輯：輸入 Email、收 6 位數驗證碼，不用再輸入兌換碼（兌換碼留著給收不到信的人找回用）。",
+    "FEED 紅點會顯示有幾則新訊息。",
+    "專輯可以轉讓給朋友：在 OWN 按「轉讓這張專輯」，朋友用自己的 Email 收下。一張專輯只屬於一個 Email。",
+    "專輯卡可以加進 Apple 錢包，每張都有自己的編號；面對面用 AirDrop 交換，要持有人確認才會轉過去。",
+    "分享卡：送朋友試聽，加進 Apple 錢包隨時打開。",
+    "新的 LIVE 分頁：Chance 開播會通知你，直播中可以留言、搶直播限定價。"
+  ] };
+  setTimeout(function () {
+    try {
+      if (localStorage.getItem("sky:whatsnew") === WHATSNEW.v) return;
+      var returning = !!(lsGet(LS.unlock, null) || lsGet(LS.feedpass, null) || acctSess() || localStorage.getItem("sky:acctSync"));
+      localStorage.setItem("sky:whatsnew", WHATSNEW.v);
+      if (!returning || a2UnlockEl() || /(?:^#|&)(acard|share|xfer)=/.test(location.hash || "")) return;   /* 第一次來的人不跳；正在做別的事不打擾 */
+      a2UnlockOpen({ state: "whatsnew", page: true });
+    } catch (e) {}
+  }, 6000);
+
   /* 兌換碼找回改綁 */
   function rebindSend(resend) {
     var w = a2UnlockEl(); if (!w || AC.busy) return;
@@ -13734,7 +13896,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-19（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-21（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
