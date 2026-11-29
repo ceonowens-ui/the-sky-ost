@@ -344,6 +344,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     return null;
   }
+  /* V2-24（CÉON 11/30）：任何要 Email 的地方，先帶 App 記得的 Email（票務登入過的，沒有就用專輯解鎖時的） */
+  function knownEmail() {
+    var e = lsGet(K.email); if (e) return e;
+    for (var i = 0; i < C.unlockKeys.length; i++) { try { var o = JSON.parse(lsGet(C.unlockKeys[i]) || "null"); if (o && (o.holder || o.email)) return String(o.holder || o.email).trim().toLowerCase(); } catch (x) {} }
+    return "";
+  }
   function ensureSession() {
     if (!(C.demo && S.session)) { S.session = lsGet(K.sess); S.email = lsGet(K.email) || ""; }   // demo 自動登入的 session 不要被覆蓋掉
     if (S.session) return Promise.resolve(true);
@@ -403,10 +409,13 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   /* B565T（CÉON 11/14）：按「更新票券」沒連上（或登入過期）就照實說，不說「票券已更新」 */
   function refreshTx() { var en = sxEN(); return S.stale || !S.session ? (en ? "No connection — tickets not updated." : "連不上網路，票券沒有更新。") : (en ? "Tickets updated" : "票券已更新"); }
   function loadMine(force) {
+    /* V2-24：App 其他地方（Email 登入、加卡）剛換了新的登入 → 用新的；舊的過期時不要把新的一起清掉（原本會讓「登入完再按加卡又要登入」） */
+    if (!C.demo) { var lsS = lsGet(K.sess); if (lsS && lsS !== S.session) { S.session = lsS; S.email = lsGet(K.email) || S.email; } }
     if (!S.session) return Promise.resolve();
+    var sent = S.session;
     if (!force && Date.now() - S.lastFetch < 2500) return Promise.resolve();
     return api("/ticket/mine", { session: S.session }).then(function (j) {
-      if (j && j.error === "no_session") { clearSession(); S.expired = true; lsSet("tk:expired", "1"); return; }   /* B563T：登入過期 → 清掉登入，畫面上說「登入已過期」，不是默默變成「還沒有票」 */
+      if (j && j.error === "no_session") { var cur = lsGet(K.sess); if (cur && cur !== sent) { S.session = cur; return; } clearSession(); S.expired = true; lsSet("tk:expired", "1"); return; }   /* B563T：登入過期 → 清掉登入，畫面上說「登入已過期」，不是默默變成「還沒有票」 */
       if (j && j.ok) { S.tickets = (j.tickets || []).map(function (t) { noTestTag(t.event); return t; }); S.out = j.transferredOut || []; S.photopass = j.photopass || []; S.email = j.email || S.email; S.lastFetch = Date.now(); S.stale = false; return mLoadMine().then(mineSave); }
       S.stale = true;   /* B563T：後台回了別的（忙線、出錯）→ 先用手上的票 */
     }).catch(function () { S.stale = true; });   /* B563T：連不上 → 留著上次的票，畫面上說明＋重試 */
@@ -524,7 +533,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         '<button class="tk-btn p" data-sact="pay">前往付款 · NT$' + esc(price) + '</button><button class="tk-btn g" data-sact="close">再想想</button>';
     } else {
       h += '<div class="tk-to dim">' + (pp ? "照片會綁在這個 email" : "票會寄到這個 email，也會存進「我的票」") + '</div>' +
-        '<input class="tk-in" id="tk-bem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="你的 email" value="' + esc(lsGet(K.email) || "") + '">' +
+        '<input class="tk-in" id="tk-bem" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="你的 email" value="' + esc(knownEmail()) + '">' +
         (pp ? '' : '<div class="tk-to dim">你的真實姓名（' + esc(nickHint(TR)) + '）</div>' + nickInput("")) + '<div class="tk-msg" id="tk-bmsg"></div><div class="tk-terms">' + esc(C.terms) + '</div>' +
         '<button class="tk-btn p" data-sact="pay-email">前往付款 · NT$' + esc(price) + '</button><button class="tk-btn g" data-sact="close">取消</button>';
     }
@@ -1169,7 +1178,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
 
   /* ---------- 轉讓（別人給我）?transfer=TOKEN ---------- */
   function loginPartHTML(label) {
-    return '<div class="tk-hint" style="margin-top:14px">先用 email 登入（沒買過專輯也可以）：</div><input class="tk-in" id="tk-em2" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(lsGet(K.email) || "") + '"><div id="tk-otp2wrap" style="display:none"><input class="tk-in" id="tk-otp2" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg2"></div><button class="tk-btn p" id="tk-send2" data-sact="otp2">寄驗證碼給我</button><button class="tk-btn p" id="tk-login2" data-sact="login2" style="display:none">' + esc(label || "登入") + '</button>';
+    return '<div class="tk-hint" style="margin-top:14px">先用 email 登入（沒買過專輯也可以）：</div><input class="tk-in" id="tk-em2" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(knownEmail()) + '"><div id="tk-otp2wrap" style="display:none"><input class="tk-in" id="tk-otp2" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg2"></div><button class="tk-btn p" id="tk-send2" data-sact="otp2">寄驗證碼給我</button><button class="tk-btn p" id="tk-login2" data-sact="login2" style="display:none">' + esc(label || "登入") + '</button>';
   }
   // token（掃連結）或 code（6 碼）都走這裡
   function handleIncoming(token, code) {
@@ -1939,7 +1948,7 @@ function coverClockKey() {
   }
 
   /* ---------- 票夾：一場活動一張卡 ---------- */
-  function loginCard(merch) { var html = '<details class="tk-login-fold" id="tk-login"><summary class="tk-login-sum"><span>已買過票？<b>用 email 找回你的票</b></span><i>›</i></summary><div class="tk-login-body"><p class="tk-login-hint">買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。</p><form><input class="tk-in" id="tk-em" type="email" inputmode="email" autocomplete="email" placeholder="你的 email" value="' + esc(lsGet(K.email) || "") + '"><div id="tk-otpwrap" style="display:none"><input class="tk-in" id="tk-otp" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg"></div><button class="tk-btn p" id="tk-send" data-act="otp">寄驗證碼給我</button><button class="tk-btn p" id="tk-login-btn" data-act="login" style="display:none">登入</button></form></div></details>'; return merch ? html.replace('class="tk-login-fold"', 'class="tk-login-fold" open').replace('已買過票？', '查看周邊訂單').replace('用 email 找回你的票', '使用購買時的 Email').replace('買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。', '輸入購買時的 Email，收取驗證碼後查看訂單。') : html; }
+  function loginCard(merch) { var html = '<details class="tk-login-fold" id="tk-login"><summary class="tk-login-sum"><span>已買過票？<b>用 email 找回你的票</b></span><i>›</i></summary><div class="tk-login-body"><p class="tk-login-hint">買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。</p><form><input class="tk-in" id="tk-em" type="email" inputmode="email" autocomplete="email" placeholder="你的 email" value="' + esc(knownEmail()) + '"><div id="tk-otpwrap" style="display:none"><input class="tk-in" id="tk-otp" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg"></div><button class="tk-btn p" id="tk-send" data-act="otp">寄驗證碼給我</button><button class="tk-btn p" id="tk-login-btn" data-act="login" style="display:none">登入</button></form></div></details>'; return merch ? html.replace('class="tk-login-fold"', 'class="tk-login-fold" open').replace('已買過票？', '查看周邊訂單').replace('用 email 找回你的票', '使用購買時的 Email').replace('買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。', '輸入購買時的 Email，收取驗證碼後查看訂單。') : html; }
   function footFor(ev) {
     var mine = ticketsFor(ev.id);
     if (mine.length) {

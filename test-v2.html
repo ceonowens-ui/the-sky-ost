@@ -3051,6 +3051,9 @@ body.a2pv-on #a2guide:not(.low){top:calc(52px + env(safe-area-inset-top))}
 #screen-purchase #own-rd-open:focus-visible{outline:2px solid #D8C3A0;outline-offset:3px}
 #unlock-form-view > #own-rd-form{display:none !important}
 /* B323T：「有 Apple 錢包卡？」次要入口（只在 iPhone Safari；點了展開三步＋打開錢包） */
+.beta-b{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:9px;background:#E6CB95;color:#1a140c;font:800 16px/1.5 -apple-system,"PingFang TC",sans-serif;letter-spacing:.5px;vertical-align:middle}
+#a2unlock .acb-ol{margin:14px 0 8px;padding-left:24px;font-size:17px;line-height:1.6;color:#EDE6DA;text-align:left}#a2unlock .acb-ol li{margin:0 0 8px}
+#a2unlock .cs-pol{display:block;margin:16px 0 2px;background:none;border:0;padding:0;color:#E6CB95;font:inherit;font-size:17px;line-height:1.5;text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}
 #a2unlock .acm{margin:18px 0 6px;padding:16px;border:1px solid rgba(255,236,200,.2);border-radius:16px;text-align:left}
 #a2unlock .acm-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 #a2unlock .acm-top b{font-size:18px;font-weight:700;color:#E6CB95}
@@ -4148,7 +4151,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
         <div class="pass-cta">
           <button class="pass-play" id="btn-goto-player">▶ 播放我的專輯</button>
           <button class="pass-unlock hidden" id="btn-upgrade">解鎖 SIGNAL 頻道・補 NT$500</button>
-          <button type="button" class="pass-xfer hidden" id="btn-acard">把專輯卡加入 Apple 錢包</button><!-- V2-20 -->
+          <button type="button" class="pass-xfer hidden" id="btn-acard">Wallet 專輯卡 <span class="beta-b">Beta</span></button><!-- V2-20 -->
           <button type="button" class="pass-xfer hidden" id="btn-xfer">轉讓這張專輯</button><!-- V2-19 -->
           <button type="button" class="pass-xfer" id="btn-share">分享卡・送朋友試聽</button><!-- V2-20 -->
           <p class="pass-xfer-note hidden" id="xfer-note"></p>
@@ -8994,6 +8997,11 @@ window.ALBUM_SWITCH = {
     if (a === "shwallet") { shareWallet(); return; }
     if (a === "acgo") { if (AK.pv) { a2UnlockClose(); return; } acardIssueGo(); return; }   /* V2-23（?acadd=1 預覽不發卡） */
     if (a === "acmkt") { acardMkt(); return; }
+    if (a === "acbjoin") { acardBeta(true); return; }   /* V2-24 */
+    if (a === "acbleave") { acardBeta(false); return; }
+    if (a === "csck") { CS.ck = !CS.ck; csRepaint(); return; }
+    if (a === "csmkt") { csMkt(); return; }
+    if (a === "csgo") { csDone(); return; }
     if (a === "shlink") { shareLink(); return; }
     if (a === "shqr") { a2UnlockPaint("shareqr"); return; }
     if (a === "xok") { xreqAnswer(true); return; }
@@ -9092,7 +9100,7 @@ window.ALBUM_SWITCH = {
         '<form class="m-f" novalidate><label for="a2u-le">Email</label><input id="a2u-le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
         '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
         '<div class="m-b"><button type="submit" class="pri">寄驗證碼給我</button><button type="button" class="m-link" data-u="form">我有兌換碼</button></div></form>';
-      var le = card.querySelector("#a2u-le"); le.value = AC.e || A267.vals.e || "";
+      var le = card.querySelector("#a2u-le"); le.value = AC.e || A267.vals.e || acctKnownEmail();   /* V2-24：App 記得的 Email 直接帶入 */
       if (opt.focus !== false) setTimeout(function () { try { le.focus({ preventScroll: true }); } catch (e) {} }, 40);
       return;
     }
@@ -9108,20 +9116,40 @@ window.ALBUM_SWITCH = {
       if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
       return;
     }
-    if (state === "whatsnew") {   /* V2-21（CÉON 11/29）：新版第一次打開，說一次這次更新了什麼 */
-      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">這次更新了什麼</h3>' +
-        '<ul style="margin:14px 0 0;padding:0 0 0 22px;font:500 18px/1.65 -apple-system,\'PingFang TC\',sans-serif;color:#EDE6DA">' + WHATSNEW.items.map(function (x) { return '<li style="margin:0 0 12px">' + acctEsc(x) + '</li>'; }).join("") + '</ul>' +
-        '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button></div>';
+    if (state === "whatsnew") {   /* V2-24（CÉON 11/30）：「這次更新了什麼」同意卡，一次問完。按［同意並繼續］＝同意新版使用規則與隱私權政策；兩個開關（分析、最新消息）預設關、不開也能繼續 */
+      var swH = function (id, on, u, lab) { return '<button type="button" role="switch" aria-labelledby="' + id + '" aria-checked="' + !!on + '" class="acm-sw' + (on ? ' on' : '') + '" data-u="' + u + '"><i></i></button>'; };
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">' + (CS.returning ? '這次更新了什麼' : '開始使用之前') + '</h3>' +
+        (CS.returning ? '<ul style="margin:14px 0 0;padding:0 0 0 22px;font:500 18px/1.65 -apple-system,\'PingFang TC\',sans-serif;color:#EDE6DA">' + WHATSNEW.items.map(function (x) { return '<li style="margin:0 0 12px">' + acctEsc(x) + '</li>'; }).join("") + '</ul>' : '') +
+        '<button type="button" class="cs-pol" data-open-terms="privacy">我們更新了使用規則與隱私權政策（點這裡看）</button>' +
+        '<div class="acm"><div class="acm-top"><b id="cs-l1">讓 App 更好用（分析使用狀況）</b>' + swH("cs-l1", CS.ck, "csck") + '</div><p class="acm-n">用 Microsoft Clarity 看大家怎麼使用（點擊、停留）。你輸入的字和有姓名、手機、座位的畫面會遮住。</p></div>' +
+        '<div class="acm"><div class="acm-top"><b id="cs-l2">加入 CHANCE 最新消息</b>' + swH("cs-l2", CS.mkt, "csmkt") + '</div>' +
+        '<div class="acm-r"><b>會收到</b><span>新歌・開賣・會員優惠</span></div><div class="acm-r"><b>方式</b><span>Email・App 內通知</span></div><div class="acm-r"><b>放心</b><span>不加入也能正常使用・隨時可取消</span></div>' +
+        (CS.mkt && acctKnownEmail() ? '<p class="acm-n">會寄到 ' + acctEsc(acctKnownEmail()) + '</p>' : '') + '</div>' +
+        '<p class="acm-n" style="margin:14px 2px 0">兩個開關都可以不開，照樣能用。按「同意並繼續」代表你同意新版使用規則與隱私權政策（Email 登入、一張專輯屬於一個 Email、轉讓、Wallet 卡）。</p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="csgo">同意並繼續</button></div>';
       return;
     }
-    if (state === "acardadd") {   /* V2-23（CÉON 11/30）：加卡畫面。「加入 CHANCE 最新消息」是單獨的開關，預設關；打開要再按確認卡的［確認加入］才算；只加卡不算同意 */
-      var mk = AK.mkt;   /* null＝讀取中 */
-      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">把專輯卡加入 Apple 錢包</h3><p class="m-s pg-sub">卡片綁在你的 Email，依加入順序編號。之後點卡上的「開啟專輯」就能打開。</p>' +
-        '<div class="acm"><div class="acm-top"><b id="acm-l">加入 CHANCE 最新消息</b><button type="button" role="switch" aria-labelledby="acm-l" aria-checked="' + (mk === true) + '" class="acm-sw' + (mk === true ? ' on' : '') + '" data-u="acmkt"' + (mk === null ? ' disabled' : '') + '><i></i></button></div>' +
+    if (state === "acardadd") {   /* V2-23／V2-24：Wallet 專輯卡（Beta 測試版）。最新消息是單獨的開關，預設關；加入 Beta／加卡都不算同意 */
+      var mk = AK.mkt, bt = AK.beta, BADGE = '<span class="beta-b">Beta</span>';
+      var sw = '<div class="acm"><div class="acm-top"><b id="acm-l">加入 CHANCE 最新消息</b><button type="button" role="switch" aria-labelledby="acm-l" aria-checked="' + (mk === true) + '" class="acm-sw' + (mk === true ? ' on' : '') + '" data-u="acmkt"' + (mk === null ? ' disabled' : '') + '><i></i></button></div>' +
         '<div class="acm-r"><b>會收到</b><span>新歌・開賣・會員優惠</span></div><div class="acm-r"><b>方式</b><span>Email・App 內通知</span></div><div class="acm-r"><b>放心</b><span>不加入也能正常使用・隨時可取消</span></div>' +
-        '<p class="acm-n">' + (mk === null ? '讀取中…' : mk ? '已加入。想取消，把開關關掉就好，馬上生效。' : '預設不加入。只加卡不會加入；想加入請打開開關，確認後才算。') + '</p></div>' +
-        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
-        '<div class="m-b"><button type="button" class="pri" data-u="acgo">加入 Apple 錢包</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
+        '<p class="acm-n">' + (mk === null ? '讀取中…' : mk ? '已加入。想取消，把開關關掉就好，馬上生效。' : '預設不加入。加入 Beta、加卡都不等於加入最新消息；想加入請打開開關，確認後才算。') + '</p></div>';
+      var er = '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>';
+      if (bt === null || bt === undefined) { card.innerHTML = head + '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s">讀取中…</p>'; return; }
+      if (bt === "wait") {
+        card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">這一批名額已滿，已幫你排進候補，下一批開放會通知你。<br>專輯照常能聽，不受影響。</p>' + er +
+          '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button><button type="button" class="m-link" data-u="acbleave">不排了，退出候補</button></div>';
+        return;
+      }
+      if (bt !== "in") {
+        card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">Beta 測試版，自己選擇加入。名額有限，先到先得。</p>' +
+          '<ol class="acb-ol"><li>這是測試中的功能，可能有問題、之後可能調整，必要時要重新加卡。</li><li>不加入完全不影響聽專輯和任何功能。</li><li>隨時可以退出，退出後專輯照常能聽。</li></ol>' +
+          '<p class="acm-n" style="margin:0 2px 4px">Beta 測試者優先編號：依加入順序 No.001 起。</p>' + sw + er +
+          '<div class="m-b"><button type="button" class="pri" data-u="acbjoin">加入 Beta</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
+        return;
+      }
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">把專輯卡加入 Apple 錢包 ' + BADGE + '</h3><p class="m-s pg-sub">你是 Wallet 專輯卡 Beta 測試者。卡片綁在你的 Email，依加入順序編號。之後點卡上的「開啟專輯」就能打開。</p>' + sw + er +
+        '<div class="m-b"><button type="button" class="pri" data-u="acgo">加入 Apple 錢包</button><button type="button" data-u="acbleave">退出 Beta</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
       return;
     }
     if (state === "acard") {   /* V2-20：點 Wallet 專輯卡上的「開啟專輯」 */
@@ -9229,7 +9257,8 @@ window.ALBUM_SWITCH = {
       if (AC.after === "xfer") { AC.after = ""; acctRestore(true, function () { AC.busy = false; xferOpen(); }); return; }
       if (AC.after === "acard") { AC.after = ""; acctRestore(true, function () { AC.busy = false; acardOpen(AK.tok); }); return; }   /* V2-20 */
       if (AC.after === "acardreq") { AC.after = ""; AC.busy = false; acardRequest(); return; }
-      if (AC.after === "card") { AC.after = ""; acctRestore(true, function () { AC.busy = false; acardIssue(); }); return; }
+      if (AC.after === "card") { AC.after = ""; AC.busy = false; acardIssue(); return; }   /* V2-24：登入完直接接著加卡（不先跑一輪解鎖，原本會跳回 PLAY） */
+      if (AC.after === "consent") { AC.after = ""; AC.busy = false; CS.mkt = true; a2UnlockPaint("whatsnew"); return; }   /* V2-24：同意卡上打開最新消息 → 登入完回到同意卡 */
       acctRestore(true, function (n, why) {
         AC.busy = false;
         if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
@@ -9251,7 +9280,7 @@ window.ALBUM_SWITCH = {
     var held = acctHeld();
     var linkP = held.length ? acctPost("/account/link", { session: sess, codes: held }).catch(function () { return null; }) : Promise.resolve(null);
     linkP.then(function () { return acctPost("/account/codes", { session: sess }); }).then(function (j) {
-      if (!j || !j.ok) { if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} } if (cb) cb(0, j && j.error === "need_login" ? "nosess" : "net"); return; }
+      if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); if (cb) cb(0, j && j.error === "need_login" ? "nosess" : "net"); return; }
       var em = j.email, have = acctHeld(), todo = (j.items || []).filter(function (x) { return x && x.code && have.indexOf(x.code) < 0; });
       /* 專輯（含 799／全解鎖）先開，頻道、影片後開，成功畫面只跳一次 */
       var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
@@ -9382,15 +9411,59 @@ window.ALBUM_SWITCH = {
   function acardPaintOwn() {
     var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
   }
-  function acardIssue() {   /* V2-23：先開加卡畫面（有最新消息的開關），按「加入 Apple 錢包」才發卡 */
-    if (!xferMyAlbum()) return;
-    if (!acctSess()) { acardIssueGo(); return; }
-    AK.mkt = null;
-    if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true });
-    var M = window.__mkt; if (!M) { AK.mkt = false; a2UnlockPaint("acardadd"); return; }
-    M.status().then(function (j) { AK.mkt = j === true; acardAddRepaint(); });
+  /* V2-24（CÉON 11/30）：App 記得的 Email；用手機裡的 Email＋兌換碼在背後登入（不用再收驗證碼）；只丟掉真的失效的那個登入 */
+  function acctKnownEmail() {
+    var e = ""; try { e = localStorage.getItem(ACCT_EK) || ""; } catch (x) {}
+    if (!e) { var u = lsGet(LS.unlock, null) || {}; e = u.holder || u.email || ""; }
+    return String(e || "").trim().toLowerCase();
   }
-  if (/[?&]acadd=1/.test(location.search)) setTimeout(function () { AK.pv = true; AK.mkt = false; a2UnlockOpen({ state: "acardadd", page: true }); }, 2500);   /* V2-23 預覽：加卡畫面（不發卡、開關走預覽確認卡） */
+  function acctDrop(sent) { try { if (!sent || localStorage.getItem(ACCT_SK) === sent) localStorage.removeItem(ACCT_SK); } catch (e) {} }
+  function acctEnsure(cb) {
+    if (acctSess()) { cb(true); return; }
+    var u = xferMyAlbum();
+    if (!u || !u.email || !u.code || u.xferIn) { cb(false); return; }   /* 朋友轉來的專輯，碼是原買家的，要用自己的 Email 登入 */
+    acctPost("/account/codelogin", { email: String(u.email).trim().toLowerCase(), code: u.code }).then(function (j) {
+      if (j && j.ok && j.session) { try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email); localStorage.removeItem("tk:loggedout"); } catch (e) {} cb(true); return; }
+      cb(false);
+    }).catch(function () { cb(false); });
+  }
+  /* V2-24：Wallet 專輯卡（Beta 測試版）。按入口 → 有登入（沒有就先用手機裡的碼背後登入，不行才請他用 Email 登入）→ 看 Beta 狀態：
+     沒加入＝說明卡＋［加入 Beta］；候補＝名額已滿；已加入＝加卡畫面＋［退出 Beta］。最新消息開關一直是單獨的、預設關。 */
+  function acardIssue() {
+    if (!xferMyAlbum()) return;
+    if (!acctSess()) {
+      acctEnsure(function (ok) {
+        if (ok) { acardIssue(); return; }
+        AC.after = "card"; AC.e = acctKnownEmail();
+        if (a2UnlockEl()) a2UnlockPaint("login"); else a2UnlockOpen({ state: "login", page: true });
+        setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; }, 0);
+      });
+      return;
+    }
+    AK.mkt = null; AK.beta = null;
+    if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true });
+    var M = window.__mkt; if (!M) AK.mkt = false; else M.status().then(function (j) { AK.mkt = j === true; acardAddRepaint(); });
+    var sent = acctSess();
+    acctPost("/account/beta/status", { session: sent }).then(function (j) {
+      if (j && j.error === "need_login") { acctDrop(sent); if (!AK.retried) { AK.retried = true; acardIssue(); } return; }
+      AK.retried = false; AK.beta = j && j.ok ? j.state : "none"; acardAddRepaint();
+    }).catch(function () { AK.beta = "none"; acardAddRepaint(); });
+  }
+  function acardBeta(join) {
+    if (AK.pv) { AK.beta = join ? "in" : "out"; if (join) acardAddRepaint(); else a2UnlockClose(); return; }
+    if (AC.busy) return; AC.busy = true;
+    var b = $("__build"), app = b ? (b.textContent || "").trim().slice(0, 40) : "";
+    acctPost(join ? "/account/beta/join" : "/account/beta/leave", { session: acctSess(), app: app }).then(function (j) {
+      AC.busy = false;
+      if (!j || !j.ok) { a2UnlockPaint("acardadd", { err: "暫時連不上，請再試一次" }); return; }
+      AK.beta = j.state;
+      if (!join) { a2UnlockClose(); try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "已退出 Wallet 專輯卡 Beta", body: "專輯照常能聽。已經加進 Apple 錢包的卡，可以在錢包裡自己刪掉。", ms: 5000 }); } catch (e) {} return; }
+      if (j.state === "in") { acardIssueGo(); return; }   /* 加入成功 → 直接發卡 */
+      acardAddRepaint();   /* 額滿 → 候補畫面 */
+    }).catch(function () { AC.busy = false; a2UnlockPaint("acardadd", { err: "暫時連不上，請再試一次" }); });
+  }
+  var acPv = /[?&]acadd=(1|in)\b/.exec(location.search);
+  if (acPv) setTimeout(function () { AK.pv = true; AK.mkt = false; AK.beta = acPv[1] === "in" ? "in" : "none"; a2UnlockOpen({ state: "acardadd", page: true }); }, 2500);   /* 預覽：?acadd=1 說明卡、?acadd=in 已加入（不發卡、不記錄） */
   function acardAddRepaint() { var w = a2UnlockEl(); if (w && w.getAttribute("data-state") === "acardadd") a2UnlockPaint("acardadd"); }
   function acardMkt() {
     var M = window.__mkt; if (!M || AK.mkt === null || AK.mktBusy) return;
@@ -9406,7 +9479,8 @@ window.ALBUM_SWITCH = {
     if (!acctSess()) { var u0 = xferMyAlbum(); AC.after = "card"; AC.e = (u0.holder || u0.email || "").toLowerCase(); a2UnlockOpen({ state: "login", page: true }); setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; }, 0); return; }
     acctPost("/account/card/issue", { session: acctSess() }).then(function (j) {
       if (j && j.ok && j.url) { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "你的專輯卡是 No." + String(j.no).padStart(3, "0"), body: "按「加入」放進 Apple 錢包。", ms: 3600 }); } catch (e) {} if (a2UnlockEl()) a2UnlockClose(true); walletGo(j.url); return; }
-      if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} acardIssueGo(); return; }
+      if (j && j.error === "need_login") { acctDrop(acctSess()); acardIssue(); return; }
+      if (j && j.error === "not_beta") { AK.beta = "none"; if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true }); return; }   /* V2-24 */
       try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "沒有拿到專輯卡", body: j && j.error === "not_holder" ? "這張專輯目前不在你的 Email 名下。" : j && j.error === "no_album" ? "這個 Email 還沒有專輯。" : "請再試一次。", ms: 4200 }); } catch (e) {}
     }).catch(function () { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "暫時連不上", body: "請再試一次。", ms: 3200 }); } catch (e) {} });
   }
@@ -9480,24 +9554,66 @@ window.ALBUM_SWITCH = {
   try { $("btn-share").addEventListener("click", function () { try { hap(8); } catch (e) {} shareOpen(); }); } catch (e) {}
 
   /* ---------- V2-21：這次更新了什麼（新版第一次打開跳一次，按「知道了」就不再跳；內容每次發版改這裡） ---------- */
-  var WHATSNEW = { v: "V2-23", items: [
+  var WHATSNEW = { v: "V2-24", items: [
     "用 Email 登入就能打開專輯：輸入 Email、收 6 位數驗證碼，不用再輸入兌換碼（兌換碼留著給收不到信的人找回用）。",
     "FEED 紅點會顯示有幾則新訊息。",
     "專輯可以轉讓給朋友：在 OWN 按「轉讓這張專輯」，朋友用自己的 Email 收下。一張專輯只屬於一個 Email。",
-    "專輯卡可以加進 Apple 錢包，每張都有自己的編號；面對面用 AirDrop 交換，要持有人確認才會轉過去。",
+    "Wallet 專輯卡（Beta 測試版，自己選擇加入）：每張都有自己的編號；面對面用 AirDrop 交換，要持有人確認才會轉過去。",
     "分享卡：送朋友試聽，加進 Apple 錢包隨時打開。",
     "新的 LIVE 分頁：Chance 開播會通知你，直播中可以留言、搶直播限定價。",
     "可以選擇加入「CHANCE 最新消息」（新歌、開賣、會員優惠）。不加入也能正常使用，隨時可以取消。隱私權政策也一起更新了。"
   ] };
-  setTimeout(function () {
-    try {
-      if (localStorage.getItem("sky:whatsnew") === WHATSNEW.v) return;
-      var returning = !!(lsGet(LS.unlock, null) || lsGet(LS.feedpass, null) || acctSess() || localStorage.getItem("sky:acctSync"));
-      localStorage.setItem("sky:whatsnew", WHATSNEW.v);
-      if (!returning || a2UnlockEl() || /(?:^#|&)(acard|share|xfer)=/.test(location.hash || "")) return;   /* 第一次來的人不跳；正在做別的事不打擾 */
-      a2UnlockOpen({ state: "whatsnew", page: true });
-    } catch (e) {}
-  }, 6000);
+  /* V2-24（CÉON 11/30）：同意卡。新版政策沒同意過的人（舊用戶看「這次更新了什麼」，新用戶看「開始使用之前」）跳一次；
+     cookie 提示不再另外跳（同一個 sky:ck 設定），聽完歌也不再另外邀請最新消息。按［同意並繼續］存一筆同意紀錄到測試後台（m103 /ticket/consent/update）。
+     預覽：?consent=1（不記錄）。 */
+  var CS = { POLICY: "2026-11-30", ck: false, mkt: false, joined: false, returning: false, busy: false, pv: false };
+  function csDev() { var d = ""; try { d = localStorage.getItem("sky:device") || localStorage.getItem("sky:cdev") || ""; if (!d) { d = "c" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36); localStorage.setItem("sky:cdev", d); } } catch (e) {} return d.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40); }
+  function csRepaint() { var w = a2UnlockEl(); if (w && w.getAttribute("data-state") === "whatsnew") a2UnlockPaint("whatsnew"); }
+  function csOpen(pv) {
+    CS.pv = !!pv; CS.busy = false;
+    try { CS.ck = localStorage.getItem("sky:ck") === "1"; } catch (e) { CS.ck = false; }   /* 之前按過「接受」的人保留原本的選擇；沒選過＝關 */
+    CS.mkt = false; CS.joined = false;
+    if (a2UnlockEl()) a2UnlockPaint("whatsnew"); else a2UnlockOpen({ state: "whatsnew", page: true });
+    document.body.classList.add("a2ck-on");   /* 從卡上點政策：政策頁要蓋在這一頁上面 */
+    var M = window.__mkt; if (M && acctSess()) M.status().then(function (j) { if (j === true) { CS.mkt = true; CS.joined = true; } csRepaint(); });
+  }
+  window.__skyConsentOpen = function () { CS.returning = true; csOpen(false); };   /* 政策頁的「重新選擇 cookie 設定」也開這張 */
+  function csMkt() {
+    if (CS.mkt) { CS.mkt = false; csRepaint(); return; }
+    if (acctSess() || CS.pv) { CS.mkt = true; csRepaint(); return; }
+    acctEnsure(function (ok) {   /* 沒登入：先用手機裡的碼背後登入；不行才請他用 Email 登入，登入完回到這張卡 */
+      if (ok) { CS.mkt = true; csRepaint(); return; }
+      AC.after = "consent"; AC.e = acctKnownEmail(); a2UnlockPaint("login");
+      setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加入最新消息要先用 Email 登入，我們才知道要寄到哪裡。"; }, 0);
+    });
+  }
+  function csDone() {
+    if (CS.busy) return; CS.busy = true;
+    var ck = !!CS.ck, mk = !!CS.mkt && (!!acctSess() || CS.pv), b = $("__build"), app = b ? (b.textContent || "").trim().slice(0, 40) : "";
+    var fin = function (joinedNow) {
+      CS.busy = false; document.body.classList.remove("a2ck-on"); a2UnlockClose(true);
+      if (joinedNow) try { if (window.skyBanner) window.skyBanner({ id: "__mktOk", ms: 3800, title: "已加入 CHANCE 最新消息", body: "之後有新歌、開賣、會員優惠會通知你。可以在「我的帳號」隨時取消。" }); } catch (e) {}
+    };
+    if (CS.pv) { fin(false); return; }
+    try { localStorage.setItem("sky:consent", CS.POLICY); localStorage.setItem("sky:whatsnew", WHATSNEW.v); localStorage.setItem("sky:ck", ck ? "1" : "0"); localStorage.setItem("sky:ck:at", String(Date.now())); } catch (e) {}
+    if (ck) try { if (window.__skyClarityGo) window.__skyClarityGo(); } catch (e) {}
+    var body = { dev: csDev(), policy: CS.POLICY, ck: ck, mkt: mk, app: app, src: "update-card" }; if (acctSess()) body.session = acctSess();
+    acctPost("/ticket/consent/update", body).catch(function () {});
+    var M = window.__mkt;
+    if (M && acctSess() && mk !== CS.joined) { M.setJoin(mk, "update").then(function (j) { fin(!!(mk && j && j.ok)); }).catch(function () { fin(false); }); return; }
+    fin(false);
+  }
+  (function csAuto(n) {
+    setTimeout(function () {
+      try {
+        if (/[?&]consent=1/.test(location.search)) { CS.returning = true; csOpen(true); return; }
+        if (localStorage.getItem("sky:consent") === CS.POLICY || navigator.webdriver) return;
+        CS.returning = !!(lsGet(LS.unlock, null) || lsGet(LS.feedpass, null) || acctSess() || localStorage.getItem("sky:acctSync") || localStorage.getItem("sky:whatsnew") || localStorage.getItem("sky:ck"));
+        if (/[?&](tkbought|tkmerch|tkphoto|dcback)=/.test(location.search) || a2UnlockEl() || $("sky-splash") || /(?:^#|&)(acard|share|xfer)=/.test(location.hash || "") || document.querySelector("#__langBar, #a2tip, #a2ok, .a2m, #__nickWrap, #mktCard, .tk-sheet")) { if (n < 30) csAuto(n + 1); return; }   /* 正在做別的事（剛付款回來、開場、別的視窗）就等一下 */
+        csOpen(false);
+      } catch (e) {}
+    }, n ? 4000 : 5000);
+  })(0);
 
   /* 兌換碼找回改綁 */
   function rebindSend(resend) {
@@ -13830,7 +13946,7 @@ window.ALBUM_SWITCH = {
 <li><strong>Usage data</strong> (only after you tap "Accept" on the cookie notice): pages viewed, taps and scrolling, device and browser type, approximate region. Text you type and pages with your name, phone or seat are hidden; no payment data</li>
 <li><strong>Anonymous statistics</strong> (recorded without signing in): a random device ID, tabs used and time spent, tracks played, device type, approximate city. No name, email or phone</li>
 <li><strong>Account and ownership records</strong> (after you sign in with your email: which album, SIGNAL and videos belong to this email; your album card number; album transfer records: time, and the email it moved from and to)</li>
-<li><strong>Apple Wallet cards</strong> (only if you add one): the album card shows its number and part of the holder's email; we never receive your Apple ID</li>
+<li><strong>Apple Wallet cards</strong> (currently a Beta test you choose to join; only if you add one; we also record when you join, wait for, or leave the Beta): the album card shows its number and part of the holder's email; we never receive your Apple ID</li>
 <li><strong>Sharing records</strong> (how many times a share card was opened, using an anonymous sharer ID; we do not record who opened it)</li>
 <li>Card details are collected and processed by ECPay; we never see or store them.</li>
 </ol>
@@ -13894,7 +14010,7 @@ window.ALBUM_SWITCH = {
 <li><strong>使用行為資料</strong>（僅在你同意分析 Cookie 時）：瀏覽的頁面、點擊與捲動、裝置與瀏覽器類型、概略地區；你輸入的文字和有姓名、手機、座位的頁面會遮住；不含付款資料</li>
 <li><strong>匿名使用統計</strong>（不需登入就會記錄）：隨機產生的裝置代號、使用的分頁與停留時間、播放的曲目、裝置類型、概略城市；不含姓名、信箱、電話</li>
 <li><strong>帳號與持有紀錄</strong>（用 Email 登入後：這個 Email 擁有哪些專輯、SIGNAL 與影片；專輯卡編號；專輯轉讓紀錄：時間、轉出與收下的 Email）</li>
-<li><strong>Apple 錢包卡片</strong>（僅在你加入時）：專輯卡上會顯示卡片編號與持有人部分遮住的 Email；我們拿不到你的 Apple ID</li>
+<li><strong>Apple 錢包卡片</strong>（目前為 Beta 測試版、自願加入；僅在你加入時；也會記錄加入、候補與退出 Beta 的時間）：專輯卡上會顯示卡片編號與持有人部分遮住的 Email；我們拿不到你的 Apple ID</li>
 <li><strong>分享紀錄</strong>（分享卡被打開的次數，只用匿名的分享者代號，不記錄是誰打開）</li>
 <li>信用卡資訊由綠界科技直接蒐集與處理，本營業人不接觸、不儲存。</li>
 </ol>
@@ -14007,7 +14123,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-23（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-24（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -14104,12 +14220,12 @@ window.skyBanner = function (o) {
   document.addEventListener("click", function (e) {
     var t = e.target && e.target.closest ? e.target : null; if (!t) return;
     if (t.closest("#__ckBar [data-open-terms]")) { close(true); return; }   // 去看隱私權政策：先收起來，關掉政策後再出現
-    if (t.closest("[data-ck-reset]")) { try { localStorage.removeItem(KEY); } catch (e2) {} var x = document.getElementById("tm-close"); if (x) x.click(); api = null; setTimeout(show, 600); }
+    if (t.closest("[data-ck-reset]")) { try { localStorage.removeItem(KEY); } catch (e2) {} var x = document.getElementById("tm-close"); if (x) x.click(); api = null; setTimeout(function () { if (window.__skyConsentOpen) window.__skyConsentOpen(); else show(); }, 600); }
   }, true);
   if (navigator.webdriver) return;   // 自動測試不出現
   if (/[?&]ckbar=1/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }
   else if (/[?&](tkbought|tkmerch|tkphoto|dcback)=/.test(location.search)) return;   // 剛從付款回來那一次不問，下次打開再問
-  setTimeout(show, 1200);
+  window.__ckShow = show;   /* V2-24：cookie 不再另外跳；在「這次更新了什麼」同意卡裡選（同一個 sky:ck） */
 })();
 /* B176T ── 冷啟動版本偵測：手機版本落後太多時，提醒用戶「關掉重開」
  * iOS PWA 冷啟動偏好用快取，原本的 SW 更新提示對「被殺掉的 App」抓不到。
@@ -14282,7 +14398,7 @@ window.skyBanner = function (o) {
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
   var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-v2.js?v=V2-12";   /* test-v2.html（CÉON 11/23）：新的測試站，購票程式用自己的複本、固定連測試後台 */   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-v2.js?v=V2-24";   /* test-v2.html（CÉON 11/23）：新的測試站，購票程式用自己的複本、固定連測試後台 */   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
@@ -14917,11 +15033,11 @@ window.skyBanner = function (o) {
     if (preview) return go();
     status().then(function (j) { if (j === false) go(); else if (j === true) lsw(ASK, "yes:joined"); });
   }
-  document.addEventListener("ended", function (e) { if (e.target && e.target.tagName === "AUDIO") setTimeout(function () { invite(false); }, 1200); }, true);
+  /* V2-24：聽完歌不再另外邀請（改在同意卡一次問）；預覽 ?mktbar=1 留著 */
 
   /* 「我的帳號」：加一塊 CHANCE 最新消息，可以加入（一樣走確認卡）或取消（立即生效、不用確認） */
   function refreshAcc() {
-    var box = document.querySelector(".mkt-acc"); if (!box) return;
+    var box = document.querySelector(".mkt-acc:not(.beta-acc)"); if (!box) return;
     var E = en(), st = box.querySelector("span"), b = box.querySelector("button");
     status().then(function (j) {
       if (j === null) { st.textContent = E ? "Couldn't load. Try again later." : "讀取不到，請稍後再試。"; b.style.display = "none"; return; }
@@ -14941,6 +15057,16 @@ window.skyBanner = function (o) {
     var E = en(), box = document.createElement("div"); box.className = "mkt-acc";
     box.innerHTML = '<b>' + (E ? "CHANCE News" : "CHANCE 最新消息") + '</b><span>' + (E ? "Loading…" : "讀取中…") + '</span><button type="button" style="display:none"></button>';
     menu.parentNode.insertBefore(box, menu); refreshAcc();
+    /* V2-24：Wallet 專輯卡 Beta：加入或候補中才出現，可以退出（不影響專輯） */
+    var bb = document.createElement("div"); bb.className = "mkt-acc beta-acc"; bb.style.display = "none";
+    bb.innerHTML = '<b>Wallet 專輯卡（Beta 測試版）</b><span></span><button type="button"></button>';
+    menu.parentNode.insertBefore(bb, menu);
+    if (sess()) call("/account/beta/status").then(function (j) {
+      if (!j || !j.ok || (j.state !== "in" && j.state !== "wait")) return;
+      bb.style.display = ""; bb.querySelector("span").textContent = j.state === "in" ? "你已加入 Beta。退出不影響聽專輯。" : "你在候補名單上，下一批開放會通知你。";
+      var b2 = bb.querySelector("button"); b2.textContent = j.state === "in" ? "退出 Beta" : "退出候補";
+      b2.onclick = function () { b2.disabled = true; call("/account/beta/leave", { app: build() }).then(function (r) { if (r && r.ok) { bb.style.display = "none"; say("已退出 Wallet 專輯卡 Beta", "專輯照常能聽。已經加進 Apple 錢包的卡，可以在錢包裡自己刪掉。"); } else b2.disabled = false; }).catch(function () { b2.disabled = false; }); };
+    }).catch(function () {});
   }
 
   /* Clarity：有姓名、手機、座位的畫面整塊遮住（活動介紹、SHOP 列表沒有個資，不遮） */
