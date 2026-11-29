@@ -286,7 +286,7 @@
  '購買前請注意':'Before you buy','每人限購 1 張（以收票 Email 認定）':'1 ticket per person (per email).',
  '每人每票種限購 1 張（以收票 Email 認定）':'1 ticket per person per ticket type (per email)','每人每票種限購 1 張（以收票 Email 認定）。':'1 ticket per person per ticket type (per email).',
  '周邊於活動當天憑票現場領取':'Merch is collected at the event with your ticket.',
- '完整購票須知 ›':'Full ticket terms ›','應付金額':'Total due','前往付款即表示同意':'By continuing to payment, you agree to the','《購票須知》':'ticket terms',
+ '完整購票須知 ›':'Full ticket terms ›','閱讀完整購票須知 ›':'Read the full ticket terms ›','買票前一定要知道':'Before you buy','公告日期：2026/11/29':'Posted: 2026/11/29','應付金額':'Total due','前往付款即表示同意':'By continuing to payment, you agree to the','《購票須知》':'ticket terms',
  '綠界 ECPay 安全付款 · 付款後票直接進票夾':'Secure payment by ECPay · Your ticket goes straight to your ticket wallet',
  '票會寄到':'Your ticket will be sent to','，也會存進票夾':' and saved in your ticket wallet.',
  '販售中':'On sale','下一步':'Next','合計':'Total','知道了':'Got it',
