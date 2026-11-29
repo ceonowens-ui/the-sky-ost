@@ -13,7 +13,7 @@ main{max-width:480px;margin:0 auto;padding:14px 14px 40px}
 h1{font-size:22px;margin:6px 0 10px}
 .stage{position:relative;width:100%;aspect-ratio:9/16;background:#000;border-radius:16px;overflow:hidden}
 .stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.row{display:flex;gap:10px;margin:14px 0}
+.row{display:flex;gap:8px;margin:14px 0}
 .row button{flex:1;min-height:50px;border-radius:25px;border:1px solid rgba(217,184,126,.5);background:transparent;color:#E8D3A6;font:700 17px -apple-system,"PingFang TC",sans-serif}
 .row button.on{background:linear-gradient(180deg,#EED39F,#C9A266);color:#1A140C;border:0}
 #play{width:100%;min-height:54px;border-radius:27px;border:0;background:#FE2C55;color:#fff;font:700 18px -apple-system,"PingFang TC",sans-serif;margin-top:12px}
@@ -24,7 +24,7 @@ h1{font-size:22px;margin:6px 0 10px}
 <h1>直播特效測試</h1>
 <div class="stage"><video id="v" playsinline muted crossorigin="anonymous" preload="auto"></video><canvas id="fx"></canvas></div>
 <button id="play" type="button">▶ 開始測試</button>
-<div class="row"><button type="button" data-fx="crown" class="on">👑 皇冠</button><button type="button" data-fx="shades">😎 墨鏡</button><button type="button" data-fx="clown">🤡 鬼臉</button></div>
+<div class="row"><button type="button" data-fx="crown" class="on">👑 皇冠</button><button type="button" data-fx="shades">😎 墨鏡</button><button type="button" data-fx="clown">🤡 鬼臉</button><button type="button" data-fx="kiss">💋 親親</button></div>
 <div class="st" id="s1"><b class="wait">…</b> 1. 讀得到直播畫面</div>
 <div class="st" id="s2"><b class="wait">…</b> 2. 找臉的程式載入</div>
 <div class="st" id="s3"><b class="wait">…</b> 3. 找到 Chance 的臉</div>
@@ -38,6 +38,7 @@ const mark = (id, ok, txt) => { const el = document.getElementById(id); el.query
 const SVG = {
  crown: `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="124" viewBox="0 0 200 124"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE7A3"/><stop offset=".55" stop-color="#E8C878"/><stop offset="1" stop-color="#A87C2A"/></linearGradient></defs><path d="M14 96 L6 26 L56 62 L100 6 L144 62 L194 26 L186 96 Z" fill="url(#g)" stroke="#7A5A1C" stroke-width="4" stroke-linejoin="round"/><rect x="12" y="92" width="176" height="26" rx="8" fill="url(#g)" stroke="#7A5A1C" stroke-width="4"/><circle cx="6" cy="26" r="9" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="100" cy="8" r="10" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="194" cy="26" r="9" fill="#FFE7A3" stroke="#7A5A1C" stroke-width="3"/><circle cx="100" cy="105" r="9" fill="#FE2C55" stroke="#7A5A1C" stroke-width="3"/><circle cx="58" cy="105" r="7" fill="#4FA3FF" stroke="#7A5A1C" stroke-width="3"/><circle cx="142" cy="105" r="7" fill="#4FA3FF" stroke="#7A5A1C" stroke-width="3"/></svg>`,
  shades: `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="74" viewBox="0 0 220 74"><path d="M2 14 H218" stroke="#111" stroke-width="8" stroke-linecap="round"/><path d="M10 12 H96 Q100 12 99 18 L94 50 Q91 68 70 68 H36 Q16 68 12 50 L8 18 Q7 12 10 12 Z" fill="#141414" stroke="#E8C878" stroke-width="4"/><path d="M124 12 H210 Q213 12 212 18 L208 50 Q204 68 184 68 H150 Q129 68 126 50 L121 18 Q120 12 124 12 Z" fill="#141414" stroke="#E8C878" stroke-width="4"/><path d="M96 20 Q110 10 124 20" fill="none" stroke="#E8C878" stroke-width="5"/><path d="M24 24 L44 24 M24 34 L36 34" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/><path d="M138 24 L158 24 M138 34 L150 34" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/></svg>`,
+ kiss: `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="96" viewBox="0 0 140 96"><g fill="#D81E3A"><path d="M8 44 C14 26 34 12 52 18 C60 21 66 26 70 30 C74 26 80 21 88 18 C106 12 126 26 132 44 C116 40 100 42 84 44 C78 45 74 46 70 46 C66 46 62 45 56 44 C40 42 24 40 8 44 Z" opacity=".92"/><path d="M8 50 C24 46 42 48 58 50 C64 51 67 52 70 52 C73 52 76 51 82 50 C98 48 116 46 132 50 C122 72 98 88 70 88 C42 88 18 72 8 50 Z" opacity=".88"/></g><g stroke="#8E0F22" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".45"><path d="M40 24 L44 40 M54 22 L56 38 M86 22 L84 38 M100 24 L96 40 M32 56 L36 72 M48 58 L50 80 M62 60 L63 84 M78 60 L77 84 M92 58 L90 80 M108 56 L104 72"/></g><path d="M30 30 C38 24 46 23 52 25" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".35"/></svg>`,
  clown: `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="96" viewBox="0 0 160 96"><path d="M80 62 C60 48 34 50 22 66 C14 76 2 74 0 64 C8 84 34 86 52 78 C64 72 74 68 80 66 C86 68 96 72 108 78 C126 86 152 84 160 64 C158 74 146 76 138 66 C126 50 100 48 80 62 Z" fill="#2A1A10"/><circle cx="80" cy="30" r="26" fill="#FF3B3B" stroke="#B11212" stroke-width="3"/><circle cx="71" cy="21" r="8" fill="#fff" opacity=".75"/></svg>`
 };
 const IMG = {}; for (const k in SVG) { const im = new Image(); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SVG[k]); IMG[k] = im; }
@@ -75,13 +76,17 @@ function draw(face) {
   const P = (k) => ({ x: ox + k.x * vw * s, y: oy + k.y * vh * s });
   const kp = face.keypoints; if (!kp || kp.length < 4) return;
   const eR = P(kp[0]), eL = P(kp[1]), nose = P(kp[2]);
+  /* 親親：印在看得比較清楚的那一邊臉頰（耳朵離鼻子比較遠的那一邊），在鼻子和耳朵中間、稍微往下 */
+  let chx = nose.x, chy = nose.y;
+  if (kp.length >= 6) { const a = P(kp[4]), b = P(kp[5]), ear = Math.hypot(a.x - nose.x, a.y - nose.y) > Math.hypot(b.x - nose.x, b.y - nose.y) ? a : b; chx = nose.x + (ear.x - nose.x) * 0.55; chy = nose.y + (ear.y - nose.y) * 0.55; }
   const cx = (eR.x + eL.x) / 2, cy = (eR.y + eL.y) / 2, dist = Math.hypot(eL.x - eR.x, eL.y - eR.y), ang = Math.atan2(eL.y - eR.y, eL.x - eR.x);
-  const cur = { cx, cy, dist, ang, nx: nose.x, ny: nose.y };
+  const cur = { cx, cy, dist, ang, nx: nose.x, ny: nose.y, kx: chx, ky: chy };
   if (!sm) sm = cur; else for (const k in cur) sm[k] += (cur[k] - sm[k]) * 0.45;   // 讓特效不要抖
   const im = IMG[fx]; if (!im.complete) return;
   ctx.save();
   if (fx === "crown") { const w = sm.dist * 2.6, h = w * 124 / 200; ctx.translate(sm.cx, sm.cy); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -sm.dist * 1.15 - h, w, h); }
   if (fx === "shades") { const w = sm.dist * 2.35, h = w * 74 / 220; ctx.translate(sm.cx, sm.cy); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -h * 0.42, w, h); }
+  if (fx === "kiss") { const w = sm.dist * 0.95, h = w * 96 / 140; ctx.translate(sm.kx, sm.ky + sm.dist * 0.42); ctx.rotate(sm.ang - 0.3); ctx.drawImage(im, -w / 2, -h / 2, w, h); }
   if (fx === "clown") { const w = sm.dist * 1.9, h = w * 96 / 160; ctx.translate(sm.nx, sm.ny); ctx.rotate(sm.ang); ctx.drawImage(im, -w / 2, -h * (30 / 96), w, h); }
   ctx.restore();
 }
