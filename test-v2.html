@@ -4093,8 +4093,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
       </div>
 
       <!-- B271T：原「已經購買了？」細字摺疊列 → 完整金色入口；點了從右滑入全頁兌換子頁（原 inline 表單保留在 DOM 但不顯示，其他程式仍讀得到） -->
-      <p class="own-rd-note">已有兌換碼，不用再次購買</p>
-      <button type="button" class="own-rd-open" id="own-rd-open"><span>已購買？開啟專輯</span></button>
+      <p class="own-rd-note">買過了？用購買時的 Email 登入就能打開</p>
+      <button type="button" class="own-rd-open" id="own-rd-open"><span>已購買？用 Email 登入</span></button>
       <div class="form-block" id="own-rd-form">
         <div class="page-note" style="margin-top:0;padding:0 4px 14px">兌換碼會寄到信箱，用「購買時的 email」解鎖</div>
         <label class="form-label" for="in-email">EMAIL</label>
@@ -8924,13 +8924,15 @@ window.ALBUM_SWITCH = {
       try { card.setAttribute("tabindex", "-1"); card.focus({ preventScroll: true }); } catch (e) {}
       return;
     }
+    /* V2-17（CÉON 11/29）：Email 驗證碼登入取代兌換碼。login＝輸入 Email；otp＝輸入 6 位數；nofind＝這個 Email 還沒有紀錄。兌換碼（form）留著當備用 */
+    if (state === "login" || state === "otp" || state === "nofind") { acctPaint(card, state, opt, badge + x, pg); return; }
     var bad = state === "bad";
     card.innerHTML = badge + x + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3>' + (pg ? '<p class="m-s pg-sub">輸入購買時的 Email 與信中的兌換碼。</p>' : '') +
       '<form class="m-f" novalidate><label for="a2u-e">購買時的 Email</label><input id="a2u-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<label for="a2u-c">兌換碼</label><input id="a2u-c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SKY1-XXXX-XXXX"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<p class="m-err" id="a2u-err" role="alert"' + (bad || opt.empty || opt.fmt ? '' : ' hidden') + '>' + (bad ? '<b>⚠ Email 或兌換碼不符</b><span>請確認購買信中的資料</span>' : (opt.empty ? '<b>⚠ 請填 email 和兌換碼</b>' : (opt.fmt ? '<b>⚠ Email 格式不對</b><span>例：you@example.com</span>' : ''))) + '</p>' +
       '<div class="m-b"><button type="submit" class="pri">' + (bad ? "再試一次" : "解鎖專輯") + '</button>' +
-      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '</div>' +
+      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '<button type="button" class="m-link" data-u="login">改用 Email 驗證碼登入</button></div>' +
       '<div class="m-help" hidden><p>兌換碼寄到你付款時填的 email。找不到請看垃圾郵件／促銷分頁；仍然沒有，請寫信到客服：</p><p><a href="mailto:' + A2MAIL + '">' + A2MAIL + '</a></p></div></form>';
     card.querySelector("#a2u-e").value = A267.vals.e || "";
     card.querySelector("#a2u-c").value = A267.vals.c || "";
@@ -8942,10 +8944,16 @@ window.ALBUM_SWITCH = {
     if (a === "close") { a2UnlockClose(); return; }
     if (a === "help") { var h = w.querySelector(".m-help"); if (h) { h.hidden = false; try { h.querySelector("a").focus(); } catch (x) {} } return; }
     if (a === "form") { a2UnlockPaint("form"); return; }
+    if (a === "login") { a2UnlockPaint("login"); return; }   /* V2-17 */
+    if (a === "resend") { acctSend(true); return; }
+    if (a === "buy") { a2UnlockClose(); try { go("purchase"); } catch (x) {} return; }
     if (a === "retry") { a2UnlockSubmit(A267.vals.e, A267.vals.c); return; }
   }
   function a2UnlockGo() {
     var w = a2UnlockEl(); if (!w) return;
+    var st0 = w.getAttribute("data-state");
+    if (st0 === "login") { acctSend(false); return; }   /* V2-17 */
+    if (st0 === "otp") { acctLogin(); return; }
     var e = (w.querySelector("#a2u-e").value || "").trim(), c = (w.querySelector("#a2u-c").value || "").trim().toUpperCase();
     A267.vals = { e: e, c: c };
     if (!e || !c) { a2UnlockPaint("form", { empty: true }); return; }
@@ -8979,7 +8987,7 @@ window.ALBUM_SWITCH = {
       clearTimeout(slowT);
       if (A267.run !== my) return;
       A267.busy = false;
-      if (ok) { a2st({ unlockVia: from || "modal" }); if (a2UnlockEl()) a2UnlockClose(true); return; }   /* 成功畫面由 unlockNow → a2OkOpen 接手 */
+      if (ok) { a2st({ unlockVia: from || "modal" }); if (a2UnlockEl()) a2UnlockClose(true); try { if (acctSess()) setTimeout(function () { acctRestore(false); }, 1500); } catch (e) {} return; }   /* 成功畫面由 unlockNow → a2OkOpen 接手；V2-17：有登入就把這組碼記進帳號 */
       if (!a2UnlockEl()) { if (A267.pgLeft && A267.pgRun === my) return; a2UnlockOpen({ state: "form", focus: false }); }   /* B271T：使用者已從全頁子頁返回，就不再跳出來 */
       if (why === "bad") { a2UnlockPaint("bad"); return; }
       if (why === "empty") { a2UnlockPaint("form", { empty: true }); return; }
@@ -8991,14 +8999,121 @@ window.ALBUM_SWITCH = {
     opt = opt || {};
     if (a2UnlockEl()) return;
     a2TipClose();
-    a2UnlockOpen({ state: opt.state || "form", page: true, preview: opt.preview, vals: opt.vals || A267.vals });
+    a2UnlockOpen({ state: opt.state || "login", page: true, preview: opt.preview, vals: opt.vals || A267.vals });   /* V2-17：先用 Email 登入 */
   }
   try { $("own-rd-open").addEventListener("click", function () { try { hap(8); } catch (e) {} a2OwnRedeemPage(); }); } catch (e) {}
   /* 各處「輸入兌換碼／用兌換碼開啟」都開這個視窗（不再跳去 OWN 分頁） */
   function a2GoRedeem(vals) {
     a2TipClose();
-    a2UnlockOpen({ state: "form", vals: vals || A267.vals });
+    a2UnlockOpen({ state: vals && vals.c ? "form" : "login", vals: vals || A267.vals });   /* V2-17：帶著兌換碼來的照舊，其他先用 Email 登入 */
   }
+
+  /* ---------- V2-17（CÉON 11/29）：Email 驗證碼登入（帳號） ----------
+     跟買票同一套登入：輸入 Email → 收 6 位數驗證碼 → 登入（session 存在 tk:session-test，買票那邊也一起登入）。
+     登入後向測試後台 /account/codes 拿這個 Email 買過的兌換碼，一組一組照原本的 redeemAny（主站 /verify）解鎖，
+     所以聽歌、下載、SIGNAL、信、留言、直播都照舊。已解鎖的手機不會被登出；手上的碼會順便記進帳號（/account/link）。 */
+  var ACCT_API = "https://the-sky-ost-api-test.anthonywen0693.workers.dev", ACCT_SK = "tk:session-test", ACCT_EK = "tk:email";
+  var AC = { e: "", busy: false, sentAt: 0, err: "" };
+  function acctSess() { try { return localStorage.getItem(ACCT_SK) || ""; } catch (e) { return ""; } }
+  function acctPost(path, body) {
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 12000);
+    return fetch(ACCT_API + path, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body), cache: "no-store", credentials: "omit", signal: ac ? ac.signal : undefined })
+      .then(function (r) { clearTimeout(tm); return r.json().catch(function () { return { ok: false, error: "http" + r.status }; }); }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function acctEsc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function acctPaint(card, state, opt, head, pg) {
+    var err = opt.err || "";
+    if (state === "login") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3><p class="m-s pg-sub">用購買時的 Email 登入，買過的專輯、SIGNAL 會自動打開。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-le">Email</label><input id="a2u-le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">寄驗證碼給我</button><button type="button" class="m-link" data-u="form">我有兌換碼</button></div></form>';
+      var le = card.querySelector("#a2u-le"); le.value = AC.e || A267.vals.e || "";
+      if (opt.focus !== false) setTimeout(function () { try { le.focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
+    if (state === "otp") {
+      var wait = Math.max(0, 60 - Math.round((Date.now() - AC.sentAt) / 1000));
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">輸入驗證碼</h3><p class="m-s pg-sub">6 位數驗證碼已寄到<br><b>' + acctEsc(AC.e) + '</b><br>5 分鐘內有效。沒收到請看垃圾郵件。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-o">驗證碼</label><input id="a2u-o" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位數"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">登入</button><button type="button" data-u="resend"' + (wait ? ' disabled' : '') + '>' + (wait ? "重寄（" + wait + " 秒後）" : "重寄驗證碼") + '</button><button type="button" class="m-link" data-u="login">改用別的 Email</button></div></form>';
+      var oi = card.querySelector("#a2u-o");
+      oi.addEventListener("input", function () { oi.value = oi.value.replace(/\D/g, "").slice(0, 6); if (oi.value.length === 6) acctLogin(); });
+      if (wait) { clearTimeout(AC.tick); AC.tick = setTimeout(function () { var w = a2UnlockEl(); if (w && w.getAttribute("data-state") === "otp" && !AC.busy) { var v = (w.querySelector("#a2u-o") || {}).value || ""; a2UnlockPaint("otp", { focus: false }); var o2 = w.querySelector("#a2u-o"); if (o2) o2.value = v; } }, 1000); }
+      if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
+    /* nofind */
+    card.innerHTML = head + '<h3 id="a2u-t" class="m-t">還沒找到你的購買</h3><p class="m-s pg-sub">已經用 <b>' + acctEsc(AC.e) + '</b> 登入，但這個 Email 還沒有專輯或 SIGNAL 的紀錄。<br>如果是用別的 Email 買的，請改用那個 Email；或用信裡的兌換碼開啟一次，之後就會記在你的帳號。</p>' +
+      '<div class="m-b"><button type="button" class="pri" data-u="form">用兌換碼開啟</button><button type="button" data-u="login">改用別的 Email</button><button type="button" class="m-link" data-u="buy">還沒買？去購買</button></div>';
+  }
+  function acctSend(resend) {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    if (!resend) { var v = ((w.querySelector("#a2u-le") || {}).value || "").trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { a2UnlockPaint("login", { err: "Email 格式不對" }); return; } AC.e = v; A267.vals.e = v; }
+    if (w.classList.contains("pv")) { AC.sentAt = Date.now(); a2UnlockPaint("otp"); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/ticket/otp", { email: AC.e, purpose: "app" }).then(function (j) {
+      AC.busy = false;
+      if (j && j.ok && j.sent !== false) { AC.sentAt = Date.now(); a2UnlockPaint("otp"); return; }
+      var m = j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : j && j.error === "rate_ip" ? (j.message || "寄太多次了，請過 10 分鐘再試") : j && j.error === "bad_email" ? "Email 格式不對" : "驗證碼沒有寄出去，請再試一次";
+      if (j && j.error === "rate" && AC.sentAt) { a2UnlockPaint("otp", { err: m }); return; }
+      a2UnlockPaint("login", { err: m, focus: false });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("login", { err: "暫時連不上，請再試一次", focus: false }); });
+  }
+  function acctLogin() {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    var otp = ((w.querySelector("#a2u-o") || {}).value || "").replace(/\D/g, "");
+    if (otp.length !== 6) { a2UnlockPaint("otp", { err: "請輸入 6 位數驗證碼" }); return; }
+    if (w.classList.contains("pv")) { a2UnlockPaint("nofind"); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/ticket/login", { email: AC.e, otp: otp }).then(function (j) {
+      if (!j || !j.ok || !j.session) { AC.busy = false; a2UnlockPaint("otp", { err: j && j.error === "otp_wrong" ? "驗證碼不對，請再看一次信" : j && j.error === "otp_expired" ? "驗證碼過期了，請按重寄" : "登入沒有成功，請再試一次" }); return; }
+      try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
+      acctRestore(true, function (n, why) {
+        AC.busy = false;
+        if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
+        if (why === "net" || why === "fail") { if (!a2UnlockEl()) a2UnlockOpen({ state: "login", focus: false, page: true }); a2UnlockPaint("login", { err: why === "fail" ? "找到你的購買，但這次沒有打開，請再試一次" : "暫時連不上，請再試一次", focus: false }); return; }
+        if (!a2UnlockEl()) a2UnlockOpen({ state: "nofind", focus: false }); else a2UnlockPaint("nofind");
+      });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("otp", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 手上已經有的碼（已解鎖的手機）→ 記進帳號；不會改動這支手機的解鎖 */
+  function acctHeld() {
+    var out = [], u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {}, vv = lsGet(LS.vids, null) || {};
+    if (u.code) out.push(u.code); if (f.code) out.push(f.code);
+    for (var k in vv) if (vv[k] && vv[k].code) out.push(vv[k].code);
+    return out.filter(function (c, i, a) { return c && a.indexOf(c) === i && !/^W1\./.test(c); });
+  }
+  /* 登入後：先把手上的碼記進帳號，再拿帳號裡所有的碼，這支手機還沒有的一組一組解鎖。cb(解鎖了幾組, 原因) */
+  function acctRestore(loud, cb) {
+    var sess = acctSess(); if (!sess) { if (cb) cb(0, "nosess"); return; }
+    var held = acctHeld();
+    var linkP = held.length ? acctPost("/account/link", { session: sess, codes: held }).catch(function () { return null; }) : Promise.resolve(null);
+    linkP.then(function () { return acctPost("/account/codes", { session: sess }); }).then(function (j) {
+      if (!j || !j.ok) { if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} } if (cb) cb(0, j && j.error === "need_login" ? "nosess" : "net"); return; }
+      var em = j.email, have = acctHeld(), todo = (j.items || []).filter(function (x) { return x && x.code && have.indexOf(x.code) < 0; });
+      /* 專輯（含 799／全解鎖）先開，頻道、影片後開，成功畫面只跳一次 */
+      var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
+      todo.sort(function (a, b) { return rank(a.productId) - rank(b.productId); });
+      var n = 0, owned = (j.items || []).length > 0;
+      (function next(i) {
+        if (i >= todo.length) { if (cb) cb(n || (owned && !todo.length ? 1 : 0), n || (owned && !todo.length) ? "" : owned ? "fail" : "none"); return; }   /* 全部本來就開著＝成功；有找到但都沒打開＝fail */
+        redeemAny(em, todo[i].code, null, function (ok) { if (ok) n++; next(i + 1); });
+      })(0);
+    }).catch(function () { if (cb) cb(0, "net"); });
+  }
+  /* 開 App 時：有登入 → 一天對一次帳號（換手機登入過的、別支手機剛買的，都會自動補上；已經有的不重複） */
+  setTimeout(function () {
+    try {
+      if (!acctSess()) return;
+      var k = "sky:acctSync", last = Number(localStorage.getItem(k) || 0);
+      if (state.unlocked && Date.now() - last < 864e5) return;
+      localStorage.setItem(k, String(Date.now()));
+      acctRestore(false);
+    } catch (e) {}
+  }, 4000);
+  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); } };
 
   /* ---------- B266T：主畫面 App 第一次打開的「正在開啟你的專輯」 ----------
      <head> 裡的小程式（window.__skyPair）在整頁還在下載時就先打 /premium/pair/redeem，拿到 email＋碼後立刻打主後端 /verify。
@@ -9102,6 +9217,9 @@ window.ALBUM_SWITCH = {
     else if (k === "s03") a2OkOpen(P);
     else if (k === "s04") a2UnlockOpen({ state: "bad", preview: true, vals: { e: "you@example.com", c: "SKY1-XXXX-XXXX" } });
     else if (k === "s05") a2UnlockOpen({ state: "net", preview: true });
+    else if (k === "e01") a2UnlockOpen({ state: "login", preview: true, page: true });   /* V2-17 */
+    else if (k === "e02") { AC.e = "you@example.com"; AC.sentAt = Date.now(); a2UnlockOpen({ state: "otp", preview: true, page: true }); }
+    else if (k === "e03") { AC.e = "you@example.com"; a2UnlockOpen({ state: "nofind", preview: true, page: true }); }
     else if (k === "s07") a2OwnRedeemPage({ preview: true, vals: { e: "", c: "" } });
     else if (k === "s07e") a2OwnRedeemPage({ preview: true, state: "bad", vals: { e: "you@example.com", c: "SKY1-XXXX-XXXX" } });
     else if (k === "s06") a2OpenShow(P);
@@ -13398,7 +13516,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-16（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-17（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
