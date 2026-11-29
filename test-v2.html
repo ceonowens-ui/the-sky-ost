@@ -798,6 +798,10 @@ body.has-rpbar #screen-mood.feedwrap{padding-bottom:calc(168px + env(safe-area-i
 .nav-dot { position: absolute; top: 5px; right: 15px; width: 8px; height: 8px;
            border-radius: 50%; background: #FF5A76;
            box-shadow: 0 0 7px rgba(255,90,118,.85); pointer-events: none; }
+/* V2-18（CÉON 11/29）：紅點改成數字（有幾則新的）；字 15px，不做小字 */
+.nav-dot.n { width: auto; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; top: -2px; right: 4px;
+             border-radius: 12px; font: 700 15px/24px -apple-system, "PingFang TC", sans-serif; color: #fff; text-align: center;
+             box-shadow: 0 0 0 2px rgba(10,8,6,.92), 0 0 8px rgba(255,90,118,.7); }
 .tr-sub { margin-top: 3px; font-family: var(--font-label); font-size: 10.5px; letter-spacing: 1.5px;
           color: rgba(255,255,255,.45); }
 .tr-action { flex: none; display: flex; align-items: center; }
@@ -2450,6 +2454,12 @@ img.sgc-av{border:1px solid rgba(232,191,122,.55)}
 /* SIGNAL 升級：文字列 */
 #screen-purchase.own-unlocked .pass-unlock:not(.hidden){ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:62px; margin-top:23px; padding:0; border:0; border-top:1px solid #29251F; border-bottom:1px solid #29251F; border-radius:0; background:none; box-shadow:none; text-align:left; }
 #screen-purchase.own-unlocked .pass-unlock:active{ transform:none; background:none; }
+/* V2-19（CÉON 11/29）：轉讓這張專輯 */
+#screen-purchase .pass-xfer{ display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:54px; margin-top:14px; border-radius:999px; border:1px solid rgba(217,184,126,.45); background:transparent; color:#E8D3A6; font:600 17px -apple-system,"PingFang TC",sans-serif; cursor:pointer }
+#screen-purchase .pass-xfer.hidden{ display:none }
+#screen-purchase .pass-xfer-note{ margin:10px 4px 0; font:400 15px/1.6 -apple-system,"PingFang TC",sans-serif; color:#B9AD99; text-align:center }
+#screen-purchase .pass-xfer-note.hidden{ display:none }
+.a2m .m-pend{ margin:16px 0 0; padding:14px 16px; border-radius:14px; background:rgba(217,184,126,.1); border:1px solid rgba(217,184,126,.3); font:500 16px/1.6 -apple-system,"PingFang TC",sans-serif; color:#EDE6DA }
 #screen-purchase.own-unlocked .pass-unlock .ou-l{ font-family:-apple-system,"PingFang TC",sans-serif; font-weight:400; font-size:13px; line-height:1.5; color:#F1ECE3; }
 #screen-purchase.own-unlocked .pass-unlock .ou-r{ display:inline-flex; align-items:center; gap:7px; font-family:Georgia,"Times New Roman",serif; font-weight:400; font-size:12px; color:#D8C3A0; }
 /* 兌換碼入口 */
@@ -4115,6 +4125,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
         <div class="pass-cta">
           <button class="pass-play" id="btn-goto-player">▶ 播放我的專輯</button>
           <button class="pass-unlock hidden" id="btn-upgrade">解鎖 SIGNAL 頻道・補 NT$500</button>
+          <button type="button" class="pass-xfer hidden" id="btn-xfer">轉讓這張專輯</button><!-- V2-19 -->
+          <p class="pass-xfer-note hidden" id="xfer-note"></p>
         </div>
       </div>
     </div>
@@ -7991,6 +8003,7 @@ window.ALBUM_SWITCH = {
     var full = (purchasedProduct() === "deluxe") || !!fp.full;
     $("btn-upgrade").classList.toggle("hidden", full);
     $("btn-redeem-owned").classList.remove("hidden"); /* 已購仍可兌換其他有效碼 */
+    try { xferPaintOwn(); } catch (e) {}   /* V2-19 */
     renderPass();
   }
 
@@ -8925,14 +8938,14 @@ window.ALBUM_SWITCH = {
       return;
     }
     /* V2-17（CÉON 11/29）：Email 驗證碼登入取代兌換碼。login＝輸入 Email；otp＝輸入 6 位數；nofind＝這個 Email 還沒有紀錄。兌換碼（form）留著當備用 */
-    if (state === "login" || state === "otp" || state === "nofind") { acctPaint(card, state, opt, badge + x, pg); return; }
+    if (state === "login" || state === "otp" || state === "nofind" || /^(xfer|rebind)/.test(state)) { acctPaint(card, state, opt, badge + x, pg); return; }
     var bad = state === "bad";
     card.innerHTML = badge + x + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3>' + (pg ? '<p class="m-s pg-sub">輸入購買時的 Email 與信中的兌換碼。</p>' : '') +
       '<form class="m-f" novalidate><label for="a2u-e">購買時的 Email</label><input id="a2u-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<label for="a2u-c">兌換碼</label><input id="a2u-c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SKY1-XXXX-XXXX"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<p class="m-err" id="a2u-err" role="alert"' + (bad || opt.empty || opt.fmt ? '' : ' hidden') + '>' + (bad ? '<b>⚠ Email 或兌換碼不符</b><span>請確認購買信中的資料</span>' : (opt.empty ? '<b>⚠ 請填 email 和兌換碼</b>' : (opt.fmt ? '<b>⚠ Email 格式不對</b><span>例：you@example.com</span>' : ''))) + '</p>' +
       '<div class="m-b"><button type="submit" class="pri">' + (bad ? "再試一次" : "解鎖專輯") + '</button>' +
-      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '<button type="button" class="m-link" data-u="login">改用 Email 驗證碼登入</button></div>' +
+      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '<button type="button" class="m-link" data-u="login">改用 Email 驗證碼登入</button><button type="button" class="m-link" data-u="rebind">Email 收不到信？用兌換碼改綁新的 Email</button></div>' +
       '<div class="m-help" hidden><p>兌換碼寄到你付款時填的 email。找不到請看垃圾郵件／促銷分頁；仍然沒有，請寫信到客服：</p><p><a href="mailto:' + A2MAIL + '">' + A2MAIL + '</a></p></div></form>';
     card.querySelector("#a2u-e").value = A267.vals.e || "";
     card.querySelector("#a2u-c").value = A267.vals.c || "";
@@ -8947,12 +8960,20 @@ window.ALBUM_SWITCH = {
     if (a === "login") { a2UnlockPaint("login"); return; }   /* V2-17 */
     if (a === "resend") { acctSend(true); return; }
     if (a === "buy") { a2UnlockClose(); try { go("purchase"); } catch (x) {} return; }
+    if (a === "xcancel") { xferCancel(); return; }   /* V2-19 */
+    if (a === "xlogin") { AC.e = (XF.inv && XF.inv.to) || AC.e; AC.after = "xferin"; acctSend(true); return; }
+    if (a === "rebind") { a2UnlockPaint("rebind"); return; }
+    if (a === "rbresend") { rebindSend(true); return; }
     if (a === "retry") { a2UnlockSubmit(A267.vals.e, A267.vals.c); return; }
   }
   function a2UnlockGo() {
     var w = a2UnlockEl(); if (!w) return;
     var st0 = w.getAttribute("data-state");
     if (st0 === "login") { acctSend(false); return; }   /* V2-17 */
+    if (st0 === "xfer") { xferStart(); return; }   /* V2-19 */
+    if (st0 === "xferin") { xferAccept(); return; }
+    if (st0 === "rebind") { rebindSend(false); return; }
+    if (st0 === "rebindotp") { rebindGo(); return; }
     if (st0 === "otp") { acctLogin(); return; }
     var e = (w.querySelector("#a2u-e").value || "").trim(), c = (w.querySelector("#a2u-c").value || "").trim().toUpperCase();
     A267.vals = { e: e, c: c };
@@ -8983,8 +9004,15 @@ window.ALBUM_SWITCH = {
           .then(function (j) { if (!j || typeof j !== "object") throw new Error("shape"); res(j); }, function (er) { clearTimeout(tm); rej(er); });
       });
     }
+    var gate = fetch(ACCT_API + "/account/held", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ email: email.toLowerCase(), codes: [code] }) })
+      .then(function (r) { return r.json(); }).catch(function () { return null; });   /* V2-19：這組碼的專輯是不是已經轉給別人了 */
+    gate.then(function (g) {
+    var gi = g && g.ok && g.items && g.items[0];
+    if (gi && gi.album === false && !gi.signal) { clearTimeout(slowT); A267.busy = false; if (!a2UnlockEl()) a2UnlockOpen({ state: "form", focus: false }); a2UnlockPaint("xferbad", { t: "這張專輯已經轉出去了", s: "這組兌換碼的專輯已經轉給另一個 Email，不能再用來打開。" }); return; }
+    if (gi && gi.album === false && gi.signal) { pre = null; }
     redeemAny(email, code, pre, function (ok, why) {
       clearTimeout(slowT);
+      if (ok && gi && gi.album === false && gi.signal) { lsSet(LS.unlock, { unlocked: false }); try { state.unlocked = false; renderUnlockView(); } catch (e) {} }   /* 799 轉出後：只留 SIGNAL */
       if (A267.run !== my) return;
       A267.busy = false;
       if (ok) { a2st({ unlockVia: from || "modal" }); if (a2UnlockEl()) a2UnlockClose(true); try { if (acctSess()) setTimeout(function () { acctRestore(false); }, 1500); } catch (e) {} return; }   /* 成功畫面由 unlockNow → a2OkOpen 接手；V2-17：有登入就把這組碼記進帳號 */
@@ -8992,6 +9020,7 @@ window.ALBUM_SWITCH = {
       if (why === "bad") { a2UnlockPaint("bad"); return; }
       if (why === "empty") { a2UnlockPaint("form", { empty: true }); return; }
       a2UnlockPaint("net");   /* 連不上／逾時／伺服器錯誤／設定問題：都不說碼錯 */
+    });
     });
   }
   /* B271T：OWN「已購買？開啟專輯」→ 從右滑入的全頁兌換子頁（其他入口仍用原本的視窗） */
@@ -9044,6 +9073,50 @@ window.ALBUM_SWITCH = {
       if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
       return;
     }
+    if (state === "xfer") {   /* V2-19：轉讓這張專輯 */
+      var pd = XF.pending;
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">轉讓這張專輯</h3><p class="m-s pg-sub">對方用自己的 Email 收下後，這張專輯就是他的。你這邊會打不開，兌換碼也一起失效。<br>SIGNAL 私訊頻道會留在你這裡。</p>' +
+        (pd ? '<p class="m-pend">已寄給 <b>' + acctEsc(pd.toMask) + '</b>，等對方收下（' + acctEsc(xferWhen(pd.exp)) + ' 前有效）。<br>再寄一次會取消上一張邀請。</p>' : '') +
+        '<form class="m-f" novalidate><label for="a2u-xt">對方的 Email</label><input id="a2u-xt" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="friend@example.com"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">寄出轉讓邀請</button>' + (pd ? '<button type="button" data-u="xcancel">取消邀請</button>' : '') + '<button type="button" class="m-link" data-u="close">先不要</button></div></form>';
+      if (opt.focus !== false) setTimeout(function () { try { card.querySelector("#a2u-xt").focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
+    if (state === "xfersent") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">邀請寄出了</h3><p class="m-s pg-sub">已寄到 <b>' + acctEsc(opt.toMask || "") + '</b>。<br>對方 24 小時內用自己的 Email 登入收下，轉讓就完成。收下之前，專輯還是你的。</p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button></div>';
+      return;
+    }
+    if (state === "xferin") {   /* 收的人打開連結 */
+      var inv = XF.inv || {}, me = (function () { try { return localStorage.getItem(ACCT_EK) || ""; } catch (e) { return ""; } })(), logged = !!acctSess() && me === inv.to;
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">有人把專輯轉讓給你</h3><p class="m-s pg-sub"><b>' + acctEsc(inv.from || "") + '</b> 想把《THE SKY》' + (inv.no ? ' No.' + String(inv.no).padStart(3, "0") : '') + ' 轉讓給 <b>' + acctEsc(inv.toMask || "") + '</b>。<br>收下之後專輯就是你的，用這個 Email 登入就能聽完整專輯。</p>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<form class="m-f" novalidate><div class="m-b">' + (logged ? '<button type="submit" class="pri">收下專輯</button>' : '<button type="button" class="pri" data-u="xlogin">用 ' + acctEsc(inv.toMask || "這個 Email") + ' 登入收下</button>') + '<button type="button" class="m-link" data-u="close">先不要</button></div></form>';
+      return;
+    }
+    if (state === "xferbad") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">' + acctEsc(opt.t || "這個連結不能用了") + '</h3><p class="m-s pg-sub">' + acctEsc(opt.s || "可能已經被收下、取消，或超過 24 小時。請請對方重新寄一次。") + '</p><div class="m-b"><button type="button" class="pri" data-u="close">知道了</button></div>';
+      return;
+    }
+    if (state === "rebind") {   /* 兌換碼找回：舊 Email＋碼 → 新 Email */
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">改綁新的 Email</h3><p class="m-s pg-sub">當初買的 Email 收不到信時用。輸入當初的 Email 和兌換碼，再填一個收得到信的新 Email，專輯就會改到新 Email。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-re">當初買的 Email</label><input id="a2u-re" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="old@example.com">' +
+        '<label for="a2u-rc">兌換碼</label><input id="a2u-rc" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SKY1-XXXX-XXXX">' +
+        '<label for="a2u-rn">新的 Email（收得到信的）</label><input id="a2u-rn" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com">' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">寄驗證碼到新 Email</button><button type="button" class="m-link" data-u="form">回到兌換碼</button></div></form>';
+      card.querySelector("#a2u-re").value = RB.e || ""; card.querySelector("#a2u-rc").value = RB.c || ""; card.querySelector("#a2u-rn").value = RB.n || "";
+      return;
+    }
+    if (state === "rebindotp") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">輸入新 Email 的驗證碼</h3><p class="m-s pg-sub">驗證碼已寄到<br><b>' + acctEsc(RB.n) + '</b><br>5 分鐘內有效。沒收到請看垃圾郵件。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-o">驗證碼</label><input id="a2u-o" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位數">' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">改綁並登入</button><button type="button" data-u="rbresend">重寄驗證碼</button><button type="button" class="m-link" data-u="rebind">改資料</button></div></form>';
+      setTimeout(function () { try { card.querySelector("#a2u-o").focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
     /* nofind */
     card.innerHTML = head + '<h3 id="a2u-t" class="m-t">還沒找到你的購買</h3><p class="m-s pg-sub">已經用 <b>' + acctEsc(AC.e) + '</b> 登入，但這個 Email 還沒有專輯或 SIGNAL 的紀錄。<br>如果是用別的 Email 買的，請改用那個 Email；或用信裡的兌換碼開啟一次，之後就會記在你的帳號。</p>' +
       '<div class="m-b"><button type="button" class="pri" data-u="form">用兌換碼開啟</button><button type="button" data-u="login">改用別的 Email</button><button type="button" class="m-link" data-u="buy">還沒買？去購買</button></div>';
@@ -9070,6 +9143,8 @@ window.ALBUM_SWITCH = {
     acctPost("/ticket/login", { email: AC.e, otp: otp }).then(function (j) {
       if (!j || !j.ok || !j.session) { AC.busy = false; a2UnlockPaint("otp", { err: j && j.error === "otp_wrong" ? "驗證碼不對，請再看一次信" : j && j.error === "otp_expired" ? "驗證碼過期了，請按重寄" : "登入沒有成功，請再試一次" }); return; }
       try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
+      if (AC.after === "xferin") { AC.after = ""; AC.busy = false; a2UnlockPaint("xferin"); xferAccept(); return; }   /* V2-19：從轉讓連結來的，登入後直接收下 */
+      if (AC.after === "xfer") { AC.after = ""; acctRestore(true, function () { AC.busy = false; xferOpen(); }); return; }
       acctRestore(true, function (n, why) {
         AC.busy = false;
         if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
@@ -9097,7 +9172,21 @@ window.ALBUM_SWITCH = {
       var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
       todo.sort(function (a, b) { return rank(a.productId) - rank(b.productId); });
       var n = 0, owned = (j.items || []).length > 0;
+      try { localStorage.setItem(ACCT_EK, em); } catch (e) {}
       (function next(i) {
+        var it = todo[i];
+        if (it && (it.albumOnly || it.signalOnly)) {   /* V2-19：轉讓來的專輯（用當初買的 Email 驗證，只開專輯）／轉出後只剩 SIGNAL */
+          fetch(CFG.api.workerBaseUrl + "/verify", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ email: it.albumOnly ? it.ve : em, code: it.code }) })
+            .then(function (r) { return r.json(); }).then(function (d) {
+              if (d && d.ok) {
+                n++;
+                if (it.albumOnly) unlockNow({ email: it.ve, code: it.code, product: "299", holder: em, xferIn: true });
+                else { lsSet(LS.feedpass, { unlocked: true, email: em, code: it.code, full: true }); try { renderUnlockView(); loadLiveFeed(true); renderMoodWall(); } catch (e) {} }
+              }
+              next(i + 1);
+            }).catch(function () { next(i + 1); });
+          return;
+        }
         if (i >= todo.length) { if (cb) cb(n || (owned && !todo.length ? 1 : 0), n || (owned && !todo.length) ? "" : owned ? "fail" : "none"); return; }   /* 全部本來就開著＝成功；有找到但都沒打開＝fail */
         redeemAny(em, todo[i].code, null, function (ok) { if (ok) n++; next(i + 1); });
       })(0);
@@ -9114,6 +9203,113 @@ window.ALBUM_SWITCH = {
     } catch (e) {}
   }, 4000);
   window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); } };
+
+  /* ---------- V2-19（CÉON 11/29 硬規則）：專輯轉讓 ----------
+     一張專輯任何時候只屬於一個 Email。轉讓＝寄邀請給對方 Email → 對方用自己的 Email 登入收下 → 後台一步換持有人。
+     轉出的人：App 開著時問 /account/held，專輯不在他名下就收掉（SIGNAL 照留）；他的兌換碼也開不了這張專輯。 */
+  var XF = { pending: null, inv: null, tok: "" }, RB = { e: "", c: "", n: "" };
+  function xferWhen(t) { var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function xferMyAlbum() { var u = lsGet(LS.unlock, null) || {}; return u.unlocked && u.code && !/^W1\./.test(u.code) ? u : null; }
+  function xferPaintOwn() {
+    var b = $("btn-xfer"), nt = $("xfer-note"); if (!b) return;
+    var u = xferMyAlbum(); b.classList.toggle("hidden", !u);
+    if (nt) { nt.classList.toggle("hidden", !(u && XF.pending)); if (XF.pending) nt.textContent = "轉讓邀請已寄給 " + XF.pending.toMask + "，等對方收下"; }
+  }
+  function xferOpen() {
+    var u = xferMyAlbum(); if (!u) return;
+    if (!acctSess()) { AC.after = "xfer"; AC.e = (u.holder || u.email || "").toLowerCase(); a2UnlockOpen({ state: "login", page: true }); setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "轉讓前先用你的 Email 登入一次，確認是你本人。"; }, 0); return; }
+    acctPost("/account/xfer/pending", { session: acctSess() }).then(function (j) {
+      XF.pending = j && j.ok && j.items && j.items.filter(function (x) { return x.code === u.code; })[0] || null; xferPaintOwn();
+      a2UnlockOpen({ state: "xfer", page: true });
+    }).catch(function () { a2UnlockOpen({ state: "xfer", page: true }); });
+  }
+  function xferStart() {
+    var w = a2UnlockEl(), u = xferMyAlbum(); if (!w || !u || AC.busy) return;
+    var to = ((w.querySelector("#a2u-xt") || {}).value || "").trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) { a2UnlockPaint("xfer", { err: "Email 格式不對" }); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/account/xfer/start", { session: acctSess(), code: u.code, to: to }).then(function (j) {
+      AC.busy = false;
+      if (j && j.ok) { XF.pending = { code: u.code, toMask: j.toMask, exp: j.exp }; xferPaintOwn(); a2UnlockPaint("xfersent", { toMask: j.toMask }); return; }
+      var m = j && j.error === "self" ? "不能轉給自己" : j && j.error === "need_login" ? "登入過期了，請重新登入" : j && j.error === "not_holder" ? "這張專輯目前不在你的帳號名下" : j && j.error === "rate_ip" ? "太多次了，請過 10 分鐘再試" : "沒有寄出去，請再試一次";
+      if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} }
+      a2UnlockPaint("xfer", { err: m });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("xfer", { err: "暫時連不上，請再試一次" }); });
+  }
+  function xferCancel() {
+    var u = xferMyAlbum(); if (!u || !acctSess()) return;
+    acctPost("/account/xfer/cancel", { session: acctSess(), code: u.code }).then(function () { XF.pending = null; xferPaintOwn(); a2UnlockPaint("xfer"); }).catch(function () {});
+  }
+  function xferIn(tok) {
+    XF.tok = tok;
+    acctPost("/account/xfer/info", { tok: tok }).then(function (j) {
+      if (!j || !j.ok) { a2UnlockOpen({ state: "xferbad", page: true, t: j && j.error === "expired" ? "這個轉讓已經過期了" : "這個連結不能用了" }); return; }
+      XF.inv = j; AC.e = j.to; a2UnlockOpen({ state: "xferin", page: true });
+    }).catch(function () { a2UnlockOpen({ state: "xferbad", page: true, t: "暫時連不上", s: "請等一下再打開一次這個連結。" }); });
+  }
+  function xferAccept() {
+    if (AC.busy || !XF.tok) return;
+    if (!acctSess()) { AC.after = "xferin"; acctSend(true); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/account/xfer/accept", { session: acctSess(), tok: XF.tok }).then(function (j) {
+      if (j && j.ok) {
+        XF.tok = ""; acctRestore(true, function () { AC.busy = false; if (a2UnlockEl()) a2UnlockClose(true); try { if (window.skyBanner) window.skyBanner({ id: "xfer", title: "專輯已經是你的了", body: "《THE SKY》" + (j.no ? " No." + String(j.no).padStart(3, "0") : "") + " 已經轉到你的 Email。", ms: 4200 }); } catch (e) {} });
+        return;
+      }
+      AC.busy = false;
+      if (j && j.error === "wrong_email") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} a2UnlockPaint("xferin", { err: "這份轉讓是給 " + (j.toMask || "另一個 Email") + " 的，請用那個 Email 登入" }); return; }
+      if (j && j.error === "need_login") { try { localStorage.removeItem(ACCT_SK); } catch (e) {} AC.after = "xferin"; acctSend(true); return; }
+      a2UnlockPaint("xferbad", { t: j && j.error === "expired" ? "這個轉讓已經過期了" : "這個連結不能用了" });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("xferin", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 轉出去的手機：專輯不在這個 Email 名下 → 收掉（SIGNAL 照留），下次打開會說明 */
+  var heldAt = 0;
+  function heldCheck() {
+    var u = xferMyAlbum(); if (!u || Date.now() - heldAt < 20000) return; heldAt = Date.now();
+    acctPost("/account/held", { email: (u.holder || u.email || "").toLowerCase(), codes: [u.code] }).then(function (j) {
+      var it = j && j.ok && j.items && j.items[0]; if (!it || it.album !== false) return;
+      lsSet(LS.unlock, { unlocked: false });
+      var f = lsGet(LS.feedpass, null) || {}; if (f.code === u.code && !it.signal) lsSet(LS.feedpass, null);
+      try { sessionStorage.setItem("sky:xferGone", "1"); } catch (e) {}
+      location.reload();
+    }).catch(function () {});
+  }
+  setTimeout(function () {
+    try { if (sessionStorage.getItem("sky:xferGone")) { sessionStorage.removeItem("sky:xferGone"); if (window.skyBanner) window.skyBanner({ id: "xfer", title: "這張專輯已經轉出去了", body: "《THE SKY》現在屬於另一個 Email。SIGNAL 私訊頻道照常保留。", ms: 6000 }); } } catch (e) {}
+    heldCheck(); xferPaintOwn();
+    var m = /(?:^#|&)xfer=([A-Za-z0-9]{10,40})/.exec(location.hash || "");
+    if (m) { try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} xferIn(m[1]); }
+  }, 2500);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") heldCheck(); });
+  try { $("btn-xfer").addEventListener("click", function () { try { hap(8); } catch (e) {} xferOpen(); }); } catch (e) {}
+  /* 兌換碼找回改綁 */
+  function rebindSend(resend) {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    if (!resend) {
+      RB.e = ((w.querySelector("#a2u-re") || {}).value || "").trim().toLowerCase(); RB.c = ((w.querySelector("#a2u-rc") || {}).value || "").trim().toUpperCase(); RB.n = ((w.querySelector("#a2u-rn") || {}).value || "").trim().toLowerCase();
+      var em = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+      if (!em.test(RB.e) || !em.test(RB.n) || !RB.c) { a2UnlockPaint("rebind", { err: "三格都要填，Email 格式要對" }); return; }
+      if (RB.e === RB.n) { a2UnlockPaint("rebind", { err: "新的 Email 要跟原本的不一樣" }); return; }
+    }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/ticket/otp", { email: RB.n, purpose: "app" }).then(function (j) {
+      AC.busy = false;
+      if (j && j.ok && j.sent !== false) { a2UnlockPaint("rebindotp"); return; }
+      a2UnlockPaint(resend ? "rebindotp" : "rebind", { err: j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : "驗證碼沒有寄出去，請再試一次" });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("rebind", { err: "暫時連不上，請再試一次" }); });
+  }
+  function rebindGo() {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    var otp = ((w.querySelector("#a2u-o") || {}).value || "").replace(/\D/g, "");
+    if (otp.length !== 6) { a2UnlockPaint("rebindotp", { err: "請輸入 6 位數驗證碼" }); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/account/rebind", { email: RB.e, code: RB.c, newEmail: RB.n, otp: otp }).then(function (j) {
+      if (!j || !j.ok || !j.session) { AC.busy = false; a2UnlockPaint(j && j.error === "not_holder" ? "rebind" : "rebindotp", { err: j && j.error === "not_holder" ? "Email 和兌換碼對不上，或這張專輯已經轉出去了" : "驗證碼不對或過期了" }); return; }
+      try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email); } catch (e) {}
+      lsSet(LS.unlock, { unlocked: false });
+      acctRestore(true, function () { AC.busy = false; if (a2UnlockEl()) a2UnlockClose(true); try { if (window.skyBanner) window.skyBanner({ id: "xfer", title: "已經改綁到新的 Email", body: "之後用 " + RB.n + " 登入就好。", ms: 4200 }); } catch (e) {} });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("rebindotp", { err: "暫時連不上，請再試一次" }); });
+  }
 
   /* ---------- B266T：主畫面 App 第一次打開的「正在開啟你的專輯」 ----------
      <head> 裡的小程式（window.__skyPair）在整頁還在下載時就先打 /premium/pair/redeem，拿到 email＋碼後立刻打主後端 /verify。
@@ -10642,6 +10838,25 @@ window.ALBUM_SWITCH = {
     if (add) { e.stopPropagation(); e.preventDefault(); rxGuard(); openRxPick(add, add.getAttribute("data-rxadd")); return; }
     if (!(e.target.closest && e.target.closest(".rxpick"))) closeRxPick();
   }, true);
+  /* V2-18：上次進 FEED 之後，Chance 又發了幾則（看得到的）。第一次用、還沒有已讀時間 → 0（只顯示紅點，不亂算） */
+  function feedUnreadN() {
+    var seenTs = 0; try { seenTs = Number(localStorage.getItem(SEENTS_KEY) || 0) || 0; } catch (e) {}
+    if (!seenTs) return 0;
+    var n = 0; try { FEED_LIVE_POSTS.forEach(function (p) { if (p && !p.locked && Number(p.ts || 0) > seenTs) n++; }); } catch (e) {}
+    return n;
+  }
+  /* V2-18：離開 App 時，主畫面圖示上的數字＝還沒看的則數（有開通知的人才看得到；打開 App 會歸零，推播來了再往上加） */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "hidden") return;
+    try {
+      if (!feedUnlockedQ() || !document.getElementById("__navDot")) return;
+      var n = feedUnreadN() || 1;
+      if (navigator.setAppBadge && window.Notification && Notification.permission === "granted") navigator.setAppBadge(n).catch(function () {});
+      var rq = indexedDB.open("sky-push", 1);   /* 推播的計數從這個數字往上加 */
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
+      rq.onsuccess = function () { try { var db = rq.result, tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(n, "badge"); tx.oncomplete = function () { db.close(); }; } catch (e) {} };
+    } catch (e) {}
+  });
   function feedNewsSeen() {
     try { localStorage.setItem(FEEDSEEN_KEY, feedFingerprint()); } catch (e) {}
     try {                                            /* B154T：記下已讀到的最新時間，供未讀分隔線用 */
@@ -10686,12 +10901,15 @@ window.ALBUM_SWITCH = {
     var seen = "";
     try { seen = localStorage.getItem(FEEDSEEN_KEY) || ""; } catch (e) {}
     if (fp === seen) return;
-    /* 紅點 */
+    /* 紅點（V2-18：有算得出幾則新的就顯示數字，算不出來＝只有紅點） */
     var btn = document.querySelector('.navbtn[data-screen="mood"]');
-    if (btn && !document.getElementById("__navDot")) {
-      var d = document.createElement("span");
-      d.id = "__navDot"; d.className = "nav-dot";
-      btn.appendChild(d);
+    var unread = feedUnreadN();
+    if (btn) {
+      var d = document.getElementById("__navDot");
+      if (!d) { d = document.createElement("span"); d.id = "__navDot"; btn.appendChild(d); }
+      d.className = unread > 0 ? "nav-dot n" : "nav-dot";
+      d.textContent = unread > 0 ? (unread > 99 ? "99+" : String(unread)) : "";
+      d.setAttribute("aria-label", unread > 0 ? unread + " 則新訊息" : "有新訊息");
     }
     /* B149T：訊息橫幅 —— Liquid Glass 浮動膠囊；同一批新訊息只跳一次（一顯示就記進 localStorage，
        下次開 App 不再跳）；紅點另外留到粉絲真的進 FEED 才消失 */
@@ -13516,7 +13734,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-17（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-19（正式 B590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */

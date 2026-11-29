@@ -252,6 +252,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
     <a class="rowbtn" href="#fail"><span class="ic" data-ic="alert"></span><span>付款成功・尚未出票<br>補發</span><em>›</em></a>
     <a class="rowbtn" href="#merch"><span class="ic" data-ic="box"></span><span>周邊設定與寄送</span><em>›</em></a>
     <a class="rowbtn" href="#live"><span class="ic" data-ic="phone"></span><span>直播<br>開搶、置頂商品、看人數</span><em>›</em></a>
+    <a class="rowbtn" href="#album"><span class="ic" data-ic="phone"></span><span>專輯持有人<br>查 Email、直接轉讓、轉讓紀錄</span><em>›</em></a><!-- V2-19 -->
     <h2 class="sec">開賣前</h2>
     <a class="rowbtn" href="#set"><span class="ic" data-ic="gear"></span><span>場次設定</span><em>›</em></a>
     <a class="rowbtn" href="#test" id="testEntry" style="display:none"><span class="ic" data-ic="flask"></span><span>測試場工具</span><em>›</em></a>
@@ -330,6 +331,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
   </div>
   </section>
   <!-- V2-10（CÉON 11/25）：直播中開賣。按「開搶」→ 所有正在看直播的人畫面左上馬上跳出商品卡，按「立刻搶」走 App 原本的購票／周邊付款 -->
+  <section class="view" data-view="album"><!-- V2-19（CÉON 11/29）：一張專輯只屬於一個 Email；客服直接轉讓 -->
+    <div class="backbar"><a class="back" href="#more" onclick="return goBack('#more')">‹ 其他管理</a></div>
+    <div class="card">
+      <h3 style="margin:0">專輯持有人</h3>
+      <div class="sub" style="font-size:16px;margin-top:6px;line-height:1.7">一張專輯任何時候只屬於一個 Email。直接轉讓會一步把持有人換掉：原本的 Email 和兌換碼馬上打不開這張專輯（SIGNAL 照留），雙方都會收到通知信，並留下紀錄。</div>
+      <div class="row"><span class="label">查這個 Email 有哪些專輯</span><input id="al_em" type="email" placeholder="buyer@example.com" /></div>
+      <button class="btn primary" onclick="alLookup()">查詢</button>
+      <div id="alList" class="sub" style="font-size:16px;line-height:1.8;margin-top:10px"></div>
+      <h3 style="margin:20px 0 0">直接轉讓（客服用）</h3>
+      <div class="row"><span class="label">兌換碼（從上面查到的清單點選，或自己貼）</span><input id="al_code" placeholder="SKY1-XXXX-XXXX" /></div>
+      <div class="row"><span class="label">新的 Email</span><input id="al_to" type="email" placeholder="new@example.com" /></div>
+      <button class="btn primary" onclick="alTransfer()">轉讓</button>
+      <div class="msg" id="alMsg"></div>
+      <h3 style="margin:20px 0 0">轉讓紀錄</h3>
+      <button class="btn" onclick="alLog()">看最近的紀錄</button>
+      <div id="alLog" class="sub" style="font-size:16px;line-height:1.8;margin-top:10px"></div>
+    </div>
+  </section>
+
   <section class="view" data-view="live">
     <div class="backbar"><a class="back" href="#more" onclick="return goBack('#more')">‹ 其他管理</a></div>
     <div class="card" id="liveCard">
@@ -488,7 +508,29 @@ const IC = { cake: '<path d="M4 20h16M5 20v-6h14v6M5 16.5c2 1 3-1 4.7 0s3 1 4.6 
 const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || "") + "</svg>";
 document.querySelectorAll("[data-ic]").forEach((e) => e.innerHTML = svg(e.getAttribute("data-ic")));
 /* 畫面分層：#roster（查票＋入場名單，可帶 -used／-valid／-noseat）、#seats、#more 和其他管理底下的頁；手機左滑返回會回上一頁 */
-const VIEWS = ["home", "roster", "pickup", "seats", "more", "list", "issue", "fail", "merch", "set", "test", "live"];
+const VIEWS = ["home", "roster", "pickup", "seats", "more", "list", "issue", "fail", "merch", "set", "test", "live", "album"];
+/* V2-19：專輯持有人（查、直接轉、紀錄） */
+const alEsc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const alName = (p) => ({ "the-sky-album": "專輯", "299": "專輯", "599": "專輯（含下載）", "full-unlock": "全解鎖 799", "upgrade-799": "799 升級", "feed-pass": "SIGNAL 頻道" }[p] || p || "");
+async function alLookup() {
+  const em = $("al_em").value.trim().toLowerCase(); if (!em) { $("alList").textContent = "請填 Email。"; return; }
+  let j; try { j = await api("/account/admin/lookup", { email: em }); } catch (e) { $("alList").textContent = e.message; return; }
+  if (!j || !j.ok) { $("alList").textContent = "查不到：" + ((j && j.error) || ""); return; }
+  if (!j.items.length) { $("alList").textContent = "這個 Email 目前沒有專輯或 SIGNAL。"; return; }
+  $("alList").innerHTML = j.items.map((x) => "<div style=\"padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)\"><b>" + alEsc(alName(x.productId)) + "</b>" + (x.no ? "　No." + String(x.no).padStart(3, "0") : "") + (x.received ? "　（別人轉來的）" : "") + (x.signalOnly ? "　（專輯已轉出，只剩 SIGNAL）" : "") + "<br>" + alEsc(x.code) + (x.album ? "　<button class=\"btn sm\" onclick=\"$('al_code').value='" + alEsc(x.code) + "'\">選這份來轉</button>" : "") + (x.hist && x.hist.length ? "<br>紀錄：" + x.hist.map((h) => alEsc(new Date(h.at).toLocaleString("zh-TW") + " " + h.from + " → " + h.to + "（" + ({ fan: "粉絲自己轉", admin: "客服", recover: "兌換碼找回" }[h.by] || h.by) + "）")).join("<br>") : "") + "</div>").join("");
+}
+async function alTransfer() {
+  const em = $("al_em").value.trim().toLowerCase(), code = $("al_code").value.trim().toUpperCase(), to = $("al_to").value.trim().toLowerCase();
+  if (!em || !code || !to) { $("alMsg").textContent = "請填原本的 Email、兌換碼、新的 Email。"; return; }
+  if (!confirm("把這份專輯從\n" + em + "\n轉給\n" + to + "？\n\n轉完之後原本的 Email 和兌換碼就打不開這張專輯（SIGNAL 照留），雙方都會收到信。")) return;
+  let j; try { j = await api("/account/admin/transfer", { email: em, code, to }); } catch (e) { $("alMsg").textContent = e.message; return; }
+  $("alMsg").textContent = j && j.ok ? "✓ 已轉給 " + to + "，雙方都寄了通知信。" : "沒有成功：" + ((j && (j.message || j.error)) || "");
+  if (j && j.ok) alLookup();
+}
+async function alLog() {
+  let j; try { j = await api("/account/admin/log", {}); } catch (e) { $("alLog").textContent = e.message; return; }
+  $("alLog").innerHTML = j && j.ok && j.log.length ? j.log.map((x) => alEsc(new Date(x.at).toLocaleString("zh-TW") + "　" + x.from + " → " + x.to + "　" + x.code + "（" + ({ fan: "粉絲自己轉", admin: "客服", recover: "兌換碼找回" }[x.by] || x.by) + "）")).join("<br>") : "還沒有轉讓紀錄。";
+}
 let inApp = false, nf = "all";
 /* ===== V2-10：直播頁（測試後台 /live/admin，用同一把後台鑰匙） ===== */
 const LV_SHOP = "https://the-sky-shop.anthonywen0693.workers.dev";
