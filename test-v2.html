@@ -3051,6 +3051,7 @@ body.a2pv-on #a2guide:not(.low){top:calc(52px + env(safe-area-inset-top))}
 #screen-purchase #own-rd-open:focus-visible{outline:2px solid #D8C3A0;outline-offset:3px}
 #unlock-form-view > #own-rd-form{display:none !important}
 /* B323T：「有 Apple 錢包卡？」次要入口（只在 iPhone Safari；點了展開三步＋打開錢包） */
+#a2unlock .ac-ok{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 0 16px;border-radius:50%;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B}#a2unlock .ac-ok svg{width:34px;height:34px}
 .beta-b{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:9px;background:#E6CB95;color:#1a140c;font:800 16px/1.5 -apple-system,"PingFang TC",sans-serif;letter-spacing:.5px;vertical-align:middle}
 #a2unlock .acb-ol{margin:14px 0 8px;padding-left:24px;font-size:17px;line-height:1.6;color:#EDE6DA;text-align:left}#a2unlock .acb-ol li{margin:0 0 8px}
 #a2unlock .cs-pol{display:block;margin:16px 0 2px;background:none;border:0;padding:0;color:#E6CB95;font:inherit;font-size:17px;line-height:1.5;text-decoration:underline;text-underline-offset:3px;text-align:left;cursor:pointer}
@@ -8995,9 +8996,15 @@ window.ALBUM_SWITCH = {
     if (a === "acreq") { if (acctSess()) acardRequest(); else { AC.after = "acardreq"; a2UnlockPaint("login"); setTimeout(function () { var p2 = document.querySelector("#a2unlock .pg-sub"); if (p2) p2.textContent = "用你自己的 Email 登入，再請持有人轉給你。"; }, 0); } return; }
     if (a === "acplay") { a2UnlockClose(); try { go("player"); } catch (x) {} return; }
     if (a === "shwallet") { shareWallet(); return; }
-    if (a === "acgo") { if (AK.pv) { a2UnlockClose(); return; } acardIssueGo(); return; }   /* V2-23（?acadd=1 預覽不發卡） */
+    if (a === "acgo") {   /* V2-25：預覽也看得到轉圈 → ✓ → 成功畫面（不發卡） */
+      if (AK.pv) { var BMp = window.ButtonMotion; if (BMp) { BMp.busy(b); setTimeout(function () { BMp.done(b, function () { AK.done = { no: 7, url: "", at: Date.now() }; a2UnlockPaint("acardadd"); }); }, 1200); } else a2UnlockClose(); return; }
+      acardIssueGo(b); return;
+    }
+    if (a === "acswap") { acardSwap(); return; }
+    if (a === "acagain") { var dn = AK.done; if (!dn || !dn.url || Date.now() - dn.at > 8 * 60e3) { AK.done = null; if (AK.pv) { a2UnlockPaint("acardadd"); return; } a2UnlockPaint("acardadd"); acardIssueGo(a2UnlockEl().querySelector('[data-u="acgo"]')); return; } walletGo(dn.url); return; }   /* 卡單 10 分鐘有效，過了就重發 */
+    if (a === "acfin") { var d2 = AK.done; AK.done = null; a2UnlockClose(true); try { if (d2 && window.skyBanner) window.skyBanner({ id: "wallet", title: "已加入 Apple 錢包", body: "《THE SKY》No." + String(d2.no || 0).padStart(3, "0") + "。點卡上的「開啟專輯」就能回到這裡。", ms: 5200 }); } catch (x) {} return; }
     if (a === "acmkt") { acardMkt(); return; }
-    if (a === "acbjoin") { acardBeta(true); return; }   /* V2-24 */
+    if (a === "acbjoin") { acardBeta(true, b); return; }   /* V2-24 */
     if (a === "acbleave") { acardBeta(false); return; }
     if (a === "csck") { CS.ck = !CS.ck; csRepaint(); return; }
     if (a === "csmkt") { csMkt(); return; }
@@ -9135,7 +9142,14 @@ window.ALBUM_SWITCH = {
         '<div class="acm-r"><b>會收到</b><span>新歌・開賣・會員優惠</span></div><div class="acm-r"><b>方式</b><span>Email・App 內通知</span></div><div class="acm-r"><b>放心</b><span>不加入也能正常使用・隨時可取消</span></div>' +
         '<p class="acm-n">' + (mk === null ? '讀取中…' : mk ? '已加入。想取消，把開關關掉就好，馬上生效。' : '預設不加入。加入 Beta、加卡都不等於加入最新消息；想加入請打開開關，確認後才算。') + '</p></div>';
       var er = '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>';
+      if (AK.done) {   /* V2-25：卡發好了。Apple 錢包的「加入」畫面會跳出來；沒跳出來可以再開一次 */
+        var noD = "No." + String(AK.done.no || 0).padStart(3, "0");
+        card.innerHTML = head + '<span class="ac-ok" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3 id="a2u-t" class="m-t">你的專輯卡 ' + noD + ' 好了</h3><p class="m-s pg-sub">在跳出來的 Apple 錢包畫面，按右上角「加入」。<br>沒有跳出來？按下面「再開一次」。</p>' + er +
+          '<div class="m-b"><button type="button" class="pri" data-u="acfin">我加好了</button><button type="button" data-u="acagain">再開一次加入畫面</button></div>';
+        return;
+      }
       if (bt === null || bt === undefined) { card.innerHTML = head + '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s">讀取中…</p>'; return; }
+      if (AK.swap) er += '<div class="m-b" style="margin-top:0"><button type="button" data-u="acswap">改用買專輯的 Email 登入</button></div>';
       if (bt === "wait") {
         card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">這一批名額已滿，已幫你排進候補，下一批開放會通知你。<br>專輯照常能聽，不受影響。</p>' + er +
           '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button><button type="button" class="m-link" data-u="acbleave">不排了，退出候補</button></div>';
@@ -9403,10 +9417,18 @@ window.ALBUM_SWITCH = {
   var AK = { tok: "", card: null, req: null, sid: "" }, ALBUM_V2 = "https://the-sky-album-test.anthonywen0693.workers.dev/album/v2/";
   function inApp() { return /Line\/|Instagram|FBAN|FBAV|FB_IAB|MicroMessenger/i.test(navigator.userAgent || ""); }
   function walletOk() { return /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (/Macintosh/.test(navigator.userAgent || "") && /Safari/.test(navigator.userAgent || "") && !/Chrome/.test(navigator.userAgent || "")); }
+  function walletSay(t, b) {   /* V2-25：加卡頁開著就寫在按鈕上面（紅字），不然用通知 */
+    var w = a2UnlockEl(), e1 = w && w.querySelector("#a2u-err");
+    if (e1) { e1.hidden = false; e1.innerHTML = "<b>⚠ " + acctEsc(t + (b ? "：" + b : "")) + "</b>"; try { e1.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} return; }
+    try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: t, body: b || "", ms: 4600 }); } catch (e) {}
+  }
+  function walletStandalone() { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } }
   function walletGo(url) {
-    if (inApp()) { if (!a2UnlockEl()) a2UnlockOpen({ state: "inapp", page: true }); else a2UnlockPaint("inapp"); return; }
-    if (!walletOk()) { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "這支手機不能加 Apple 錢包", body: "請用 iPhone 的 Safari 打開這一頁再加。", ms: 4200 }); } catch (e) {} return; }
+    if (inApp()) { if (!a2UnlockEl()) a2UnlockOpen({ state: "inapp", page: true }); else a2UnlockPaint("inapp"); return false; }
+    if (!walletOk()) { walletSay("這支手機不能加 Apple 錢包", "請用 iPhone 的 Safari 打開這一頁再加"); return false; }
+    if (walletStandalone()) { var w2 = null; try { w2 = window.open(url, "_blank"); } catch (e) {} if (w2) return true; }   /* 主畫面 App：直接跳卡片檔常常沒反應 → 用 App 裡的 Safari 視窗開 */
     location.href = url;   /* Safari 會跳出「加入」Apple 錢包的畫面 */
+    return true;
   }
   function acardPaintOwn() {
     var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
@@ -9440,7 +9462,7 @@ window.ALBUM_SWITCH = {
       });
       return;
     }
-    AK.mkt = null; AK.beta = null;
+    AK.mkt = null; AK.beta = null; AK.done = null; AK.swap = false; AK.issuing = false;
     if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true });
     var M = window.__mkt; if (!M) AK.mkt = false; else M.status().then(function (j) { AK.mkt = j === true; acardAddRepaint(); });
     var sent = acctSess();
@@ -9449,18 +9471,19 @@ window.ALBUM_SWITCH = {
       AK.retried = false; AK.beta = j && j.ok ? j.state : "none"; acardAddRepaint();
     }).catch(function () { AK.beta = "none"; acardAddRepaint(); });
   }
-  function acardBeta(join) {
+  function acardBeta(join, btn) {
     if (AK.pv) { AK.beta = join ? "in" : "out"; if (join) acardAddRepaint(); else a2UnlockClose(); return; }
     if (AC.busy) return; AC.busy = true;
+    var BM = window.ButtonMotion; if (join && btn && BM) BM.busy(btn);
     var b = $("__build"), app = b ? (b.textContent || "").trim().slice(0, 40) : "";
     acctPost(join ? "/account/beta/join" : "/account/beta/leave", { session: acctSess(), app: app }).then(function (j) {
       AC.busy = false;
-      if (!j || !j.ok) { a2UnlockPaint("acardadd", { err: "暫時連不上，請再試一次" }); return; }
+      if (!j || !j.ok) { if (join && btn && BM) BM.fail(btn); walletSay("暫時連不上，請再按一次"); return; }
       AK.beta = j.state;
       if (!join) { a2UnlockClose(); try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "已退出 Wallet 專輯卡 Beta", body: "專輯照常能聽。已經加進 Apple 錢包的卡，可以在錢包裡自己刪掉。", ms: 5000 }); } catch (e) {} return; }
-      if (j.state === "in") { acardIssueGo(); return; }   /* 加入成功 → 直接發卡 */
+      if (j.state === "in") { acardIssueGo(btn); return; }   /* 加入成功 → 同一顆按鈕繼續轉圈，直接發卡 */
       acardAddRepaint();   /* 額滿 → 候補畫面 */
-    }).catch(function () { AC.busy = false; a2UnlockPaint("acardadd", { err: "暫時連不上，請再試一次" }); });
+    }).catch(function () { AC.busy = false; if (join && btn && BM) BM.fail(btn); walletSay("暫時連不上，請確認網路後再按一次"); });
   }
   var acPv = /[?&]acadd=(1|in)\b/.exec(location.search);
   if (acPv) setTimeout(function () { AK.pv = true; AK.mkt = false; AK.beta = acPv[1] === "in" ? "in" : "none"; a2UnlockOpen({ state: "acardadd", page: true }); }, 2500);   /* 預覽：?acadd=1 說明卡、?acadd=in 已加入（不發卡、不記錄） */
@@ -9474,15 +9497,40 @@ window.ALBUM_SWITCH = {
     }
     M.card("wallet", !!AK.pv, function (ok) { if (ok) AK.mkt = true; acardAddRepaint(); });   /* 加入：一定要過確認卡 */
   }
-  function acardIssueGo() {
+  function acardMask(e) { return String(e || "").replace(/^(.)[^@]*(@.*)$/, "$1***$2"); }
+  function acardIssueGo(btn) {   /* V2-25：按下 → 轉圈 → 拿到卡 ✓ → 跳出 Apple 錢包「加入」→ 成功畫面；失敗彈回、說原因、可以再按 */
     if (!xferMyAlbum()) return;
-    if (!acctSess()) { var u0 = xferMyAlbum(); AC.after = "card"; AC.e = (u0.holder || u0.email || "").toLowerCase(); a2UnlockOpen({ state: "login", page: true }); setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; }, 0); return; }
+    if (!acctSess()) { acardIssue(); return; }
+    if (AK.issuing) return; AK.issuing = true;
+    var BM = window.ButtonMotion, tm = setTimeout(function () { bad("連線太久了，請再按一次"); }, 20000), over = false;
+    if (btn && BM) BM.busy(btn);
+    function bad(msg, swap) {
+      if (over) return; over = true; clearTimeout(tm); AK.issuing = false; AK.swap = !!swap;
+      var w = a2UnlockEl();
+      if (!w || w.getAttribute("data-state") !== "acardadd") { if (w) a2UnlockPaint("acardadd", { err: msg }); else a2UnlockOpen({ state: "acardadd", page: true, err: msg }); return; }
+      if (swap) { a2UnlockPaint("acardadd", { err: msg }); var nb = w.querySelector('[data-u="acgo"],[data-u="acbjoin"]'); if (nb && BM) BM.fail(nb); return; }
+      if (btn && BM && document.body.contains(btn)) BM.fail(btn);
+      walletSay(msg);
+    }
     acctPost("/account/card/issue", { session: acctSess() }).then(function (j) {
-      if (j && j.ok && j.url) { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "你的專輯卡是 No." + String(j.no).padStart(3, "0"), body: "按「加入」放進 Apple 錢包。", ms: 3600 }); } catch (e) {} if (a2UnlockEl()) a2UnlockClose(true); walletGo(j.url); return; }
-      if (j && j.error === "need_login") { acctDrop(acctSess()); acardIssue(); return; }
-      if (j && j.error === "not_beta") { AK.beta = "none"; if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true }); return; }   /* V2-24 */
-      try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "沒有拿到專輯卡", body: j && j.error === "not_holder" ? "這張專輯目前不在你的 Email 名下。" : j && j.error === "no_album" ? "這個 Email 還沒有專輯。" : "請再試一次。", ms: 4200 }); } catch (e) {}
-    }).catch(function () { try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "暫時連不上", body: "請再試一次。", ms: 3200 }); } catch (e) {} });
+      if (over) return;
+      if (j && j.ok && j.url) {
+        over = true; clearTimeout(tm); AK.issuing = false; AK.swap = false; AK.done = { no: j.no, url: j.url, at: Date.now() };
+        var go = function () { if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true }); walletGo(j.url); };
+        if (btn && BM && document.body.contains(btn)) BM.done(btn, go); else go();
+        return;
+      }
+      if (j && j.error === "need_login") { over = true; clearTimeout(tm); AK.issuing = false; acctDrop(acctSess()); acardIssue(); return; }
+      if (j && j.error === "not_beta") { over = true; clearTimeout(tm); AK.issuing = false; AK.beta = "none"; if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true }); return; }
+      var u = xferMyAlbum() || {}, cur = ""; try { cur = localStorage.getItem(ACCT_EK) || ""; } catch (e) {}
+      var other = u.email && !u.xferIn && cur && String(u.email).toLowerCase() !== cur.toLowerCase();
+      if (j && (j.error === "no_album" || j.error === "not_holder")) { bad(other ? "現在登入的是 " + acardMask(cur) + "，這張專輯是用 " + acardMask(u.email) + " 買的" : j.error === "not_holder" ? "這張專輯目前不在你的 Email 名下" : "這個 Email 名下還沒有專輯", other); return; }
+      bad("沒有拿到專輯卡，請再按一次");
+    }).catch(function () { bad("暫時連不上，請確認網路後再按一次"); });
+  }
+  function acardSwap() {   /* 登入的 Email 跟買專輯的不一樣 → 改用專輯的 Email（用手機裡的碼，不用驗證碼）；注意：票務也會換成這個 Email 登入 */
+    AK.swap = false; acctDrop(acctSess());
+    acctEnsure(function (ok) { if (ok) { acardIssue(); return; } AC.after = "card"; AC.e = String((xferMyAlbum() || {}).email || "").toLowerCase(); a2UnlockPaint("login"); });
   }
   function acardOpen(tok) {
     AK.tok = tok;
@@ -14123,7 +14171,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-24（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-25（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15087,6 +15135,151 @@ window.skyBanner = function (o) {
   if (/[?&]mktbar=1/.test(location.search)) setTimeout(function () { invite(true); }, 2500);
   if (/[?&]mktcard=1/.test(location.search)) setTimeout(function () { card("invite", true); }, 2500);
 })();
+</script>
+<style>
+/* V2-25（CÉON 11/30）：按鈕動效包（~/.claude/skills/button-motion）：按下縮成圓形轉圈 → ✓；失敗彈回晃一下 */
+/* Button Motion Kit v1（2026-11-02，CHANCE test.html B385T 抽出來的通用版）
+   ① 送出按鈕：長條 → 圓形轉圈 → ✓／失敗彈回＋晃一下（.bm-pay）
+   ② 長按確認：按住填滿才執行（.bm-hold）
+   ③ 成功光點：從一個元素中心往外散的細光點（.bm-spark）
+   ④ 選擇圓點：被選到時輕輕彈一下（.bm-pop）
+   換顏色只要改下面的變數。手機開「減少動態效果」時全部不動。 */
+:root {
+  --bm-g1: #b8964f;          /* 金色漸層：深 */
+  --bm-g2: #d6b66f;          /* 金色漸層：中 */
+  --bm-g3: #f0dca8;          /* 金色漸層：淺／光點顏色 */
+  --bm-ink: #17130b;         /* 金色按鈕上的字與轉圈 */
+  --bm-line: #d9b87e;        /* 長按按鈕的框線 */
+  --bm-text: #e8c98c;        /* 長按按鈕沒填到的字 */
+  --bm-ok: #8fd19e;          /* 完成（綠） */
+  --bm-size: 54px;           /* 縮成圓形的直徑＝按鈕高度 */
+}
+
+/* ① 送出按鈕 */
+.bm-pay { position: relative; overflow: hidden; }
+.bm-pay .bm-t { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; transition: opacity .15s; }
+.bm-pay .bm-spin, .bm-pay .bm-ck { position: absolute; inset: 0; margin: auto; width: 26px; height: 26px; opacity: 0; transition: opacity .2s; color: var(--bm-ink); }
+.bm-pay .bm-spin { border: 2.5px solid color-mix(in srgb, var(--bm-ink) 25%, transparent); border-top-color: var(--bm-ink); border-radius: 50%; }
+.bm-pay.bm-busy { width: var(--bm-size) !important; min-width: 0 !important; padding: 0 !important; border-radius: 999px !important; margin-left: auto !important; margin-right: auto !important; align-self: center; display: block; }
+.bm-pay.bm-busy, .bm-pay.bm-busy[disabled] { background: linear-gradient(90deg, var(--bm-g1), var(--bm-g2) 52%, var(--bm-g3)) !important; color: var(--bm-ink) !important; opacity: 1 !important; box-shadow: none; }
+.bm-pay.bm-busy .bm-t { opacity: 0; }
+.bm-pay.bm-busy .bm-spin { opacity: 1; animation: bmRot .8s linear infinite; }
+.bm-pay.bm-in { animation: bmShrink .38s cubic-bezier(.65,0,.35,1) both; }
+.bm-pay.bm-done .bm-spin { opacity: 0; animation: none; }
+.bm-pay.bm-done .bm-ck { opacity: 1; }
+.bm-pay .bm-ck path { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.bm-pay.bm-done .bm-ck path { animation: bmDraw .35s .05s ease-out forwards; }
+.bm-pay.bm-back { animation: bmGrow .38s cubic-bezier(.65,0,.35,1) both, bmShake .42s .38s; }
+@keyframes bmShrink { from { width: 100%; } to { width: var(--bm-size); } }
+@keyframes bmGrow { from { width: var(--bm-size); } to { width: 100%; } }
+@keyframes bmRot { to { transform: rotate(360deg); } }
+@keyframes bmDraw { to { stroke-dashoffset: 0; } }
+@keyframes bmShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+
+/* ② 長按確認：字分兩層（底層 --bm-text、填色層 --bm-ink），填到哪裡那裡的字才變色 */
+.bm-hold { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; background: transparent; border: 1.5px solid var(--bm-line); color: var(--bm-text); }
+.bm-hold .bm-ht { position: relative; z-index: 0; }
+.bm-hold .bm-hf { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, var(--bm-g1), var(--bm-text)); clip-path: inset(0 100% 0 0); pointer-events: none; }
+.bm-hold .bm-ht2 { color: var(--bm-ink); white-space: nowrap; }
+.bm-hold.bm-sent .bm-hf { clip-path: inset(0 0 0 0); }
+.bm-hold.bm-sent.bm-green { border-color: var(--bm-ok); }
+.bm-hold.bm-sent.bm-green .bm-hf { background: linear-gradient(90deg, #6fb07e, var(--bm-ok)); }
+
+/* ③ 成功光點（JS 產生）＋ ✓ 彈出 */
+.bm-spark { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: var(--bm-g3); box-shadow: 0 0 6px color-mix(in srgb, var(--bm-g3) 90%, transparent); pointer-events: none; opacity: 0; font-style: normal; }
+.bm-spark.bm-ln { width: 2px; height: 9px; margin: -4.5px -1px; border-radius: 2px; }
+.bm-popin { animation: bmPopIn .5s cubic-bezier(.34,1.56,.64,1) both; }
+@keyframes bmPopIn { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+
+/* ④ 選擇圓點彈一下 */
+.bm-pop { animation: bmDot .42s cubic-bezier(.34,1.56,.64,1); }
+@keyframes bmDot { 0% { transform: scale(.7); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bm-pay.bm-in, .bm-pay.bm-back, .bm-pay.bm-busy .bm-spin, .bm-popin, .bm-pop { animation: none !important; }
+  .bm-pay.bm-done .bm-ck path { animation: none; stroke-dashoffset: 0; }
+}
+
+#a2unlock{--bm-size:56px}
+.skyA{z-index:116500}   /* V2-25：通知要蓋在全頁子頁（115010）上面；原本加卡失敗的通知被整頁蓋住，看起來像沒反應 */
+</style>
+<script>
+/* Button Motion Kit v1（2026-11-02）— 不依賴任何框架。用法見 README.md。
+   window.ButtonMotion = { busy, done, fail, hold, spark, pop, haptic } */
+(function () {
+  "use strict";
+  var REDUCED = (function () { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  var CK = '<span class="bm-spin" aria-hidden="true"></span><svg class="bm-ck" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  function haptic(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }   // iPhone 網頁通常不震動，Android 會
+
+  /* ① 送出按鈕：busy → done(then) 或 fail */
+  function busy(btn) {
+    if (!btn || btn.classList.contains("bm-busy")) return;
+    btn.__bm = btn.innerHTML; btn.innerHTML = '<span class="bm-t">' + btn.__bm + '</span>' + CK;
+    btn.classList.remove("bm-back", "bm-done"); btn.classList.add("bm-pay", "bm-busy", "bm-in");
+    btn.disabled = true; btn.setAttribute("aria-busy", "true"); haptic(8);
+  }
+  function done(btn, then) {   // 圓裡畫 ✓，0.38 秒後才執行 then（例如送出表單、跳頁）
+    if (btn) { btn.classList.add("bm-done"); haptic([12, 40, 12]); }
+    setTimeout(function () { if (then) then(); }, btn && !REDUCED ? 380 : 0);
+  }
+  function fail(btn) {   // 彈回原本的長條、晃一下，按鈕可以再按
+    if (!btn) return;
+    btn.classList.remove("bm-busy", "bm-in", "bm-done"); btn.removeAttribute("aria-busy");
+    if (btn.__bm != null) btn.innerHTML = btn.__bm;
+    btn.disabled = false; btn.classList.add("bm-pay", "bm-back"); haptic([30, 30, 30]);
+    setTimeout(function () { btn.classList.remove("bm-back"); }, 900);
+  }
+
+  /* ② 長按確認。btn 裡要有 .bm-ht 與 .bm-hf > .bm-ht2（hold() 會自動補上） */
+  function hold(btn, opt) {
+    if (!btn) return;
+    opt = opt || {}; var ms = opt.ms || 1000, label = btn.textContent.trim();
+    if (!btn.querySelector(".bm-hf")) btn.innerHTML = '<span class="bm-ht">' + label + '</span><span class="bm-hf" aria-hidden="true"><span class="bm-ht2">' + label + '</span></span>';
+    btn.classList.add("bm-hold");
+    var fill = btn.querySelector(".bm-hf"), t1 = btn.querySelector(".bm-ht"), t2 = btn.querySelector(".bm-ht2"), hint = opt.hint || null, t0 = 0, raf = 0, cur = 0, fired = false;
+    var say = function (s) { if (hint && s != null) hint.textContent = s; };
+    var set = function (v) { cur = v; fill.style.clipPath = "inset(0 " + ((1 - v) * 100).toFixed(2) + "% 0 0)"; };
+    var step = function (now) {
+      var v = Math.min(1, (now - t0) / ms); set(v);
+      if (v >= 1) { fired = true; btn.classList.add("bm-sent"); if (opt.green) btn.classList.add("bm-green"); if (opt.doneLabel) t1.textContent = t2.textContent = opt.doneLabel; say(opt.doneHint); haptic([15, 50, 25]); setTimeout(function () { if (opt.onDone) opt.onDone(); }, REDUCED ? 0 : 350); return; }
+      raf = requestAnimationFrame(step);
+    };
+    var down = function (e) { if (fired) return; if (e.cancelable) e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (x) {} say(opt.holdingHint || "繼續按住…"); t0 = performance.now() - cur * ms; haptic(6); raf = requestAnimationFrame(step); };
+    var up = function () {
+      if (fired || !raf) return; cancelAnimationFrame(raf); raf = 0;
+      var from = cur, st = performance.now();
+      (function back(now) { var v = Math.max(0, from - (now - st) / 250 * from); set(v); if (v > 0) requestAnimationFrame(back); })(st);
+      say(opt.releaseHint || "要按住到填滿才會送出");
+    };
+    btn.addEventListener("pointerdown", down);
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { btn.addEventListener(ev, up); });
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    btn.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) down(e); });
+    btn.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") up(); });
+    return { reset: function () { fired = false; cancelAnimationFrame(raf); raf = 0; set(0); btn.classList.remove("bm-sent", "bm-green"); t1.textContent = t2.textContent = label; say(opt.idleHint); } };
+  }
+
+  /* ③ 光點：host 要是 position:relative（或 absolute）。popin:true 同時讓 host 彈一下 */
+  function spark(host, opt) {
+    opt = opt || {}; if (!host) return;
+    if (opt.popin) { host.classList.remove("bm-popin"); void host.offsetWidth; host.classList.add("bm-popin"); }
+    if (REDUCED || !host.animate) return;
+    var n = opt.n || 14, dist = opt.dist || 46;
+    for (var i = 0; i < n; i++) {
+      var s = document.createElement("i"), a = Math.PI * 2 * i / n + (Math.random() - .5) * .5, d = dist * (.7 + Math.random() * .5), deg = a * 57.3 + 90;
+      s.className = "bm-spark" + (i % 3 === 0 ? " bm-ln" : ""); if (opt.color) s.style.background = opt.color; host.appendChild(s);
+      s.animate([{ opacity: 0, transform: "translate(0,0) rotate(" + deg + "deg) scale(.6)" }, { opacity: 1, offset: .2 }, { opacity: 0, transform: "translate(" + (Math.cos(a) * d).toFixed(1) + "px," + (Math.sin(a) * d).toFixed(1) + "px) rotate(" + deg + "deg) scale(1)" }],
+        { duration: 600 + Math.random() * 150, easing: "cubic-bezier(.2,.7,.3,1)", delay: opt.delay == null ? 180 : opt.delay }).onfinish = (function (el) { return function () { el.remove(); }; })(s);
+    }
+  }
+
+  /* ④ 圓點彈一下（只在真的換了選項時呼叫） */
+  function pop(el) { if (!el || REDUCED) return; el.classList.remove("bm-pop"); void el.offsetWidth; el.classList.add("bm-pop"); }
+
+  window.ButtonMotion = { busy: busy, done: done, fail: fail, hold: hold, spark: spark, pop: pop, haptic: haptic, reduced: REDUCED };
+})();
+
 </script>
 </body>
 </html>
