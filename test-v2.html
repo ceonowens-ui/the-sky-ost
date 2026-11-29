@@ -9436,7 +9436,7 @@ window.ALBUM_SWITCH = {
         if (ok) { acardIssue(); return; }
         AC.after = "card"; AC.e = acctKnownEmail();
         if (a2UnlockEl()) a2UnlockPaint("login"); else a2UnlockOpen({ state: "login", page: true });
-        setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; }, 0);
+        setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。"; var h = document.querySelector("#a2unlock #a2u-t"); if (h) h.textContent = "用 Email 登入"; }, 0);
       });
       return;
     }
@@ -9584,7 +9584,7 @@ window.ALBUM_SWITCH = {
     acctEnsure(function (ok) {   /* 沒登入：先用手機裡的碼背後登入；不行才請他用 Email 登入，登入完回到這張卡 */
       if (ok) { CS.mkt = true; csRepaint(); return; }
       AC.after = "consent"; AC.e = acctKnownEmail(); a2UnlockPaint("login");
-      setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加入最新消息要先用 Email 登入，我們才知道要寄到哪裡。"; }, 0);
+      setTimeout(function () { var p = document.querySelector("#a2unlock .pg-sub"); if (p) p.textContent = "加入最新消息要先用 Email 登入，我們才知道要寄到哪裡。"; var h = document.querySelector("#a2unlock #a2u-t"); if (h) h.textContent = "用 Email 登入"; }, 0);
     });
   }
   function csDone() {
