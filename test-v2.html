@@ -9036,7 +9036,7 @@ window.ALBUM_SWITCH = {
     }
     if (a === "acswap") { acardSwap(); return; }
     if (a === "acagain") { var dn = AK.done; if (!dn || !dn.url || Date.now() - dn.at > 8 * 60e3) { AK.done = null; if (AK.pv) { a2UnlockPaint("acardadd"); return; } a2UnlockPaint("acardadd"); acardIssueGo(a2UnlockEl().querySelector('[data-u="acgo"]')); return; } walletGo(dn.url); return; }   /* 卡單 10 分鐘有效，過了就重發 */
-    if (a === "acfin") { var d2 = AK.done; AK.done = null; a2UnlockClose(true); try { if (d2 && window.skyBanner) window.skyBanner({ id: "wallet", title: "已加入 Apple 錢包", body: "《THE SKY》No." + String(d2.no || 0).padStart(3, "0") + "。點卡上的「開啟專輯」就能回到這裡。", ms: 5200 }); } catch (x) {} return; }
+    if (a === "acfin") { var d2 = AK.done; AK.done = null; a2UnlockClose(true); try { if (d2 && window.skyBanner) window.skyBanner({ id: "wallet", title: "已加入 Apple 錢包", body: "《THE SKY》No." + String(d2.no || 0).padStart(3, "0") + "。點卡片背面的「開啟專輯」就能回到這裡。", ms: 5200 }); } catch (x) {} return; }
     if (a === "acmkt") { acardMkt(); return; }
     if (a === "acbjoin") { acardBeta(true, b); return; }   /* V2-24 */
     if (a === "acbleave") { acardBeta(false); return; }
@@ -9171,8 +9171,8 @@ window.ALBUM_SWITCH = {
       }
       card.innerHTML = head + PILL + '<h3 id="a2u-t" class="m-t">' + (EN ? (R ? "Update to the new version" : "Welcome to the Beta") : (R ? "更新到新版" : "歡迎加入 Beta")) + '</h3>' +
         '<p class="m-s cs-s">' + (EN
-          ? "Joining the Beta means you agree to our " + lk("terms", "Terms") + " and " + lk("privacy", "Privacy Policy") + ", including cookies and CHANCE news."
-          : "加入 Beta，代表你同意" + lk("terms", "使用規則") + "與" + lk("privacy", "隱私權政策") + "，包含 cookie 與 CHANCE 最新消息通知。") + '</p>' +
+          ? (R ? "Updating to the Beta means you agree to our " : "Using the Beta means you agree to our ") + lk("terms", "Terms") + " and " + lk("privacy", "Privacy Policy") + ", including analytics cookies and CHANCE news."
+          : (R ? "更新到 Beta 測試版，代表你同意" : "使用 Beta 測試版，代表你同意") + lk("terms", "使用規則") + "與" + lk("privacy", "隱私權政策") + "，包含分析用 cookie 與 CHANCE 最新消息。") + '</p>' +
         '<div class="m-b"><button type="button" class="pri" data-u="csgo">' + (EN ? (R ? "Agree and update" : "Agree and start") : (R ? "同意並更新" : "同意並開始")) + '</button></div>';
       return;
     }
@@ -9182,25 +9182,25 @@ window.ALBUM_SWITCH = {
       var er = '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>';
       if (AK.done) {   /* V2-25：卡發好了。Apple 錢包的「加入」畫面會跳出來；沒跳出來可以再開一次 */
         var noD = "No." + String(AK.done.no || 0).padStart(3, "0");
-        card.innerHTML = head + '<span class="ac-ok" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3 id="a2u-t" class="m-t">你的專輯卡 ' + noD + ' 好了</h3><p class="m-s pg-sub">在跳出來的 Apple 錢包畫面，按右上角「加入」。<br>沒有跳出來？按下面「再開一次」。</p>' + er +
+        card.innerHTML = head + '<span class="ac-ok" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3 id="a2u-t" class="m-t">專輯卡 ' + noD + ' 準備好了</h3><p class="m-s pg-sub">在跳出來的 Apple 錢包畫面，按右上角「加入」。<br>沒有跳出來？按下面「再開一次加入畫面」。</p>' + er +
           '<div class="m-b"><button type="button" class="pri" data-u="acfin">我加好了</button><button type="button" data-u="acagain">再開一次加入畫面</button></div>';
         return;
       }
       if (bt === null || bt === undefined) { card.innerHTML = head + '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s">讀取中…</p>'; return; }
       if (AK.swap) er += '<div class="m-b" style="margin-top:0"><button type="button" data-u="acswap">改用買專輯的 Email 登入</button></div>';
       if (bt === "wait") {
-        card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">這一批名額已滿，已幫你排進候補，下一批開放會通知你。<br>專輯照常能聽，不受影響。</p>' + er +
+        card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">這一批名額已滿，已幫你排進候補。下一批開放時，會用 Email 通知你。<br>專輯照常能聽，不受影響。</p>' + er +
           '<div class="m-b"><button type="button" class="pri" data-u="close">知道了</button><button type="button" class="m-link" data-u="acbleave">不排了，退出候補</button></div>';
         return;
       }
       if (bt !== "in") {
         card.innerHTML = head + '<h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s pg-sub">Beta 測試版，自己選擇加入。名額有限，先到先得。</p>' +
           '<ol class="acb-ol"><li>這是測試中的功能，可能有問題、之後可能調整，必要時要重新加卡。</li><li>不加入完全不影響聽專輯和任何功能。</li><li>隨時可以退出，退出後專輯照常能聽。</li></ol>' +
-          '<p class="acm-n" style="margin:0 2px 4px">Beta 測試者優先編號：依加入順序 No.001 起。</p>' + sw + er +
+          '<p class="acm-n" style="margin:0 2px 4px">Beta 測試者優先拿編號：照加卡順序，從 No.001 起。</p>' + sw + er +
           '<div class="m-b"><button type="button" class="pri" data-u="acbjoin">加入 Beta</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
         return;
       }
-      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">把專輯卡加入 Apple 錢包 ' + BADGE + '</h3><p class="m-s pg-sub">你是 Wallet 專輯卡 Beta 測試者。卡片綁在你的 Email，依加入順序編號。之後點卡上的「開啟專輯」就能打開。</p>' + sw + er +
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">把專輯卡加入 Apple 錢包 ' + BADGE + '</h3><p class="m-s pg-sub">你是 Wallet 專輯卡 Beta 測試者。卡片綁在你的 Email，照加卡順序編號。加好後，點卡片背面的「開啟專輯」就能打開專輯。</p>' + sw + er +
         '<div class="m-b"><button type="button" class="pri" data-u="acgo">加入 Apple 錢包</button><button type="button" data-u="acbleave">退出 Beta</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
       return;
     }
@@ -9525,7 +9525,7 @@ window.ALBUM_SWITCH = {
       AC.busy = false;
       if (!j || !j.ok) { if (join && btn && BM) BM.fail(btn); walletSay("暫時連不上，請再按一次"); return; }
       AK.beta = j.state;
-      if (!join) { a2UnlockClose(); try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "已退出 Wallet 專輯卡 Beta", body: "專輯照常能聽。已經加進 Apple 錢包的卡，可以在錢包裡自己刪掉。", ms: 5000 }); } catch (e) {} return; }
+      if (!join) { a2UnlockClose(); try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: "已退出 Wallet 專輯卡 Beta", body: "專輯照常能聽。已經加進 Apple 錢包的卡不受影響，不想留可以在錢包裡刪掉。", ms: 5000 }); } catch (e) {} return; }
       if (j.state === "in") { acardIssueGo(btn); return; }   /* 加入成功 → 同一顆按鈕繼續轉圈，直接發卡 */
       acardAddRepaint();   /* 額滿 → 候補畫面 */
     }).catch(function () { AC.busy = false; if (join && btn && BM) BM.fail(btn); walletSay("暫時連不上，請確認網路後再按一次"); });
@@ -9710,7 +9710,7 @@ window.ALBUM_SWITCH = {
       });
     }
     var EN = window.SKY_LANG === "en", red = false; try { red = matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
-    var STEPS = EN ? [[0, "Updating the rules"], [28, "Adding Email sign-in"], [55, "Adding the Wallet album card"], [80, "Adding LIVE"]] : [[0, "正在更新使用規則"], [28, "正在加入 Email 登入"], [55, "正在加入 Wallet 專輯卡"], [80, "正在加入 LIVE 直播"]];
+    var STEPS = EN ? [[0, "Updating the rules"], [28, "Preparing Email sign-in"], [55, "Preparing the Wallet album card"], [80, "Preparing LIVE"]] : [[0, "正在更新使用規則"], [28, "正在準備 Email 登入"], [55, "正在準備 Wallet 專輯卡"], [80, "正在準備 LIVE 直播"]];
     /* 進度不是等速：一開始快、中間慢一點、快到底停一下再衝完，像真的在裝東西 */
     var KF = [[0, 0], [0.28, 0.42], [0.6, 0.74], [0.8, 0.84], [1, 1]], D = red ? 900 : 3300;
     function curve(p) { for (var k = 1; k < KF.length; k++) if (p <= KF[k][0]) { var a = KF[k - 1], b = KF[k], t = (p - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t); return a[1] + (b[1] - a[1]) * t; } return 1; }
@@ -14112,7 +14112,7 @@ window.ALBUM_SWITCH = {
 <p>Buyers under 18 need consent from a parent or legal guardian.</p>
 <h3>11. Changes to this policy</h3>
 <p>When this policy changes, we tell you in the app and update the version date. <strong>We will always ask for your consent before using your data for a new purpose.</strong></p>
-<div class="tm-meta">Updated: December 1, 2026</div>` : `<div class="tm-new"><b>版本日期：2026 年 12 月 1 日</b><br>這次改了什麼：<ol><li>新增「CHANCE 最新消息」（新歌、開賣、會員優惠）：在更新畫面按「同意並更新」就會加入；可以隨時在「我的帳號」或信裡取消。</li><li>分析 cookie（Microsoft Clarity）在你按「同意並更新」後啟用；有姓名、手機、座位的頁面會遮住，可以在這一頁關閉。</li><li>寫清楚所有會處理你資料的服務，包含境外的服務，和我們用來整理客服來信的 AI 工具。</li><li>Email 登入、專輯轉讓、Apple 錢包的專輯卡與分享卡：會記錄哪些資料，寫在下面。</li><li>新版目前是 Beta 測試版：功能可能調整；按「同意並更新」就是加入 Beta。</li></ol></div>
+<div class="tm-meta">Updated: December 1, 2026</div>` : `<div class="tm-new"><b>版本日期：2026 年 12 月 1 日</b><br>這次改了什麼：<ol><li>新增「CHANCE 最新消息」（新歌、開賣、會員優惠）：在更新畫面按「同意並更新」就會加入；可以隨時在「我的帳號」或信裡取消。</li><li>分析用 cookie（Microsoft Clarity）在你按「同意並更新」後啟用；有姓名、手機、座位的頁面會遮住，可以在這一頁關閉。</li><li>寫清楚所有會處理你資料的服務，包含境外的服務，和我們用來整理客服來信的 AI 工具。</li><li>Email 登入、專輯轉讓、Apple 錢包的專輯卡與分享卡：會記錄哪些資料，寫在下面。</li><li>新版目前是 Beta 測試版：功能可能調整；按「同意並更新」就是加入 Beta。</li></ol></div>
 <p>依《個人資料保護法》第 8 條規定告知如下。</p>
 <h3>一、蒐集機構</h3>
 <p>夏米爾企業社（統一編號 38472654）</p>
@@ -14255,7 +14255,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-28（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-29（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15198,9 +15198,9 @@ window.skyBanner = function (o) {
     menu.parentNode.insertBefore(bb, menu);
     if (sess()) call("/account/beta/status").then(function (j) {
       if (!j || !j.ok || (j.state !== "in" && j.state !== "wait")) return;
-      bb.style.display = ""; bb.querySelector("span").textContent = j.state === "in" ? "你已加入 Beta。退出不影響聽專輯。" : "你在候補名單上，下一批開放會通知你。";
+      bb.style.display = ""; bb.querySelector("span").textContent = j.state === "in" ? "你已加入 Beta。退出不影響聽專輯。" : "你在候補名單上。下一批開放時，會用 Email 通知你。";
       var b2 = bb.querySelector("button"); b2.textContent = j.state === "in" ? "退出 Beta" : "退出候補";
-      b2.onclick = function () { b2.disabled = true; call("/account/beta/leave", { app: build() }).then(function (r) { if (r && r.ok) { bb.style.display = "none"; say("已退出 Wallet 專輯卡 Beta", "專輯照常能聽。已經加進 Apple 錢包的卡，可以在錢包裡自己刪掉。"); } else b2.disabled = false; }).catch(function () { b2.disabled = false; }); };
+      b2.onclick = function () { b2.disabled = true; call("/account/beta/leave", { app: build() }).then(function (r) { if (r && r.ok) { bb.style.display = "none"; say("已退出 Wallet 專輯卡 Beta", "專輯照常能聽。已經加進 Apple 錢包的卡不受影響，不想留可以在錢包裡刪掉。"); } else b2.disabled = false; }).catch(function () { b2.disabled = false; }); };
     }).catch(function () {});
   }
 
