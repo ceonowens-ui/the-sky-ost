@@ -344,6 +344,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulati
       <div class="row"><span class="label">新的 Email</span><input id="al_to" type="email" placeholder="new@example.com" /></div>
       <button class="btn primary" onclick="alTransfer()">轉讓</button>
       <div class="msg" id="alMsg"></div>
+      <h3 style="margin:20px 0 0">Wallet 專輯卡 Beta</h3><!-- V2-30（CÉON 12/01）：名額、名單、通知候補 -->
+      <div class="sub" style="font-size:16px;margin-top:6px;line-height:1.7">名額滿了的人會排候補。要開下一批：先把名額調大、按「儲存名額」，再按「通知候補」。通知信只會寄給現在補得上的人數，同一個人 7 天內不重寄。</div>
+      <div class="row"><span class="label">Beta 名額（總數）</span><input id="bt_cap" type="number" inputmode="numeric" min="0" placeholder="50" /></div>
+      <button class="btn primary" onclick="btLoad(true)">儲存名額</button> <button class="btn" onclick="btLoad(false)">重新整理</button> <button class="btn" onclick="btNotify()">通知候補</button>
+      <div class="msg" id="btMsg"></div>
+      <div id="btList" class="sub" style="font-size:16px;line-height:1.8;margin-top:10px"></div>
       <h3 style="margin:20px 0 0">轉讓紀錄</h3>
       <button class="btn" onclick="alLog()">看最近的紀錄</button>
       <div id="alLog" class="sub" style="font-size:16px;line-height:1.8;margin-top:10px"></div>
@@ -526,6 +532,25 @@ async function alTransfer() {
   let j; try { j = await api("/account/admin/transfer", { email: em, code, to }); } catch (e) { $("alMsg").textContent = e.message; return; }
   $("alMsg").textContent = j && j.ok ? "✓ 已轉給 " + to + "，雙方都寄了通知信。" : "沒有成功：" + ((j && (j.message || j.error)) || "");
   if (j && j.ok) alLookup();
+}
+/* V2-30：Wallet 專輯卡 Beta（測試後台 m106 /account/admin/beta） */
+function btShow(j) {
+  if (!j || !j.ok) { $("btMsg").textContent = "讀不到：" + ((j && j.error) || ""); return; }
+  $("bt_cap").value = j.cap;
+  const when = (t) => t ? new Date(t).toLocaleString("zh-TW") : "";
+  $("btList").innerHTML = "<b>已加入 " + j.used + "／" + j.cap + " 位，候補 " + j.waiting.length + " 位</b>" +
+    (j.waiting.length ? "<div style=\"margin-top:8px\">候補（照排隊順序）：</div>" + j.waiting.map((x, i) => "<div>" + (i + 1) + ". " + alEsc(x.email) + "　" + alEsc(when(x.since)) + "</div>").join("") : "") +
+    (j.members.length ? "<div style=\"margin-top:8px\">已加入：</div>" + j.members.map((x) => "<div>" + alEsc(x.email) + "　" + alEsc(when(x.since)) + "</div>").join("") : "");
+}
+async function btLoad(save) {
+  const body = {}; if (save) { const n = parseInt($("bt_cap").value, 10); if (!(n >= 0)) { $("btMsg").textContent = "請填名額數字。"; return; } body.cap = n; }
+  let j; try { j = await api("/account/admin/beta", body); } catch (e) { $("btMsg").textContent = e.message; return; }
+  $("btMsg").textContent = save && j && j.ok ? "✓ 名額已改成 " + j.cap + " 位。" : ""; btShow(j);
+}
+async function btNotify() {
+  if (!confirm("寄通知信給候補的人？\n\n只寄給現在補得上的人數（名額 − 已加入），照排隊順序；同一個人 7 天內不重寄。信一寄出去就收不回來。")) return;
+  let j; try { j = await api("/account/admin/beta", { notify: true }); } catch (e) { $("btMsg").textContent = e.message; return; }
+  $("btMsg").textContent = j && j.ok ? "✓ 寄出 " + j.mailed + " 封通知信。" : "沒有成功：" + ((j && j.error) || ""); btShow(j);
 }
 async function alLog() {
   let j; try { j = await api("/account/admin/log", {}); } catch (e) { $("alLog").textContent = e.message; return; }

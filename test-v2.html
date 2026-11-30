@@ -3052,6 +3052,7 @@ body.a2pv-on #a2guide:not(.low){top:calc(52px + env(safe-area-inset-top))}
 #unlock-form-view > #own-rd-form{display:none !important}
 /* B323T：「有 Apple 錢包卡？」次要入口（只在 iPhone Safari；點了展開三步＋打開錢包） */
 #a2unlock .ac-ok{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 0 16px;border-radius:50%;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B}#a2unlock .ac-ok svg{width:34px;height:34px}
+#a2unlock .m-b a.ac-link{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:999px;border:1px solid rgba(230,203,149,.45);color:#fff;font-size:18px;font-weight:600;text-decoration:none;box-sizing:border-box}
 .beta-b{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:9px;background:#E6CB95;color:#1a140c;font:800 16px/1.5 -apple-system,"PingFang TC",sans-serif;letter-spacing:.5px;vertical-align:middle}
 #a2unlock .acb-ol{margin:14px 0 8px;padding-left:24px;font-size:17px;line-height:1.6;color:#EDE6DA;text-align:left}#a2unlock .acb-ol li{margin:0 0 8px}
 #a2unlock .cs-s{font-size:17px;line-height:1.65;margin:12px 0 6px;color:#D9D0C2}
@@ -8068,6 +8069,7 @@ window.ALBUM_SWITCH = {
     $("btn-redeem-owned").classList.remove("hidden"); /* 已購仍可兌換其他有效碼 */
     try { xferPaintOwn(); acardPaintOwn(); } catch (e) {}   /* V2-19／V2-20 */
     renderPass();
+    try { ownCInit(); } catch (e) {}   /* V2-30：OWN 版面 C */
   }
 
   function unlockNow(data) {
@@ -9035,7 +9037,12 @@ window.ALBUM_SWITCH = {
       acardIssueGo(b); return;
     }
     if (a === "acswap") { acardSwap(); return; }
-    if (a === "acagain") { var dn = AK.done; if (!dn || !dn.url || Date.now() - dn.at > 8 * 60e3) { AK.done = null; if (AK.pv) { a2UnlockPaint("acardadd"); return; } a2UnlockPaint("acardadd"); acardIssueGo(a2UnlockEl().querySelector('[data-u="acgo"]')); return; } walletGo(dn.url); return; }   /* 卡單 10 分鐘有效，過了就重發 */
+    if (a === "acagain") {   /* V2-30：這顆是真的連結（<a href>），手指點下去瀏覽器自己開卡片檔；只有卡單過期（10 分鐘）或預覽時才攔下來重發 */
+      var dn = AK.done;
+      if (!dn || !dn.url || Date.now() - dn.at > 8 * 60e3) { e.preventDefault(); AK.done = null; a2UnlockPaint("acardadd"); if (!AK.pv) acardIssueGo(a2UnlockEl().querySelector('[data-u="acgo"]')); return; }
+      if (inApp() || !walletOk()) { e.preventDefault(); walletGo(dn.url); }
+      return;
+    }
     if (a === "acfin") { var d2 = AK.done; AK.done = null; a2UnlockClose(true); try { if (d2 && window.skyBanner) window.skyBanner({ id: "wallet", title: "已加入 Apple 錢包", body: "《THE SKY》No." + String(d2.no || 0).padStart(3, "0") + "。點卡片背面的「開啟專輯」就能回到這裡。", ms: 5200 }); } catch (x) {} return; }
     if (a === "acmkt") { acardMkt(); return; }
     if (a === "acbjoin") { acardBeta(true, b); return; }   /* V2-24 */
@@ -9183,7 +9190,7 @@ window.ALBUM_SWITCH = {
       if (AK.done) {   /* V2-25：卡發好了。Apple 錢包的「加入」畫面會跳出來；沒跳出來可以再開一次 */
         var noD = "No." + String(AK.done.no || 0).padStart(3, "0");
         card.innerHTML = head + '<span class="ac-ok" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3 id="a2u-t" class="m-t">專輯卡 ' + noD + ' 準備好了</h3><p class="m-s pg-sub">在跳出來的 Apple 錢包畫面，按右上角「加入」。<br>沒有跳出來？按下面「再開一次加入畫面」。</p>' + er +
-          '<div class="m-b"><button type="button" class="pri" data-u="acfin">我加好了</button><button type="button" data-u="acagain">再開一次加入畫面</button></div>';
+          '<div class="m-b"><button type="button" class="pri" data-u="acfin">我加好了</button><a class="ac-link" href="' + acctEsc(AK.done.url || "#") + '"' + (walletStandalone() ? ' target="_blank" rel="noopener"' : '') + ' data-u="acagain">再開一次加入畫面</a></div>';
         return;
       }
       if (bt === null || bt === undefined) { card.innerHTML = head + '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s">讀取中…</p>'; return; }
@@ -9468,6 +9475,51 @@ window.ALBUM_SWITCH = {
     location.href = url;   /* Safari 會跳出「加入」Apple 錢包的畫面 */
     return true;
   }
+  /* V2-30（CÉON 12/01 選 C，Figma「OWN 分頁（三個版本）」）：已擁有專輯的 OWN 頁改成「會員卡＋播放＋四格」。
+     只重排畫面：按鈕的 id 和原本的功能都不變；「加入主畫面」、語言、規則、兌換碼、客服都收進「更多設定」。 */
+  var OC_IC = {
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M15.5 14.5h2"/>',
+    share: '<path d="M12 15V4M12 4l-4 4M12 4l4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>',
+    swap: '<path d="M4 8h14M18 8l-3.5-3.5M18 8l-3.5 3.5M20 16H6M6 16l3.5-3.5M6 16l3.5 3.5"/>',
+    more: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'
+  };
+  function ocIcon(k) { return '<svg class="oc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OC_IC[k] + '</svg>'; }
+  function ownCInit() {
+    var sec = $("screen-purchase"), view = $("unlock-done-view"), card = view && view.querySelector(".pass-card.own-u"); if (!sec || !card) return;
+    var EN = window.SKY_LANG === "en";
+    sec.classList.add("own-c");
+    if (!$("own-c-top")) {
+      var cta = card.querySelector(".pass-cta"); if (cta) view.appendChild(cta);
+      var title = card.querySelector(".own-collection-title"), cnt = $("pass-count");
+      var top = document.createElement("div"); top.id = "own-c-top"; top.setAttribute("data-no-translate", ""); top.innerHTML = '<span class="oc-art">CHANCE</span><span class="oc-no" id="own-c-no"></span>';
+      var mid = document.createElement("div"); mid.id = "own-c-mid"; var info = document.createElement("div"); info.className = "oc-info";
+      if (title) info.appendChild(title); if (cnt) info.appendChild(cnt); mid.appendChild(info);
+      var img = document.createElement("img"); img.id = "own-c-cover"; img.alt = ""; img.decoding = "async"; img.src = SKY_COVER; mid.appendChild(img);
+      var bar = document.createElement("div"); bar.className = "oc-bar"; bar.innerHTML = '<i id="own-c-bar"></i>';
+      var foot = document.createElement("div"); foot.className = "oc-foot"; foot.id = "own-c-foot"; foot.innerHTML = '<span id="own-c-hl"></span><b id="own-c-holder"></b>';
+      card.insertBefore(foot, card.firstChild); card.insertBefore(bar, foot); card.insertBefore(mid, bar); card.insertBefore(top, mid);
+      var grid = document.createElement("div"); grid.id = "own-c-grid";
+      var more = document.createElement("button"); more.type = "button"; more.id = "own-c-more"; more.className = "pass-xfer";
+      ["btn-acard", "btn-share", "btn-xfer"].forEach(function (id) { var b0 = $(id); if (b0) grid.appendChild(b0); }); grid.appendChild(more);
+      var note = $("xfer-note"); if (cta) { if (note) cta.insertBefore(grid, note); else cta.appendChild(grid); }
+      more.addEventListener("click", function () {
+        try { hap(8); } catch (e) {}
+        var m0 = $("om-more"); if (m0) m0.click();
+        var open = !!(m0 && m0.getAttribute("aria-expanded") === "true"); sec.classList.toggle("own-more-open", open); more.setAttribute("aria-expanded", String(open));
+        if (open) setTimeout(function () { try { $("own-menu").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }, 60);
+      });
+      var home = $("om-home"), box = $("om-more-box"); if (home && box) { home.classList.remove("om-hl"); box.insertBefore(home, box.firstChild); }   /* 「加入主畫面」不再佔一大條 */
+    }
+    var lab = function (id, k, t, beta) { var b1 = $(id); if (b1) b1.innerHTML = ocIcon(k) + '<span class="oc-l">' + t + (beta ? ' <span class="beta-b">Beta</span>' : '') + '</span>'; };
+    lab("btn-acard", "wallet", EN ? "Wallet card" : "Wallet 卡", true); lab("btn-share", "share", EN ? "Share card" : "分享卡"); lab("btn-xfer", "swap", EN ? "Transfer album" : "轉讓專輯"); lab("own-c-more", "more", EN ? "More settings" : "更多設定");
+    var n = TOTAL, total = Math.max(n, (CFG.albumPass || {}).plannedTotal || 10);   /* THE SKY 對外說的是全 10 首 */
+    var pc = $("pass-count"); if (pc) pc.textContent = EN ? n + " of " + total + " tracks unlocked" : "已解鎖 " + n + "／" + total + " 首";
+    var bi = $("own-c-bar"); if (bi) bi.style.width = Math.round(n / total * 100) + "%";
+    var u = xferMyAlbum() || lsGet(LS.unlock, null) || {}, em = String(u.holder || u.email || "").toLowerCase(), no = ""; try { no = localStorage.getItem("sky:acardNo") || ""; } catch (e) {}
+    $("own-c-no").textContent = /^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") : "";
+    $("own-c-hl").textContent = EN ? "Holder" : "持有人"; $("own-c-holder").textContent = em ? em.replace(/^(.)[^@]*(@.*)$/, "$1***$2") : ""; $("own-c-foot").hidden = !em;
+    var pl = $("btn-goto-player"); if (pl) pl.innerHTML = '<svg class="oc-pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg><span>' + (EN ? "Play my album" : "播放我的專輯") + '</span>';
+  }
   function acardPaintOwn() {
     var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
   }
@@ -9508,7 +9560,7 @@ window.ALBUM_SWITCH = {
       if (j && j.error === "need_login") { acctDrop(sent); if (!AK.retried) { AK.retried = true; acardIssue(); } return; }
       AK.retried = false;
       var st0 = j && j.ok ? j.state : "none", agreed = false; try { agreed = localStorage.getItem("sky:beta") === "1"; } catch (e) {}
-      if (st0 === "none" && agreed && !AK.pv) {   /* V2-27：一進來已經同意加入 Beta → 這裡直接幫他排名額（額滿就是候補），不再跳一次說明卡；自己退出過的人不自動加回 */
+      if ((st0 === "wait" || (st0 === "none" && agreed)) && !AK.pv) {   /* 候補的人每次打開都再試一次：有空位就補上，沒有就還是候補 */   /* V2-27：一進來已經同意加入 Beta → 這裡直接幫他排名額（額滿就是候補），不再跳一次說明卡；自己退出過的人不自動加回 */
         var b0 = $("__build");
         acctPost("/account/beta/join", { session: sent, app: b0 ? (b0.textContent || "").trim().slice(0, 40) : "" }).then(function (r) { AK.beta = r && r.ok ? r.state : "none"; acardAddRepaint(); }).catch(function () { AK.beta = "none"; acardAddRepaint(); });
         return;
@@ -9561,6 +9613,7 @@ window.ALBUM_SWITCH = {
       if (over) return;
       if (j && j.ok && j.url) {
         over = true; clearTimeout(tm); AK.issuing = false; AK.swap = false; AK.done = { no: j.no, url: j.url, at: Date.now() };
+        try { localStorage.setItem("sky:acardNo", String(j.no)); ownCInit(); } catch (e) {}
         var go = function () { if (a2UnlockEl()) a2UnlockPaint("acardadd"); else a2UnlockOpen({ state: "acardadd", page: true }); walletGo(j.url); };
         if (btn && BM && document.body.contains(btn)) BM.done(btn, go); else go();
         return;
@@ -9727,7 +9780,7 @@ window.ALBUM_SWITCH = {
         setTimeout(function () {
           var w2 = a2UnlockEl(); if (!w2 || w2.getAttribute("data-state") !== "whatsnew") { CS.busy = false; return; }
           csSwap("done", function () {
-            CS.busy = false; CS.auto = setTimeout(csFin, 7000);
+            CS.busy = false;   /* V2-30：不自動關，等人按「開始使用」（原本 7 秒自己消失，正要按的人會按到後面的按鈕） */
             try { var ok = a2UnlockEl().querySelector(".cs-ok"); if (ok && window.ButtonMotion) { window.ButtonMotion.spark(ok, { n: 16, dist: 58, delay: 320 }); window.ButtonMotion.haptic([12, 40, 12]); } } catch (e) {}
           });
         }, 420);
@@ -14255,7 +14308,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-29（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-30（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15288,6 +15341,52 @@ window.skyBanner = function (o) {
 }
 
 #a2unlock{--bm-size:56px}
+/* V2-30：OWN 版面 C（已擁有專輯）。液態玻璃：模糊的照片當背景、會員卡用 Blender 的玻璃板、四格動作 */
+#screen-purchase.own-unlocked.own-c{position:relative;background:#060504!important;overflow-x:clip}
+#screen-purchase.own-unlocked.own-c::before{content:"";position:absolute;left:-8%;right:-8%;top:0;height:780px;background:url(assets/images/sky/own-hero-b.webp) center top/cover no-repeat;filter:blur(20px) brightness(.62);opacity:.9;-webkit-mask-image:linear-gradient(#000 52%,transparent);mask-image:linear-gradient(#000 52%,transparent);pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-c::after{content:"";position:absolute;left:0;right:0;top:120px;height:620px;background:radial-gradient(260px 260px at 6% 34%,rgba(214,182,111,.22),transparent 70%),radial-gradient(240px 240px at 96% 78%,rgba(214,182,111,.16),transparent 70%);pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-c > *{position:relative;z-index:1}
+#screen-purchase.own-unlocked.own-c .own-b-hero{height:auto!important;max-height:none!important;aspect-ratio:auto!important;background:none!important}
+#screen-purchase.own-unlocked.own-c .own-b-photo,#screen-purchase.own-unlocked.own-c .own-b-shade,#screen-purchase.own-unlocked.own-c .own-b-mast{display:none!important}
+#screen-purchase.own-unlocked.own-c .own-b-top{position:relative!important;padding-bottom:8px}
+#screen-purchase.own-unlocked.own-c .page-titles{display:none!important}
+#screen-purchase.own-unlocked.own-c #unlock-done-view{margin-top:14px!important;padding:0 20px}
+#screen-purchase.own-unlocked.own-c .pass-card.own-u{position:relative;margin:0!important;padding:22px 22px 20px!important;border-radius:30px!important;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30))!important;-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 22px 56px rgba(0,0,0,.5)!important;overflow:hidden!important;display:flex;flex-direction:column;gap:12px}
+#screen-purchase.own-unlocked.own-c .pass-card.own-u::before{display:block!important;content:"";position:absolute;inset:0;border:36px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 36px stretch;pointer-events:none;z-index:0;background:none}
+#screen-purchase.own-unlocked.own-c .pass-card.own-u > *{position:relative;z-index:1}
+#own-c-top{display:flex;justify-content:space-between;align-items:center;font:500 16px/1.3 "Cormorant Garamond",Georgia,serif;color:#E6CB95}
+#own-c-top .oc-art{letter-spacing:.3em}#own-c-top .oc-no{font:600 16px/1.3 -apple-system,"PingFang TC",sans-serif;letter-spacing:.02em}
+#own-c-mid{display:flex;justify-content:space-between;align-items:center;gap:14px}
+#own-c-mid .oc-info{min-width:0}
+#own-c-mid .own-collection-title > div{display:none}
+#own-c-mid .own-collection-title h1{margin:0;font:600 34px/1.2 "Noto Serif TC","Songti TC",Georgia,serif;color:#fff;letter-spacing:.01em}
+#screen-purchase.own-unlocked.own-c .pass-count{display:block!important;padding:4px 0 0!important;border:0!important;margin:0!important;font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif!important;color:#D9D0C2!important;text-align:left}
+#own-c-cover{flex:none;width:92px;height:92px;border-radius:18px;object-fit:cover;border:1px solid rgba(255,255,255,.35);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.oc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}.oc-bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.oc-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;font:400 15px/1.4 -apple-system,"PingFang TC",sans-serif;color:#A99F8F}.oc-foot b{font-weight:500;font-size:16px;color:#F4EDE0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oc-foot[hidden]{display:none}
+#screen-purchase.own-unlocked.own-c .pass-next{display:none!important}
+#screen-purchase.own-unlocked.own-c .pass-cta{display:block!important;margin-top:14px!important}
+#screen-purchase.own-unlocked.own-c .pass-play{display:flex!important;align-items:center;justify-content:center;gap:10px;width:100%;height:56px!important;border-radius:999px;border:0;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8)!important;color:#17130B!important;font:700 18px/1 -apple-system,"PingFang TC",sans-serif!important;box-shadow:0 10px 26px rgba(184,150,79,.28)}
+#screen-purchase.own-unlocked.own-c .pass-play .oc-pl{width:20px;height:20px}
+#screen-purchase.own-unlocked.own-c .pass-unlock:not(.hidden){margin-top:12px!important;min-height:56px;padding:0 18px!important;border:1px solid rgba(230,203,149,.4)!important;border-radius:20px;background:rgba(255,255,255,.05)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#screen-purchase.own-unlocked.own-c .pass-unlock .ou-l{font-size:16px}#screen-purchase.own-unlocked.own-c .pass-unlock .ou-r{font-size:16px}
+#own-c-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+#screen-purchase.own-unlocked.own-c #own-c-grid .pass-xfer{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;width:auto;min-height:98px;margin:0!important;padding:16px 18px!important;border:0!important;border-radius:24px!important;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 45%,rgba(20,16,11,.28))!important;-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);color:#F4EDE0!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;text-align:left;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+#screen-purchase.own-unlocked.own-c #own-c-grid .pass-xfer::before{content:"";position:absolute;inset:0;border:28px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 28px stretch;pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-c #own-c-grid .pass-xfer > *{position:relative;z-index:1}
+#screen-purchase.own-unlocked.own-c #own-c-grid .pass-xfer.hidden{display:none!important}
+#screen-purchase.own-unlocked.own-c #own-c-grid .pass-xfer:active{transform:scale(.98)}
+#own-c-grid .oc-ic{width:26px;height:26px;color:#E6CB95}#own-c-grid .oc-l{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 0}#own-c-grid .beta-b{font-size:15px;padding:0 9px;background:rgba(230,203,149,.16);border:1px solid rgba(230,203,149,.7);color:#E6CB95}
+#screen-purchase.own-unlocked.own-c .pass-xfer-note:not(.hidden){margin:12px 4px 0;font-size:15px;line-height:1.5;color:#D9D0C2}
+/* 其他的都收進「更多設定」：沒打開就不出現 */
+#screen-purchase.own-unlocked.own-c:not(.own-more-open) #own-menu,#screen-purchase.own-unlocked.own-c:not(.own-more-open) #own-after,#screen-purchase.own-unlocked.own-c:not(.own-more-open) #lang-row,#screen-purchase.own-unlocked.own-c:not(.own-more-open) .legal-foot{display:none!important}
+#screen-purchase.own-unlocked.own-c:not(.own-more-open) #unlock-done-view{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+#screen-purchase.own-unlocked.own-c #own-menu{margin:16px 20px 0!important;border:1px solid rgba(230,203,149,.35)!important;border-radius:24px!important;background:rgba(20,16,11,.42)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);scroll-margin-top:calc(70px + env(safe-area-inset-top))}
+#screen-purchase.own-unlocked.own-c #own-menu #om-more,#screen-purchase.own-unlocked.own-c #own-menu #om-wallet{display:none!important}
+#screen-purchase.own-unlocked.own-c #own-menu .om-row{height:56px!important;font-size:17px}
+#screen-purchase.own-unlocked.own-c #own-menu .om-more-box > :first-child{border-top:1px solid rgba(255,236,200,.09)}
+#screen-purchase.own-unlocked.own-c .fl-redeem:not(.hidden){font-size:16px!important;padding:14px 0!important;margin:6px 20px 0!important;width:auto!important}
+#screen-purchase.own-unlocked.own-c .legal-foot .lf-links button{font-size:15px}#screen-purchase.own-unlocked.own-c .legal-foot .lf-info,#screen-purchase.own-unlocked.own-c .legal-foot summary{font-size:15px}
 .skyA{z-index:116500}   /* V2-25：通知要蓋在全頁子頁（115010）上面；原本加卡失敗的通知被整頁蓋住，看起來像沒反應 */
 </style>
 <script>
