@@ -140,6 +140,24 @@
     "#screen-live .lt-note{display:flex;align-items:center;gap:8px;margin:16px 18px 0;font:400 15px/1.5 'Noto Sans TC',sans-serif;color:#B9AD99}",
     "#screen-live .lt-note svg{width:18px;height:18px;flex:none;color:#D6B66F}",
     ".navbtn[data-screen=live] .navico{position:relative}.nav-live-dot{position:absolute;top:-3px;right:-6px;width:9px;height:9px;border-radius:50%;background:#FE2C55;box-shadow:0 0 0 2px rgba(20,16,12,.9);display:none}body.sky-live-on .nav-live-dot{display:block}",
+    "/* L26（CÉON 12/01，照 Figma「四個分頁（液態玻璃）」的 LIVE）：模糊照片背景＋玻璃直播卡＋「直播裡可以做什麼」清單；功能不變 */",
+    "#screen-live.screen-sub{background:#060504!important;overflow-x:hidden}",
+    "#screen-live::before{content:'';position:absolute;left:-8%;right:-8%;top:0;height:900px;background:radial-gradient(300px 300px at 10% 40%,rgba(214,182,111,.40),transparent 70%),radial-gradient(280px 280px at 92% 80%,rgba(214,182,111,.30),transparent 70%),url(assets/images/artist-background.jpg) center 20%/cover no-repeat;filter:blur(22px) brightness(.55);opacity:.9;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;z-index:0}",
+    "#screen-live>*{position:relative;z-index:1}",
+    "#screen-live .lt-chip{border-color:rgba(230,203,149,.45);background:rgba(255,255,255,.06);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}",
+    "#screen-live .lt-hero{min-height:0;display:block;padding:16px 18px 20px;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.32));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);border-radius:28px;box-shadow:0 22px 56px rgba(0,0,0,.5);overflow:hidden}",
+    "#screen-live .lt-hero::before{background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));border-radius:inherit;padding:1.2px;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}",
+    "#screen-live .lt-pv{height:150px;margin:0 0 16px;border-radius:20px;background:#1C1813 url(assets/images/artist-background.jpg) center 28%/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}",
+    "#screen-live .lt-tags{left:28px;top:28px}",
+    "#screen-live .lt-big{font-size:24px}#screen-live .lt-sub{color:#D9D0C2}",
+    "#screen-live .lt-btn{height:54px;border-radius:27px}",
+    "#screen-live .lt-btn.w{background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B}",
+    "#screen-live .lt-res{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(20,16,11,.32));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(230,203,149,.45);border-radius:24px}",
+    "#screen-live .lt-sec{margin:22px 22px 8px;font:500 15px/1.4 'Noto Sans TC',-apple-system,sans-serif;letter-spacing:.06em;color:#E6CB95}",
+    "#screen-live .lt-list{position:relative;margin:0 14px;border-radius:24px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 18px 44px rgba(0,0,0,.45);overflow:hidden}",
+    "#screen-live .lt-list::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}",
+    "#screen-live .lt-row{display:flex;align-items:center;gap:14px;height:56px;padding:0 18px;font:500 17px/1.3 'Noto Sans TC',-apple-system,sans-serif;color:#F4EDE0;border-top:1px solid rgba(255,255,255,.1)}#screen-live .lt-row:first-child{border-top:0}",
+    "#screen-live .lt-row svg{flex:none;width:24px;height:24px;color:#E6CB95}",
     "@media (prefers-reduced-motion:reduce){#lv .lv-h{animation-duration:1.2s}#lv .lv-badge i,#lv-entry i{animation:none}}"
   ].join("\n");
   var st = document.createElement("style"); st.id = "lv-css"; st.textContent = css; document.head.appendChild(st);
@@ -715,7 +733,7 @@
     var el = document.getElementById("screen-live"); if (!el) return;
     clearInterval(cdTab); cdTab = null;
     var r = (info && info.room) || {}, live = r.status === "live", nx = r.next && r.next.at > Date.now() ? r.next : null, pin = r.pin && (!r.pin.endsAt || r.pin.endsAt > Date.now()) ? r.pin : null, rem = !!remindGet();
-    var h = '<div class="lt-head"><div class="lt-ttl">LIVE</div><button type="button" class="lt-chip" data-lt="lucky">' + SVG_CARDS + esc(T("每日抽卡", "Daily draw")) + '</button></div><div class="lt-hero">';
+    var h = '<div class="lt-head"><div class="lt-ttl">LIVE</div><button type="button" class="lt-chip" data-lt="lucky">' + SVG_CARDS + esc(T("每日抽卡", "Daily draw")) + '</button></div><div class="lt-hero"><div class="lt-pv" aria-hidden="true"></div>';
     if (live) {
       h += '<div class="lt-tags"><span class="lt-pill red">LIVE</span><span class="lt-pill">' + esc(fmt(info.viewers || 0) + T(" 人在看", " watching")) + '</span></div>' +
         '<div class="lt-host"><img src="assets/images/avatar.jpg" alt="">成晞 Chance</div>' +
@@ -736,7 +754,10 @@
         rs.map(function (x) { return '<div class="lt-res-r"><div><b>' + esc(x.title) + '</b>NT$' + resPrice(x) + '</div><button type="button" class="lt-btn w" data-lt="payres" data-rid="' + esc(x.rid) + '">' + esc(T("去付款", "Pay")) + '</button></div>'; }).join("") + '</div>';
       resSync(function (ch) { if (ch && onTab()) renderTab(); });
     }
-    h += '<div class="lt-note">' + SVG_LOCK + esc(live ? T("SIGNAL 會員專屬：留言、按愛心、搶直播價", "SIGNAL members: chat, hearts and live prices") : T("SIGNAL 會員可以看直播、留言、搶直播價", "SIGNAL members can watch, chat and get live prices")) + '</div>';
+    /* L26：直播裡可以做什麼（只是說明，不能按） */
+    var LI = { chat: '<path d="M5 5.5h14a1 1 0 011 1v9a1 1 0 01-1 1h-7l-4 3v-3H5a1 1 0 01-1-1v-9a1 1 0 011-1z"/>', heart: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0112 7.6 4.3 4.3 0 0119.5 10c0 5.4-7.5 10-7.5 10z"/>', bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z"/>' };
+    h += '<div class="lt-sec">' + esc(T("直播裡可以做什麼", "In the live")) + '</div><div class="lt-list">' + [["chat", T("留言聊天", "Chat")], ["heart", T("按愛心", "Send hearts")], ["bolt", T("搶直播限定價", "Live-only prices")]].map(function (x) { return '<div class="lt-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + LI[x[0]] + '</svg>' + esc(x[1]) + '</div>'; }).join("") + '</div>';
+    h += '<div class="lt-note">' + SVG_LOCK + esc(T("SIGNAL 會員專屬", "For SIGNAL members")) + '</div>';
     el.innerHTML = h;
     var cd = el.querySelector(".lt-cd");
     if (cd) { var at = Number(cd.getAttribute("data-at")), tick = function () { var ms = Math.max(0, at - Date.now()), d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1e3), p = function (n) { return (n < 10 ? "0" : "") + n; };
