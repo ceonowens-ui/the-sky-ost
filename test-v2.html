@@ -9271,7 +9271,7 @@ window.ALBUM_SWITCH = {
       if (AK.done) {   /* V2-31：卡發好了。「加入 Apple 錢包」是真的連結（<a href>），手指點下去瀏覽器自己開卡片檔 */
         var noD = "No." + String(AK.done.no || 0).padStart(3, "0"), sa = walletStandalone();
         card.innerHTML = head + '<span class="ac-ok" aria-hidden="true"><svg viewBox="0 0 26 26"><path d="M6 13.5l4.5 4.5L20 8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h3 id="a2u-t" class="m-t">專輯卡 ' + noD + ' 準備好了</h3><p class="m-s pg-sub">' + (sa ? '按下面「加入 Apple 錢包」，再按右上角「加入」。' : '在跳出來的 Apple 錢包畫面，按右上角「加入」。<br>沒有跳出來？按下面「加入 Apple 錢包」。') + '</p>' + er +
-          '<div class="m-b"><a class="ac-link pri" href="' + acctEsc(AK.done.url || "#") + '"' + (sa ? ' target="_blank" rel="noopener"' : '') + ' data-u="acagain">加入 Apple 錢包</a><button type="button" data-u="acfin">我加好了</button></div>';
+          '<div class="m-b"><a class="ac-link pri" href="' + acctEsc(walletAddUrl(AK.done.url) || "#") + '"' + (sa ? ' target="_blank" rel="noopener"' : '') + ' data-u="acagain">加入 Apple 錢包</a><button type="button" data-u="acfin">我加好了</button></div>';
         return;
       }
       if (bt === null || bt === undefined) { card.innerHTML = head + '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">Wallet 專輯卡 ' + BADGE + '</h3><p class="m-s">讀取中…</p>'; return; }
@@ -9549,10 +9549,16 @@ window.ALBUM_SWITCH = {
     try { if (window.skyBanner) window.skyBanner({ id: "wallet", title: t, body: b || "", ms: 4600 }); } catch (e) {}
   }
   function walletStandalone() { try { return navigator.standalone === true || matchMedia("(display-mode: standalone)").matches; } catch (e) { return false; } }
+  /* V2-38（CÉON 12/01 真機：主畫面 App 按「加入 Apple 錢包」只開出一片白）：主畫面 App 改開卡片服務上的「開卡頁」，在那頁按按鈕才拿卡片檔（Safari 照舊直接拿） */
+  function walletAddUrl(url) {
+    if (!walletStandalone() || !/\/album\/v2\/(card|share)\.pkpass/.test(url || "")) return url;
+    var u = String(url).replace("/album/v2/card.pkpass", "/album/v2/add").replace("/album/v2/share.pkpass", "/album/v2/add");
+    return u + (u.indexOf("?") < 0 ? "?" : "&") + "lang=" + (window.SKY_LANG === "en" ? "en" : "zh");
+  }
   function walletGo(url) {
     if (inApp()) { if (!a2UnlockEl()) a2UnlockOpen({ state: "inapp", page: true }); else a2UnlockPaint("inapp"); return false; }
     if (!walletOk()) { walletSay("這支手機不能加 Apple 錢包", "請用 iPhone 的 Safari 打開這一頁再加"); return false; }
-    if (walletStandalone()) { var w2 = null; try { w2 = window.open(url, "_blank"); } catch (e) {} if (w2) return true; }   /* 主畫面 App：直接跳卡片檔常常沒反應 → 用 App 裡的 Safari 視窗開 */
+    if (walletStandalone()) { var w2 = null; try { w2 = window.open(walletAddUrl(url), "_blank"); } catch (e) {} if (w2) return true; }   /* 主畫面 App：直接跳卡片檔常常沒反應 → 用 App 裡的 Safari 視窗開 */
     location.href = url;   /* Safari 會跳出「加入」Apple 錢包的畫面 */
     return true;
   }
@@ -14614,7 +14620,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-37（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-38（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁＋主畫面 App 加卡開卡頁）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
