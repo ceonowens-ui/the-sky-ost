@@ -9766,7 +9766,11 @@ window.ALBUM_SWITCH = {
     var ch = (nick || em || "").charAt(0).toUpperCase();
     el.innerHTML = (av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : '<span class="os-ini">' + (ch ? acctEsc(ch) : "♪") + '</span>') + '<i class="os-cam">' + osI("cam") + '</i>';
   }
-  function osLoggedIn() { return !!(acctSess() || osGet("tk:session-test")); }
+  function osLoggedIn() {   /* V2-43：手機裡有這個人的任何東西（登入、專輯、SIGNAL）就顯示「登出」；只用兌換碼開過專輯的人也要能登出 */
+    if (acctSess() || osGet("tk:session-test")) return true;
+    var u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {};
+    return !!(u.unlocked || f.unlocked);
+  }
   function ownSetPaint() {
     var v = $("own-set-view"); if (!v) return;
     var EN = window.SKY_LANG === "en", L = function (z, e) { return EN ? e : z; };
@@ -9875,6 +9879,9 @@ window.ALBUM_SWITCH = {
       /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
       try {
         [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
+        /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
+           用 Email 登入（或兌換碼）就全部回來；抽到的卡留著（買過的人雲端有備份）。仍然不呼叫後台 */
+        [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta"].forEach(function (k) { localStorage.removeItem(k); });
         for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
         localStorage.setItem("tk:loggedout", "1");
       } catch (e) {}
@@ -9920,8 +9927,11 @@ window.ALBUM_SWITCH = {
       var moT = 0, mo = new MutationObserver(function () { clearTimeout(moT); moT = setTimeout(ownSetPaint, 60); });
       ["btn-acard", "btn-share", "btn-xfer", "btn-upgrade", "xfer-note", "a2-push", "om-push-slot"].forEach(function (id) { var e = $(id); if (e) mo.observe(id === "om-push-slot" ? e.parentNode : e, { attributes: true, attributeFilter: ["class", "hidden", "style"], childList: true, subtree: true, characterData: true }); });
     } catch (e) {}
-    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "Your album still plays. Sign in with email to see tickets again." : "專輯照常能聽。要看票，再用 Email 登入。", ms: 5200 }); }, 800); } } catch (e) {}
   }
+  /* V2-43：登出後重新打開一次，跳「已登出」（放在外面：登出後這支手機已經不是持有人，黑色那頁不會再建立） */
+  setTimeout(function () {
+    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); (function waitSplash(n) { if (document.getElementById("sky-splash") && n < 40) { setTimeout(function () { waitSplash(n + 1); }, 250); return; } setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "This phone no longer has your account. Sign in with your email to get everything back." : "這支手機已經沒有你的帳號了。用 Email 登入，專輯和設定就會回來。", ms: 5200 }); }, 600); })(0); } } catch (e) {}
+  }, 0);
   function acardPaintOwn() {
     var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
   }
@@ -14715,7 +14725,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-42（新歌無視＋正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁＋主畫面 App 加卡開卡頁＋進 App 先播〈無視〉＋〈無視〉英文歌詞＋英文歌名 PAY NO MIND）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-43（新歌無視＋正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁＋主畫面 App 加卡開卡頁＋進 App 先播〈無視〉＋〈無視〉英文歌詞＋英文歌名 PAY NO MIND＋登出全部清掉）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
