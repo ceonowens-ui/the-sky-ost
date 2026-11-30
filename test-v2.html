@@ -9163,7 +9163,18 @@ window.ALBUM_SWITCH = {
         '<div class="m-b"><button type="submit" class="pri">登入</button><button type="button" data-u="resend"' + (wait ? ' disabled' : '') + '>' + (wait ? "重寄（" + wait + " 秒後）" : "重寄驗證碼") + '</button><button type="button" class="m-link" data-u="login">改用別的 Email</button></div></form>';
       var oi = card.querySelector("#a2u-o");
       oi.addEventListener("input", function () { oi.value = oi.value.replace(/\D/g, "").slice(0, 6); if (oi.value.length === 6) acctLogin(); });
-      if (wait) { clearTimeout(AC.tick); AC.tick = setTimeout(function () { var w = a2UnlockEl(); if (w && w.getAttribute("data-state") === "otp" && !AC.busy) { var v = (w.querySelector("#a2u-o") || {}).value || ""; a2UnlockPaint("otp", { focus: false }); var o2 = w.querySelector("#a2u-o"); if (o2) o2.value = v; } }, 1000); }
+      /* V2-36（CÉON 12/01 真機：驗證碼填不進去、跳來跳去）：原本倒數時每秒把整張卡重畫一次，輸入框每秒被換掉。
+         現在只改「重寄（xx 秒後）」那顆按鈕的字，輸入框不動 */
+      clearInterval(AC.tick);
+      if (wait) {
+        var rs = card.querySelector('[data-u="resend"]');
+        AC.tick = setInterval(function () {
+          if (!rs || !rs.isConnected) { clearInterval(AC.tick); return; }   /* 卡片換成別的畫面了 */
+          var w2 = Math.max(0, 60 - Math.round((Date.now() - AC.sentAt) / 1000));
+          rs.textContent = w2 ? "重寄（" + w2 + " 秒後）" : "重寄驗證碼"; rs.disabled = !!w2;
+          if (!w2) clearInterval(AC.tick);
+        }, 1000);
+      }
       if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
       return;
     }
@@ -14501,7 +14512,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-35（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-36（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
