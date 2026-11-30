@@ -177,6 +177,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
   if (ret) window.__skySplashGo = go;   /* B469T：購票模組蓋上自己的等待底、或結果頁出來時叫它 */
 })();</script>
 <script src="app-i18n-en.js?v=B570T"></script>
+<script>/* V2-42（CÉON 12/01 定的英文歌名／介紹）：〈無視〉英文版顯示 PAY NO MIND。每一句歌詞（#cp-lyrics .cp-line）加進不翻譯名單，歌詞照原文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"無視":"PAY NO MIND","無視枷鎖 無視節奏":"Past the chains, past the beat."});</script>
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
 <script src="shop-language.js?v=477b321a3876"></script>
@@ -4328,6 +4329,48 @@ var BEFORE_COVER = "assets/images/classics/cover.jpg?v=0816";
 
 /* ---- B47：英文意譯歌詞（中/EN 切換用，內容已人工校對）---- */
 const EN_LYRICS = {
+  /* V2-41（CÉON 12/01）：〈無視〉英文版，跟中文一句對一句（空行位置也一樣），所以直接用同一組打點 */
+  wushi: `PAY NO MIND
+
+Ignore the chains, ignore the rhythm
+Which way to go, where to stop, piece it back together, see me
+Nothing left to say, so don't look back
+About to fall apart, once it all shatters, there's no way out
+Don't say a word, stay, no one can match me, get it all
+The rest of it, don't say, don't say, don't say
+
+I never dream, and I don't need permission
+Restless and wired, can't let go, send it out
+On my calm, sink it in there, baby
+Burn it out, this is who I really am, get it all
+Everything, scared, scared, scared, scared, scared of this sin
+Everything, step, step, step, step, step into this circle
+Everything, fight, fight, fight, fight, fight my way out
+Everyone for the dirty, dirty, all the way, all the way
+No ending
+Love to run wild
+Give me the give me the give me the
+
+Before we glow, 
+Who's lost? Before we glow, 
+Who's lost? Before we glow, 
+Who's lost?
+
+Ignore the chains, ignore right and wrong
+Which way to go, where it ends, piece it back together, see me
+Nothing left to say, so don't look back
+About to fall apart, once it all shatters, there's no way out
+Don't say a word, stay, no one can match me, get it all
+The rest of it, don't say, don't say, don't say
+
+Pride, Greed, Lust,Lost,Envy
+
+I see, take it all, where does it end, piece it back together, see me
+Nothing left to say, so don't look back
+About to fall apart, once it all shatters, there's no way out
+Don't say a word, stay, no one can match me, get it all
+Carry on Carry on Carry on
+`,
   the_sky: `THE SKY
 Shut away on my own, ignoring everyone
 By the cloud-lit window, leaving texts on read, replying at random
@@ -5041,6 +5084,48 @@ Like a shooting star
 醒來我還在你 身旁
 I will never stop
 `,
+  /* 12/01 新歌〈無視〉（CÉON 給的歌詞，原樣；打點用語音辨識逐字時間對齊 33 句） */
+  12: `無視
+
+無視枷鎖 無視節奏
+路往哪走 往哪收再拼湊 see me
+沒甚麼好說 就別回頭
+就快崩壞 一切碎裂後 無法再逃脫
+都別說 stay 沒對手 get it all
+剩下都 別說 別說 別說
+
+從不做夢 更不需要同意
+不安躁動 放不了手 send it out
+On my calm, sink it in there, baby
+Burn it out 這就是我本色 get it all
+Everything 怕，怕，怕，怕，怕了這罪
+Everything 踏，踏，踏，踏，踏入這圈
+Everything 殺，殺，殺，殺，殺出重圍
+Everyone for the dirty, dirty, 到底 , 到底
+沒結尾
+愛撒野
+Give me the give me the give me the
+
+Before we glow, 
+誰迷惘 Before we glow, 
+誰迷惘 Before we glow, 
+誰迷惘
+
+無視枷鎖，無視對錯
+路往哪走，路往哪收，再拼湊，see me
+沒甚麼好說 就別回頭
+就快崩壞 一切碎裂後 無法再逃脫
+都別說 stay 沒對手 get it all
+剩下都 別說 別說 別說
+
+Pride, Greed, Lust,Lost,Envy
+
+I see 都拿走往哪收，再拼湊，see me
+沒甚麼好說 就別回頭
+就快崩壞 一切碎裂後 無法再逃脫
+都別說 stay 沒對手 get it all
+Carry on Carry on Carry on
+`,
 };
 
 /* =====================================================================
@@ -5167,6 +5252,8 @@ const THE_SKY = {
    * ------------------------------------------------------------------- */
   tracks: [
     /* B489T：test.html 補上正式版 B181（10/30 轉正）就有的新歌：放第 1 首，曲號 n=4（1–3 不能改：留言、?track= 分享、單曲卡都用曲號）；完整版在正式音檔空間 sky/shooting-star-demo.mp3（主 Worker 白名單 10/30 已加）；歌詞打點 CÉON 11/11 提供（34 句） */
+    /* B594 轉正（CÉON 12/01「你幫我把它放到正式站，歌詞跟打點的內容」）：新歌〈無視〉放第 1 首，曲號 n=5（1–4 不能改）；完整版要付費才聽，正式音檔空間 sky/wushi-demo.mp3，從正式後台播（白名單 12/01 加上）；中英文歌詞同一組打點；英文歌名 PAY NO MIND */
+    { n: 5, title: "無視", titleEn: "PAY NO MIND", subtitle: "無視枷鎖 無視節奏", subtitleEn: "Past the chains, past the beat.", free: false, audioPath: null, protectedPath: "sky/wushi-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[12], lyricsTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsEn: EN_LYRICS.wushi, lyricsEnTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsFull: true, artwork: null },
     { n: 4, title: "you broke my heart like a shooting star (demo release)", subtitle: "埋在雪裡的愛 還沒有融化", free: false, audioPath: null, protectedPath: "sky/shooting-star-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[11], lyricsTime: [18.83,22.90,26.88,30.69,34.68,42.72,44.97,50.32,54.33,58.68,62.92,66.17,70.03,74.40,78.37,81.35,85.47,89.30,113.33,121.23,123.72,129.10,133.12,137.43,141.38,144.98,148.78,153.13,157.13,160.22,164.34,168.35,172.95,175.85], lyricsFull: true, artwork: null },
     { n: 1, title: "I'm Sorry",           subtitle: "把所有訊號收回成一句來不及的道歉",   free: false, audioPath: null,                 protectedPath: "sky/03.mp3", lyricsPath: "assets/lyrics/sky/03.txt", lyricsText: SKY_LYRICS[10], lyricsTime: [2.16,6.91,11.56,16.88,21.84,26.71,31.66,34.42,36.60,39.37,42.20,44.63,47.01,49.05,51.39,53.89,56.42,58.86,61.43,63.84,66.28,68.81,71.25,73.90,76.20,78.70,81.17,83.84,86.07,88.85,91.61,93.98,96.55,98.96,101.50,104.04,106.24,108.31,111.63,113.98,116.55,118.86,120.80,125.56,130.61,135.41,140.53,143.35,145.38,148.16,153.05,158.06,170.92], lyricsFull: true, artwork: null },
     { n: 2, title: "The SKY",             subtitle: "抬頭望向資料雲，找回最後的自由訊號", free: false, audioPath: null,                 protectedPath: "sky/01.mp3",         lyricsPath: "assets/lyrics/sky/01.txt", lyricsText: SKY_LYRICS[5], lyricsTime: [32.06,36.34,40.36,44.61,46.18,48.15,50.27,52.95,56.49,58.43,62.62,64.43,66.74,70.76,73.81,76.26,78.22,81.88,85.29,90.07,94.05,97.16,101.15,103.17,105.97], lyricsEn: EN_LYRICS.the_sky, lyricsFull: true, artwork: "assets/images/sky/t02.jpg" },
@@ -6423,7 +6510,8 @@ window.ALBUM_SWITCH = {
     cur: (function () {   /* B340T（CÉON 10/29 14:27）：THE SKY 進 App 一律停在《I'M SORRY》（不再接上次的歌）；分享連結 ?track= 照舊 */
       var last = Math.max(0, Math.min(Number.isInteger(pos.cur) ? pos.cur : 0, TOTAL - 1));
       if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return last;
-      var i = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); });
+      var i = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40（CÉON 12/01「直接播這一首」）：新歌〈無視〉取代 I'M SORRY */
+      if (i < 0) i = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); });
       return i >= 0 ? i : last;
     })(),
     playing: false,
@@ -6470,7 +6558,8 @@ window.ALBUM_SWITCH = {
     1: { src: "assets/preview/im-sorry-30s.m4a", start: 31.4 },   /* B304T：跟原曲 Final mix 比對，這段試聽是從 0:31.4 開始（原本誤標 0 → 試聽時歌詞卡在開頭不動） */
     2: { src: "assets/preview/the-sky-30s.m4a", start: 74.8 },
     3: { src: "assets/preview/dont-wanna-wake-up-30s.m4a", start: 84.6 },
-    4: { src: "assets/preview/shooting-star-preview-30s.mp3", start: 40.0 }   /* B489T：跟完整版比對，試聽從 0:40.0 開始 */
+    4: { src: "assets/preview/shooting-star-preview-30s.mp3", start: 40.0 },   /* B489T：跟完整版比對，試聽從 0:40.0 開始 */
+    5: { src: "assets/preview/wushi-30s.mp3", start: 84.3 }   /* V2-40：〈無視〉試聽＝第二段副歌「無視枷鎖，無視對錯」起 30 秒（從原曲 1:24.3 切） */
   };
   function skyPreview(t) { return !!t && CFG.albumId === "the-sky" && !!SKY_PREVIEW[t.n] && isLocked(t); }
   function songTime() { return (audio.currentTime || 0) + (audio.__skyPreview ? (audio.__previewStart || 0) : 0); }   /* B295T：試聽時換算回原曲時間 */
@@ -6709,7 +6798,7 @@ window.ALBUM_SWITCH = {
         ];
       }
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title,
+        title: (window.SKY_LANG === "en" && t.titleEn) || t.title,   /* V2-42：英文版鎖定畫面也顯示英文歌名 */
         artist: t.artist || CFG.artistName || "",   /* B124T：合唱曲可各自標演唱人 */
         album: CFG.albumTitle || "",
         artwork: artList
@@ -7322,7 +7411,7 @@ window.ALBUM_SWITCH = {
   var I18N_SKIPTAG = { SCRIPT:1, STYLE:1, TEXTAREA:1 };
   function i18nSkipEl(el){
     var id = el.id || "";
-    if(el.matches && el.matches("#screen-merch,#tk-overlay,.tk-sheet,.tk-layer,#cx-shop,[data-no-translate]")) return true;
+    if(el.matches && el.matches("#screen-merch,#tk-overlay,.tk-sheet,.tk-layer,#cx-shop,[data-no-translate],#cp-lyrics .cp-line")) return true;
     return id === "feed-body" || id === "sheet-lyrics" || id === "lyrics-overlay" || id === "__tunerPanel" || id === "__tpBody";
   }
   /* ── B313T：介面語言（手動選一次就記住） ── */
@@ -12208,7 +12297,8 @@ window.ALBUM_SWITCH = {
      本來就控制影音的地方（播放鍵、迷你播放列、進度條、歌詞／待播面板、加主畫面教學影片、SIGNAL 影音）不搶，避免重複播放或互相打架。 */
   (function () {
     if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return;
-    var idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
+    var idx = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40：第一次碰螢幕播〈無視〉 */
+    if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
     var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
     var armed = true;
@@ -13386,7 +13476,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B593</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B594</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
