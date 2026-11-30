@@ -9487,9 +9487,10 @@ window.ALBUM_SWITCH = {
     swap: '<path d="M4 8h14M18 8l-3.5-3.5M18 8l-3.5 3.5M20 16H6M6 16l3.5-3.5M6 16l3.5 3.5"/>',
     doc: '<path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
-    star: '<path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/>'
+    star: '<path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/>',
+    ticket: '<path d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5V11a1.5 1.5 0 000 3v2.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 16.5V14a1.5 1.5 0 000-3V8.5z"/><path d="M14 8v8" stroke-dasharray="1.6 2"/>'
   };
-  var OC_CH = '<svg class="oc-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var OC_CH = '<svg class="oc-ch" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 2.5 9 8 3.5 13.5"/></svg>';   /* V2-33：每一列用同一個箭頭 */
   function ocIcon(k) { return '<svg class="oc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OC_IC[k] + '</svg>'; }
   function ownCInit() {
     var sec = $("screen-purchase"), view = $("unlock-done-view"), card = view && view.querySelector(".pass-card.own-u"); if (!sec || !card) return;
@@ -9510,11 +9511,13 @@ window.ALBUM_SWITCH = {
       var menu = $("own-menu"), box = $("om-more-box"), home = $("om-home");
       if (menu) { var lab2 = document.createElement("div"); lab2.className = "ob-sec"; lab2.id = "own-b-l2"; menu.parentNode.insertBefore(lab2, menu); }
       if (home) home.classList.remove("om-hl");
+      var svc = sec.querySelector(".legal-foot .own-service"); if (svc) svc.open = true;   /* V2-33：公司名稱、統編、客服信箱直接顯示在最下面 */
       if (box) {
         box.hidden = false;
         var pv = document.createElement("button"); pv.type = "button"; pv.className = "om-row"; pv.id = "om-privacy"; pv.setAttribute("data-open-terms", "privacy");
         var ct = document.createElement("a"); ct.className = "om-row"; ct.id = "om-contact"; ct.href = "mailto:heartbeats0693@gmail.com";
         box.appendChild(pv); box.appendChild(ct);
+        var rd0 = $("btn-redeem-owned"); if (rd0) { rd0.classList.add("om-row"); box.appendChild(rd0); }   /* V2-33：「輸入兌換碼」放進設定清單最後一列（原本是清單外的一個框，被播放列壓住） */
       }
     }
     var row = function (id, k, t, beta) { var b1 = $(id); if (b1) b1.innerHTML = ocIcon(k) + '<span class="oc-l">' + t + (beta ? ' <span class="beta-b">Beta</span>' : '') + '</span>' + OC_CH; };
@@ -9522,6 +9525,8 @@ window.ALBUM_SWITCH = {
     var up = $("btn-upgrade"); if (up && !up.querySelector(".oc-ic")) up.insertAdjacentHTML("afterbegin", ocIcon("star"));
     var mrow = function (id, k, t) { var b2 = $(id); if (b2) b2.innerHTML = '<i class="om-ic" aria-hidden="true">' + ocIcon(k) + '</i><span class="om-l"><span class="om-t">' + t + '</span></span><i class="om-ch" aria-hidden="true">' + OC_CH + '</i>'; };
     mrow("om-privacy", "doc", EN ? "Privacy Policy" : "隱私權政策"); mrow("om-contact", "mail", EN ? "Contact us" : "聯絡客服");
+    var rd1 = $("btn-redeem-owned"); if (rd1 && rd1.classList.contains("om-row")) rd1.innerHTML = '<i class="om-ic" aria-hidden="true">' + ocIcon("ticket") + '</i><span class="om-l"><span class="om-t om-rd-t">' + (EN ? "Enter code" : "輸入兌換碼") + '</span></span><i class="om-ch" aria-hidden="true">' + OC_CH + '</i>';
+    var mn = $("own-menu"); if (mn) Array.prototype.forEach.call(mn.querySelectorAll(".om-ch"), function (c) { if (!c.querySelector(".oc-ch")) c.innerHTML = OC_CH; });   /* 原本的列也換成同一個箭頭 */
     $("own-b-l1").textContent = EN ? "My album" : "我的專輯"; var l2 = $("own-b-l2"); if (l2) l2.textContent = EN ? "Settings" : "設定";
     var n = TOTAL, total = Math.max(n, (CFG.albumPass || {}).plannedTotal || 10), no = ""; try { no = localStorage.getItem("sky:acardNo") || ""; } catch (e) {}   /* THE SKY 對外說的是全 10 首 */
     var pc = $("pass-count"); if (pc) pc.textContent = (/^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") + "・" : "") + (EN ? n + " of " + total + " tracks unlocked" : "已解鎖 " + n + "／" + total + " 首");
@@ -14319,7 +14324,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-32（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-33（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15355,10 +15360,10 @@ window.skyBanner = function (o) {
 
 #a2unlock{--bm-size:56px}
 /* V2-32：OWN 版面 B（已擁有專輯）。液態玻璃：模糊的照片當背景、上面一列專輯、兩組玻璃清單 */
-#screen-purchase.own-unlocked.own-bv{position:relative;background:#060504!important;overflow-x:clip}
-#screen-purchase.own-unlocked.own-bv::before{content:"";position:absolute;left:-8%;right:-8%;top:0;height:820px;background:url(assets/images/sky/own-hero-b.webp) center top/cover no-repeat;filter:blur(20px) brightness(.6);opacity:.9;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;z-index:0}
-#screen-purchase.own-unlocked.own-bv::after{content:"";position:absolute;left:0;right:0;top:120px;height:640px;background:radial-gradient(260px 260px at 6% 34%,rgba(214,182,111,.20),transparent 70%),radial-gradient(240px 240px at 96% 78%,rgba(214,182,111,.15),transparent 70%);pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-bv{background:#060504!important;overflow-x:hidden}   /* V2-33：不改 position（這一頁本身就是捲動的容器；V2-30～32 改成 relative 之後整頁滑不動） */
+#screen-purchase.own-unlocked.own-bv::before{content:"";position:absolute;left:-8%;right:-8%;top:0;height:820px;background:radial-gradient(300px 300px at 12% 48%,rgba(214,182,111,.42),transparent 70%),radial-gradient(280px 280px at 92% 86%,rgba(214,182,111,.32),transparent 70%),url(assets/images/sky/own-hero-b.webp) center top/cover no-repeat;filter:blur(20px) brightness(.6);opacity:.9;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;z-index:0}
 #screen-purchase.own-unlocked.own-bv > *{position:relative;z-index:1}
+#screen-purchase.own-unlocked.own-bv .legal-foot{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
 #screen-purchase.own-unlocked.own-bv .own-b-hero{height:auto!important;max-height:none!important;aspect-ratio:auto!important;background:none!important}
 #screen-purchase.own-unlocked.own-bv .own-b-photo,#screen-purchase.own-unlocked.own-bv .own-b-shade,#screen-purchase.own-unlocked.own-bv .own-b-mast{display:none!important}
 #screen-purchase.own-unlocked.own-bv .own-b-top{position:relative!important;padding-bottom:6px}
@@ -15378,25 +15383,39 @@ window.skyBanner = function (o) {
 #screen-purchase.own-unlocked.own-bv #own-b-l2{margin:22px 24px 8px}
 /* 玻璃清單（兩組共用）：Blender 的玻璃板當表面 */
 #screen-purchase.own-unlocked.own-bv .ob-list,#screen-purchase.own-unlocked.own-bv #own-menu{position:relative;border:0!important;border-radius:24px!important;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30))!important;-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 18px 44px rgba(0,0,0,.45);overflow:hidden}
-#screen-purchase.own-unlocked.own-bv .ob-list::before,#screen-purchase.own-unlocked.own-bv #own-menu::before{content:"";position:absolute;inset:0;border:30px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 30px stretch;pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-bv .ob-list::before,#screen-purchase.own-unlocked.own-bv #own-menu::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}   /* V2-33：四邊一樣粗細的玻璃邊（原本用拉長的玻璃板，上邊的亮線只到一半，看起來歪） */
 #screen-purchase.own-unlocked.own-bv .ob-list > *,#screen-purchase.own-unlocked.own-bv #own-menu > *{position:relative;z-index:1}
 #screen-purchase.own-unlocked.own-bv #own-menu{margin:0 20px!important}
 /* 「我的專輯」的列 */
-#screen-purchase.own-unlocked.own-bv .ob-list > button{display:flex!important;align-items:center;gap:14px;width:100%;min-height:58px;margin:0!important;padding:0 14px 0 18px!important;border:0!important;border-radius:0!important;background:none!important;color:#F4EDE0!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;text-align:left;box-shadow:none}
+#screen-purchase.own-unlocked.own-bv .ob-list > button{display:flex!important;align-items:center;gap:14px;width:100%;box-sizing:border-box;height:58px;min-height:0;margin:0!important;padding:0 14px 0 18px!important;border:0!important;border-radius:0!important;background:none!important;color:#F4EDE0!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;text-align:left;box-shadow:none}
 #screen-purchase.own-unlocked.own-bv .ob-list > button.hidden{display:none!important}
 #screen-purchase.own-unlocked.own-bv .ob-list > button:not(.hidden) ~ button:not(.hidden){border-top:1px solid rgba(255,255,255,.1)!important}
 #screen-purchase.own-unlocked.own-bv .ob-list > button:active{background:rgba(255,255,255,.06)!important;transform:none}
-.ob-list .oc-ic{flex:none;width:24px;height:24px;color:#E6CB95}.ob-list .oc-l{flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px}.ob-list .oc-ch{flex:none;width:18px;height:18px;color:#A99F8F}
+.ob-list .oc-ic{flex:none;width:24px;height:24px;color:#E6CB95}.ob-list .oc-l{flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px}
+#screen-purchase.own-unlocked.own-bv .oc-ch{flex:none;width:11px!important;height:15px!important;color:#A99F8F!important;stroke:#A99F8F!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ch{flex:none;display:inline-flex;align-items:center;width:11px!important;height:15px!important;transform:none}
 .ob-list .beta-b{margin-left:0;font-size:15px;padding:0 9px;background:rgba(230,203,149,.16);border:1px solid rgba(230,203,149,.7);color:#E6CB95}
 #screen-purchase.own-unlocked.own-bv .ob-list .pass-unlock .ou-l{flex:1;font-size:17px;color:#F4EDE0}#screen-purchase.own-unlocked.own-bv .ob-list .pass-unlock .ou-r{font-size:16px}
 #screen-purchase.own-unlocked.own-bv .pass-xfer-note:not(.hidden){margin:12px 4px 0;font-size:15px;line-height:1.5;color:#D9D0C2}
 /* 「設定」的列（原本的清單，整組打開） */
 #screen-purchase.own-unlocked.own-bv #own-menu #om-more,#screen-purchase.own-unlocked.own-bv #own-menu #om-wallet{display:none!important}
 #screen-purchase.own-unlocked.own-bv #own-menu .om-more-box{display:block!important}
-#screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .own-language summary{box-sizing:border-box;height:58px!important;padding-left:18px!important;padding-right:14px!important;font-size:17px!important;color:#F4EDE0;background:none!important;text-decoration:none}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .own-language summary{box-sizing:border-box;width:100%;height:58px!important;min-height:0!important;margin:0!important;padding:0 14px 0 18px!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#F4EDE0!important;background:none!important;text-decoration:none!important;border-radius:0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row .om-t,#screen-purchase.own-unlocked.own-bv #own-menu .om-row span{text-decoration:none!important}
+/* 「通知」那一列（別的程式放進來的）排成跟其他列一樣 */
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push{justify-content:space-between}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .a2-ol{display:flex;align-items:center;gap:14px;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#F4EDE0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .om-bell{display:inline-flex;flex:none;width:24px!important;height:24px!important;margin:0!important;color:#E6CB95!important}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .om-bell svg{width:24px!important;height:24px!important;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .a2-or{display:flex;align-items:center;gap:8px;font:400 16px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#A99F8F!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .own-language-value{margin-right:8px}
+#screen-purchase.own-unlocked.own-bv #own-menu .fl-redeem.hidden{display:none!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .fl-redeem:not(.hidden){display:flex!important;justify-content:flex-start!important;text-align:left!important;width:100%!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row .om-l{flex:1 1 auto!important;min-width:0}
 #screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .own-language summary{display:flex!important;align-items:center}
-#screen-purchase.own-unlocked.own-bv #own-menu .om-ic{display:inline-flex;align-items:center;flex:none;width:24px!important;margin-right:14px!important}
-#screen-purchase.own-unlocked.own-bv #own-menu .om-ch svg{width:18px!important;height:18px!important;color:#A99F8F!important;stroke:#A99F8F!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic{display:inline-flex;align-items:center;flex:none;width:24px!important;height:24px!important;margin:0 14px 0 0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic svg{width:24px!important;height:24px!important;stroke-width:1.7}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ch svg{width:11px!important;height:15px!important;color:#A99F8F!important;stroke:#A99F8F!important;stroke-width:1.6}
 #screen-purchase.own-unlocked.own-bv #own-menu .own-language-value{color:#A99F8F;font-size:16px}
 #screen-purchase.own-unlocked.own-bv #own-menu .om-ic{margin-right:14px}
 #screen-purchase.own-unlocked.own-bv #own-menu .om-ic svg{width:24px;height:24px;color:#E6CB95}
@@ -15405,7 +15424,7 @@ window.skyBanner = function (o) {
 #screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .lang-row{border-top:1px solid rgba(255,255,255,.1)!important}
 #screen-purchase.own-unlocked.own-bv #own-menu > :first-child{border-top:0!important}
 #screen-purchase.own-unlocked.own-bv #own-menu .om-more-box > :first-child{border-top:1px solid rgba(255,255,255,.1)!important}
-#screen-purchase.own-unlocked.own-bv .fl-redeem:not(.hidden){font-size:16px!important;padding:14px 0!important;margin:10px 20px 0!important;width:auto!important}
+
 #screen-purchase.own-unlocked.own-bv .legal-foot{border-top:0!important;margin-top:8px!important}
 #screen-purchase.own-unlocked.own-bv .legal-foot .lf-links,#screen-purchase.own-unlocked.own-bv .legal-foot .own-service summary{display:none}
 #screen-purchase.own-unlocked.own-bv .legal-foot .own-service .lf-info{display:block;font-size:15px;line-height:1.6;color:#8E8576}
