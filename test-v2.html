@@ -178,6 +178,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
   if (ret) window.__skySplashGo = go;   /* B469T：購票模組蓋上自己的等待底、或結果頁出來時叫它 */
 })();</script>
 <script src="app-i18n-en.js?v=B570T"></script>
+<script>/* V2-42（CÉON 12/01 定的英文歌名／介紹）：〈無視〉英文版顯示 PAY NO MIND。每一句歌詞（#cp-lyrics .cp-line）加進不翻譯名單，歌詞照原文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"無視":"PAY NO MIND","無視枷鎖 無視節奏":"Past the chains, past the beat."});</script>
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
@@ -4475,7 +4476,7 @@ var BEFORE_COVER = "assets/images/classics/cover.jpg?v=0816";
 /* ---- B47：英文意譯歌詞（中/EN 切換用，內容已人工校對）---- */
 const EN_LYRICS = {
   /* V2-41（CÉON 12/01）：〈無視〉英文版，跟中文一句對一句（空行位置也一樣），所以直接用同一組打點 */
-  wushi: `Ignore
+  wushi: `PAY NO MIND
 
 Ignore the chains, ignore the rhythm
 Which way to go, where to stop, piece it back together, see me
@@ -5398,7 +5399,7 @@ const THE_SKY = {
   tracks: [
     /* B489T：test.html 補上正式版 B181（10/30 轉正）就有的新歌：放第 1 首，曲號 n=4（1–3 不能改：留言、?track= 分享、單曲卡都用曲號）；完整版在正式音檔空間 sky/shooting-star-demo.mp3（主 Worker 白名單 10/30 已加）；歌詞打點 CÉON 11/11 提供（34 句） */
     /* V2-39（CÉON 12/01「上架新歌，先放在測試站」「從測試後台播」）：新歌〈無視〉放第 1 首，曲號 n=5（1–4 不能改）；完整版要付費才聽，在正式音檔空間 sky/wushi-demo.mp3，轉正前先從測試後台播（testApi：m108 的 TEST_SONGS，音檔在測試 KV）；轉正時拿掉 testApi、正式後台白名單加這一行；歌詞打點 33 句（CÉON 12/01 用打點器自己打的） */
-    { n: 5, title: "無視", subtitle: "無視枷鎖 無視節奏", free: false, audioPath: null, protectedPath: "sky/wushi-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[12], lyricsTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsEn: EN_LYRICS.wushi, lyricsEnTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsFull: true, artwork: null, testApi: true },
+    { n: 5, title: "無視", titleEn: "PAY NO MIND", subtitle: "無視枷鎖 無視節奏", subtitleEn: "Past the chains, past the beat.", free: false, audioPath: null, protectedPath: "sky/wushi-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[12], lyricsTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsEn: EN_LYRICS.wushi, lyricsEnTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsFull: true, artwork: null, testApi: true },
     { n: 4, title: "you broke my heart like a shooting star (demo release)", subtitle: "埋在雪裡的愛 還沒有融化", free: false, audioPath: null, protectedPath: "sky/shooting-star-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[11], lyricsTime: [18.83,22.90,26.88,30.69,34.68,42.72,44.97,50.32,54.33,58.68,62.92,66.17,70.03,74.40,78.37,81.35,85.47,89.30,113.33,121.23,123.72,129.10,133.12,137.43,141.38,144.98,148.78,153.13,157.13,160.22,164.34,168.35,172.95,175.85], lyricsFull: true, artwork: null },
     { n: 1, title: "I'm Sorry",           subtitle: "把所有訊號收回成一句來不及的道歉",   free: false, audioPath: null,                 protectedPath: "sky/03.mp3", lyricsPath: "assets/lyrics/sky/03.txt", lyricsText: SKY_LYRICS[10], lyricsTime: [2.16,6.91,11.56,16.88,21.84,26.71,31.66,34.42,36.60,39.37,42.20,44.63,47.01,49.05,51.39,53.89,56.42,58.86,61.43,63.84,66.28,68.81,71.25,73.90,76.20,78.70,81.17,83.84,86.07,88.85,91.61,93.98,96.55,98.96,101.50,104.04,106.24,108.31,111.63,113.98,116.55,118.86,120.80,125.56,130.61,135.41,140.53,143.35,145.38,148.16,153.05,158.06,170.92], lyricsFull: true, artwork: null },
     { n: 2, title: "The SKY",             subtitle: "抬頭望向資料雲，找回最後的自由訊號", free: false, audioPath: null,                 protectedPath: "sky/01.mp3",         lyricsPath: "assets/lyrics/sky/01.txt", lyricsText: SKY_LYRICS[5], lyricsTime: [32.06,36.34,40.36,44.61,46.18,48.15,50.27,52.95,56.49,58.43,62.62,64.43,66.74,70.76,73.81,76.26,78.22,81.88,85.29,90.07,94.05,97.16,101.15,103.17,105.97], lyricsEn: EN_LYRICS.the_sky, lyricsFull: true, artwork: "assets/images/sky/t02.jpg" },
@@ -6948,7 +6949,7 @@ window.ALBUM_SWITCH = {
         ];
       }
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: t.title,
+        title: (window.SKY_LANG === "en" && t.titleEn) || t.title,   /* V2-42：英文版鎖定畫面也顯示英文歌名 */
         artist: t.artist || CFG.artistName || "",   /* B124T：合唱曲可各自標演唱人 */
         album: CFG.albumTitle || "",
         artwork: artList
@@ -7563,7 +7564,7 @@ window.ALBUM_SWITCH = {
   var I18N_SKIPTAG = { SCRIPT:1, STYLE:1, TEXTAREA:1 };
   function i18nSkipEl(el){
     var id = el.id || "";
-    if(el.matches && el.matches("#screen-merch,#tk-overlay,.tk-sheet,.tk-layer,#cx-shop,[data-no-translate]")) return true;
+    if(el.matches && el.matches("#screen-merch,#tk-overlay,.tk-sheet,.tk-layer,#cx-shop,[data-no-translate],#cp-lyrics .cp-line")) return true;
     return id === "feed-body" || id === "sheet-lyrics" || id === "lyrics-overlay" || id === "__tunerPanel" || id === "__tpBody";
   }
   /* ── B313T：介面語言（手動選一次就記住） ── */
@@ -14714,7 +14715,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-41（新歌無視＋正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁＋主畫面 App 加卡開卡頁＋進 App 先播〈無視〉＋〈無視〉英文歌詞）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-42（新歌無視＋正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像＋驗證碼框不再跳＋OWN 外層黑色新頁＋主畫面 App 加卡開卡頁＋進 App 先播〈無視〉＋〈無視〉英文歌詞＋英文歌名 PAY NO MIND）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
