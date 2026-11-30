@@ -9552,6 +9552,162 @@ window.ALBUM_SWITCH = {
     var n = TOTAL, total = Math.max(n, (CFG.albumPass || {}).plannedTotal || 10), no = ""; try { no = localStorage.getItem("sky:acardNo") || ""; } catch (e) {}   /* THE SKY 對外說的是全 10 首 */
     var pc = $("pass-count"); if (pc) pc.textContent = (/^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") + "・" : "") + (EN ? n + " of " + total + " tracks unlocked" : "已解鎖 " + n + "／" + total + " 首");
     var pl = $("btn-goto-player"); if (pl) { pl.setAttribute("aria-label", EN ? "Play my album" : "播放我的專輯"); pl.innerHTML = '<svg class="oc-pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>'; }
+    try { ownSetInit(); } catch (e) {}
+  }
+  /* V2-35（CÉON 12/01「照這版，就這版」：Figma「OWN 設定與說明（帳號卡）」，照他給的 Pinterest 參考圖）：
+     「設定與說明」那一層換成：帳號卡（頭像、暱稱、遮住的 Email）→ 語言、通知 → 使用規則、隱私權政策 → 加入主畫面、輸入兌換碼 → 登出 → 需要幫忙。
+     每一列都去按原本的那顆按鈕（功能、後台都不變）。頭像只存在這支手機（縮成 256px 存 localStorage），不上傳。
+     登出（CÉON 選最安全的）：只清這支手機的登入，不呼叫後台；專輯、SIGNAL、頭像、暱稱照留。 */
+  var OS_AV = "sky:avatar", OS_NICK = "album-the-sky:nick", OS_SURE = 0;
+  var OS_IC = {
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15l1.5-2z"/><path d="M10 20.5a2 2 0 004 0"/>',
+    book: '<path d="M4 5.5L12 7l8-1.5v13L12 20l-8-1.5z"/><path d="M12 7v13"/>',
+    doc: '<path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
+    home: '<path d="M4 11l8-7 8 7v8.5a.5.5 0 01-.5.5H15v-6H9v6H4.5a.5.5 0 01-.5-.5V11z"/>',
+    ticket: '<path d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5V11a1.5 1.5 0 000 3v2.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 16.5V14a1.5 1.5 0 000-3V8.5z"/>',
+    out: '<path d="M14 4h4.5a1.5 1.5 0 011.5 1.5v13a1.5 1.5 0 01-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+    inn: '<path d="M10 4H5.5A1.5 1.5 0 004 5.5v13A1.5 1.5 0 005.5 20H10"/><path d="M14 8l4 4-4 4M18 12H8"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 014.8.9c0 1.7-2.4 2-2.4 3.5"/><path d="M12 16.8h.01" stroke-width="2.4"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10"/>',
+    cam: '<path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5v-9z"/><circle cx="12" cy="13" r="3.2"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    chev: '<path d="M9 5l7 7-7 7"/>'
+  };
+  function osI(k, c) { return '<svg class="' + (c || "os-ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OS_IC[k] + '</svg>'; }
+  function osRow(id, k, right) { return '<button type="button" class="os-row" id="' + id + '">' + osI(k) + '<span class="os-tx"><b></b><small></small></span>' + osI(right || "chev", "os-ch") + '</button>'; }
+  function osGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function osMask(e) { e = String(e || ""); var i = e.indexOf("@"); return i > 0 ? e.charAt(0) + "***" + e.slice(i) : e; }
+  function osTile(el, big) {
+    var av = osGet(OS_AV), nick = osGet(OS_NICK).trim(), em = acctKnownEmail();
+    var ch = (nick || em || "").charAt(0).toUpperCase();
+    el.innerHTML = (av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : '<span class="os-ini">' + (ch ? acctEsc(ch) : "♪") + '</span>') + '<i class="os-cam">' + osI("cam") + '</i>';
+  }
+  function osLoggedIn() { return !!(acctSess() || osGet("tk:session-test")); }
+  function ownSetPaint() {
+    var v = $("own-set-view"); if (!v) return;
+    var EN = window.SKY_LANG === "en", L = function (z, e) { return EN ? e : z; };
+    var t = function (id, a, b) { var r = $(id); if (!r) return; r.querySelector("b").textContent = a; r.querySelector("small").textContent = b || ""; };
+    $("os-h1").textContent = L("設定與說明", "Settings & help"); $("os-h2").textContent = L("管理你的帳號和 App 設定。", "Manage your account and app settings.");
+    $("os-back").setAttribute("aria-label", L("返回", "Back"));
+    var nick = osGet(OS_NICK).trim(), em = acctKnownEmail();
+    $("os-acc-l").textContent = L("我的帳號", "My account");
+    $("os-acc-n").textContent = nick || L("還沒取暱稱", "No nickname yet");
+    $("os-acc-e").textContent = em ? osMask(em) : L("還沒登入", "Not signed in");
+    $("os-acc-s").textContent = L("編輯個人資料", "Edit profile");
+    osTile($("os-acc-av"));
+    t("os-lang", L("語言", "Language"), EN ? "English" : "中文");
+    var pb = $("a2-push"), pst = pb && pb.querySelector(".a2-or") ? pb.querySelector(".a2-or").textContent.trim() : "";
+    var pr = $("os-push"), canHome = !!(A2 && A2.mobile && !A2.standalone);
+    pr.hidden = !pb && !canHome;
+    t("os-push", L("通知", "Notifications"), pb ? (pst === "已開啟" || pst === "On" ? L("已開啟，有新動態會告訴你", "On. We'll tell you about new posts") : pst === "已關閉" || pst === "Off" ? L("已關閉", "Off") : L("還沒開啟", "Not on yet")) : L("加入主畫面後就能開啟", "Add to Home Screen first"));
+    t("os-rules", L("使用規則", "Rules"), L("專輯、票券與退費", "Album, tickets and refunds"));
+    t("os-priv", L("隱私權政策", "Privacy Policy"), L("我們怎麼使用你的資料", "How we use your data"));
+    var oh = $("om-home"); $("os-home").hidden = !!(oh && oh.hidden);
+    t("os-home", L("加入主畫面", "Add to Home Screen"), L("像 App 一樣從桌面打開", "Open it like an app"));
+    t("os-code", L("輸入兌換碼", "Enter code"), L("有兌換碼就在這裡輸入", "Got a code? Enter it here"));
+    var lo = $("os-out"), inn = osLoggedIn(), sure = inn && Date.now() - OS_SURE < 4000;   /* 「再按一次登出」那 4 秒內，畫面重畫也要留著 */
+    lo.classList.toggle("os-in", !inn); lo.classList.toggle("os-sure", sure);
+    lo.innerHTML = osI(inn ? "out" : "inn") + '<b>' + (!inn ? L("用 Email 登入", "Sign in with email") : sure ? L("再按一次登出", "Tap again to sign out") : L("登出", "Sign out")) + '</b>';
+    t("os-help", L("需要幫忙？", "Need help?"), L("寫信給客服，我們會回你", "Email us and we'll reply"));
+    var sg = $("os-lang-seg"); if (sg) Array.prototype.forEach.call(sg.querySelectorAll("button"), function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-l") === (EN ? "en" : "zh"))); });
+    var pf = $("own-prof-view"); if (pf) {
+      $("op-h1").textContent = L("編輯個人資料", "Edit profile"); $("op-h2").textContent = L("照片只存在這支手機，不會上傳。", "Your photo stays on this phone. It is never uploaded.");
+      $("op-back").setAttribute("aria-label", L("返回", "Back"));
+      $("op-pick-t").textContent = L("更換照片", "Change photo"); $("op-nl").textContent = L("暱稱（留言時顯示的名字）", "Nickname (shown on your comments)");
+      $("op-note").textContent = L("別人看不到你的照片，換手機要重新選。", "Nobody else can see it. On a new phone, pick it again.");
+      $("op-save").textContent = L("儲存", "Save"); $("op-nick").placeholder = L("你的名字或暱稱", "Your name or nickname");
+    }
+  }
+  function ownSetInit() {
+    var sec = $("screen-purchase"), menu = $("own-menu"); if (!sec || !menu) return;
+    if ($("own-set-view")) { ownSetPaint(); return; }
+    var v = document.createElement("div"); v.id = "own-set-view"; v.setAttribute("data-no-translate", "");
+    v.innerHTML =
+      '<button type="button" class="os-round" id="os-back">' + osI("back") + '</button>' +
+      '<h2 class="os-h1" id="os-h1"></h2><p class="os-h2" id="os-h2"></p>' +
+      '<button type="button" class="os-card os-acc" id="os-acc"><span class="os-acc-tx"><small id="os-acc-l"></small><b id="os-acc-n"></b><span id="os-acc-e"></span><small id="os-acc-s"></small></span><span class="os-av" id="os-acc-av"></span></button>' +
+      '<div class="os-card">' + osRow("os-lang", "globe") + '<div class="os-seg" id="os-lang-seg" hidden><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></div>' + osRow("os-push", "bell") + '</div>' +
+      '<div class="os-card">' + osRow("os-rules", "book") + osRow("os-priv", "doc") + '</div>' +
+      '<div class="os-card">' + osRow("os-home", "home") + osRow("os-code", "ticket") + '</div>' +
+      '<button type="button" class="os-out" id="os-out"></button>' +
+      '<div class="os-card">' + osRow("os-help", "help", "ext") + '</div>';
+    var p = document.createElement("div"); p.id = "own-prof-view"; p.setAttribute("data-no-translate", "");
+    p.innerHTML =
+      '<button type="button" class="os-round" id="op-back">' + osI("back") + '</button>' +
+      '<h2 class="os-h1" id="op-h1"></h2><p class="os-h2" id="op-h2"></p>' +
+      '<div class="os-card op-card"><label class="op-pick"><span class="os-av os-av-big" id="op-av"></span><span class="op-pick-t" id="op-pick-t"></span><input type="file" id="op-file" accept="image/*"></label>' +
+      '<label class="op-nl" id="op-nl" for="op-nick"></label><input type="text" id="op-nick" maxlength="12" autocomplete="off">' +
+      '<p class="op-note" id="op-note"></p><button type="button" class="op-save" id="op-save"></button></div>';
+    menu.parentNode.insertBefore(v, menu); menu.parentNode.insertBefore(p, menu);
+    var tap = function (id, fn) { $(id).addEventListener("click", function (e) { try { hap(8); } catch (x) {} fn(e); }); };
+    var clk = function (id) { var b = $(id); if (b) b.click(); };
+    tap("os-back", function () { var b = $("own-set-back"); if (b) b.click(); });
+    tap("os-lang", function () { var sg = $("os-lang-seg"); sg.hidden = !sg.hidden; });
+    Array.prototype.forEach.call($("os-lang-seg").querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function () { var l = b.getAttribute("data-l"); if (l === (window.SKY_LANG === "en" ? "en" : "zh")) { $("os-lang-seg").hidden = true; return; } skyLangSet(l); });
+    });
+    tap("os-push", function () {
+      if ($("a2-push")) { clk("a2-push"); setTimeout(ownSetPaint, 1200); setTimeout(ownSetPaint, 5000); return; }
+      if (window.skyBanner) window.skyBanner({ id: "ospush", title: window.SKY_LANG === "en" ? "Add to Home Screen first" : "先把 App 加入主畫面", body: window.SKY_LANG === "en" ? "Open it from your Home Screen, then turn on notifications here." : "從主畫面打開 App，再回到這裡開啟通知。", ms: 5000 });
+    });
+    tap("os-rules", function () { if (window.__openTerms) window.__openTerms("rules"); });
+    tap("os-priv", function () { if (window.__openTerms) window.__openTerms("privacy"); });
+    tap("os-home", function () { clk("om-home"); });
+    tap("os-code", function () { clk("btn-redeem-owned"); });
+    tap("os-help", function () { location.href = "mailto:heartbeats0693@gmail.com"; });
+    var sureT = 0;
+    tap("os-out", function () {
+      if (!osLoggedIn()) { a2OwnRedeemPage(); return; }
+      if (Date.now() - OS_SURE >= 4000) {   /* 先問一次：按鈕變成「再按一次登出」，4 秒沒按就變回來 */
+        OS_SURE = Date.now(); ownSetPaint();
+        clearTimeout(sureT); sureT = setTimeout(ownSetPaint, 4050); return;
+      }
+      clearTimeout(sureT); OS_SURE = 0;
+      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
+      try {
+        [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
+        for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
+        localStorage.setItem("tk:loggedout", "1");
+      } catch (e) {}
+      try { sessionStorage.setItem("sky:osOut", "1"); sessionStorage.setItem("sky-lang-back", "purchase"); } catch (e) {}
+      location.reload();   /* 重新打開一次，整個 App（含票務）都換成登出的樣子 */
+    });
+    /* 帳號卡 → 編輯個人資料 */
+    var draft = null;
+    var profClose = function (fromUI) { if (!sec.classList.contains("own-prof-on")) return; sec.classList.remove("own-prof-on"); sec.scrollTop = 0; draft = null; ownSetPaint(); if (fromUI && window.SKY_BACK) window.SKY_BACK.done("ownprof"); };
+    var profPaintAv = function () { var el = $("op-av"); if (draft) { el.innerHTML = '<img alt="" src="' + draft + '"><i class="os-cam">' + osI("cam") + '</i>'; } else osTile(el); };
+    tap("os-acc", function () {
+      draft = null; $("op-nick").value = osGet(OS_NICK).trim(); profPaintAv(); ownSetPaint();
+      sec.classList.add("own-prof-on"); sec.scrollTop = 0;
+      if (window.SKY_BACK) window.SKY_BACK.push("ownprof", function () { profClose(false); });
+    });
+    tap("op-back", function () { profClose(true); });
+    $("op-file").addEventListener("change", function () {
+      var f = this.files && this.files[0], inp = this; if (!f) return;
+      var EN = window.SKY_LANG === "en", fail = function () { if (window.skyBanner) window.skyBanner({ id: "osav", title: EN ? "Couldn't use this photo" : "這張照片讀不到", body: EN ? "Please pick another photo." : "請換一張照片試試。", ms: 4200 }); };
+      var url = ""; try { url = URL.createObjectURL(f); } catch (e) { fail(); return; }
+      var im = new Image();
+      im.onload = function () {   /* 從中間切成正方形，縮成 256px（只存在手機，所以要小） */
+        try {
+          var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
+          c.getContext("2d").drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+          draft = c.toDataURL("image/jpeg", 0.85); profPaintAv();
+        } catch (e) { fail(); }
+        try { URL.revokeObjectURL(url); } catch (e) {} inp.value = "";
+      };
+      im.onerror = function () { fail(); try { URL.revokeObjectURL(url); } catch (e) {} inp.value = ""; };
+      im.src = url;
+    });
+    tap("op-save", function () {
+      var EN = window.SKY_LANG === "en", nk = ($("op-nick").value || "").trim().slice(0, 12), ok = true;
+      try { if (nk) localStorage.setItem(OS_NICK, nk); } catch (e) { ok = false; }
+      if (draft) { try { localStorage.setItem(OS_AV, draft); } catch (e) { ok = false; } }
+      if (window.skyBanner) window.skyBanner({ id: "osav", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
+      if (ok) profClose(true);
+    });
+    ownSetPaint();
+    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "Your album still plays. Sign in with email to see tickets again." : "專輯照常能聽。要看票，再用 Email 登入。", ms: 5200 }); }, 800); } } catch (e) {}
   }
   function acardPaintOwn() {
     var b = $("btn-acard"); if (b) b.classList.toggle("hidden", !xferMyAlbum());
@@ -14345,7 +14501,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-34（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫）</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">V2-35（正式版 590 複本＋不改派＋結帳提醒＋剩幾張＋直播＋LIVE 分頁＋先搶後付＋直播推播＋Email 登入＋紅點數字＋專輯轉讓＋Wallet 專輯卡＋分享卡＋這次更新了什麼＋cookie 提示＋加入最新消息＋新隱私權政策＋更新同意卡＋Wallet Beta＋加卡不用重複登入＋加卡按鈕轉圈打勾＋同意卡一句話一顆按鈕＋更新卡進度條與 Beta＋液態玻璃卡與更新動畫＋設定頁帳號卡與頭像）</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15462,6 +15618,62 @@ window.skyBanner = function (o) {
 #screen-purchase.own-unlocked.own-bv .legal-foot{border-top:0!important;margin-top:8px!important}
 #screen-purchase.own-unlocked.own-bv .legal-foot .lf-links,#screen-purchase.own-unlocked.own-bv .legal-foot .own-service summary{display:none}
 #screen-purchase.own-unlocked.own-bv .legal-foot .own-service .lf-info{display:block;font-size:15px;line-height:1.6;color:#8E8576}
+/* V2-35：「設定與說明」那一層照 CÉON 給的參考圖（黑底、深灰卡片、細框、每列標題＋一行說明） */
+#own-set-view,#own-prof-view{display:none}
+#screen-purchase.own-unlocked.own-bv.own-set-on{background:#0A0A0A!important}
+#screen-purchase.own-unlocked.own-bv.own-set-on::before{display:none}
+.os-cam .os-ic{width:16px;height:16px;color:#111}
+#screen-purchase.own-unlocked.own-bv.own-set-on #own-set-head,#screen-purchase.own-unlocked.own-bv.own-set-on #own-menu,#screen-purchase.own-unlocked.own-bv.own-set-on #own-after,#screen-purchase.own-unlocked.own-bv.own-set-on #lang-row{display:none!important}
+#screen-purchase.own-unlocked.own-bv.own-set-on:not(.own-prof-on) #own-set-view,#screen-purchase.own-unlocked.own-bv.own-set-on.own-prof-on #own-prof-view{display:flex;flex-direction:column;gap:14px;padding:calc(50px + env(safe-area-inset-top)) 20px 0;animation:ownSetIn .3s cubic-bezier(.2,.8,.2,1) both}
+#screen-purchase.own-unlocked.own-bv.own-set-on.own-prof-on .legal-foot{display:none!important}
+#screen-purchase.own-unlocked.own-bv.own-set-on.own-prof-on #own-prof-view{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#screen-purchase.own-unlocked.own-bv.own-set-on .legal-foot{margin:22px 20px 0!important;padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}
+#screen-purchase.own-unlocked.own-bv.own-set-on .legal-foot .own-service .lf-info{color:#7A7A7A}
+.os-round{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #262626;background:#141414;color:#F5F5F5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-round svg{width:21px;height:21px}
+.os-h1{margin:10px 0 0;font:700 32px/1.3 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#F5F5F5;letter-spacing:.01em;text-align:left}
+.os-h2{margin:-8px 0 4px;font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+.os-card{display:flex;flex-direction:column;border-radius:18px;border:1px solid #262626;background:#141414;overflow:hidden}
+.os-acc{flex-direction:row;align-items:center;gap:14px;width:100%;padding:20px;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-acc:active,.os-row:active{background:#1C1C1C}
+.os-acc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.os-acc-tx small{font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;letter-spacing:.04em}
+.os-acc-tx b{font:700 26px/1.35 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-acc-tx span{font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#CFCFCF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-av{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:16px;border:1px solid #262626;background:#1F1F1F}
+.os-av img{width:100%;height:100%;border-radius:15px;object-fit:cover;display:block}
+.os-ini{font:700 28px/1 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.os-cam{position:absolute;right:-6px;bottom:-6px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#F5F5F5;color:#111;border:2px solid #0A0A0A}
+.os-cam svg{width:16px;height:16px;stroke-width:1.8}
+.os-av-big{width:112px;height:112px;border-radius:22px}.os-av-big img{border-radius:21px}.os-av-big .os-ini{font-size:44px}
+.os-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:12px 16px 12px 18px;border:0;border-top:1px solid #242424;background:none;color:#F5F5F5;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-card > .os-row:first-child,.os-card > .os-row[hidden] + .os-row{border-top:0}
+.os-row[hidden]{display:none}
+.os-ic{flex:none;width:24px;height:24px;color:#F5F5F5}
+.os-ch{flex:none;width:18px;height:18px;color:#6A6A6A}
+.os-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.os-tx b{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.os-tx small{font:400 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E}
+.os-tx small:empty{display:none}
+.os-seg{display:flex;gap:6px;margin:0 16px 14px 56px;padding:4px;border-radius:12px;background:#0D0D0D;border:1px solid #2A2A2A}
+.os-seg[hidden]{display:none}
+.os-seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:#A5A5A5;font:500 16px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+.os-seg button[aria-checked="true"]{background:#F5F5F5;color:#111}
+.os-out{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:58px;margin:0;padding:0 18px;border-radius:16px;border:1.2px solid rgba(229,83,75,.9);background:rgba(229,83,75,.06);color:#E5534B;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s}
+.os-out svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.os-out b{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif}
+.os-out.os-sure{background:#E5534B;color:#fff}
+.os-out.os-in{border-color:#3A3A3A;background:#141414;color:#F5F5F5}
+.op-card{align-items:stretch;gap:14px;padding:24px 20px 22px}
+.op-pick{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.op-pick input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:200px}   /* 整塊（頭像＋更換照片）都是選照片的按鈕：手指直接點在檔案欄位上，iPhone 才一定會跳出選照片 */
+.op-pick-t{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.op-nl{font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+#op-nick{width:100%;box-sizing:border-box;min-height:54px;margin-top:-6px;padding:0 16px;border-radius:14px;border:1px solid #3A3A3A;background:#0D0D0D;color:#F5F5F5;font:400 18px -apple-system,"PingFang TC",sans-serif;outline:none}
+#op-nick:focus{border-color:#8E8E8E}
+.op-note{margin:0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+.op-save{min-height:56px;border:0;border-radius:14px;background:#F5F5F5;color:#111;font:700 18px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+.op-save:active{transform:scale(.98)}
 /* V2-32：OWN 裡面打開的頁面（登入、Wallet 專輯卡、轉讓、分享、兌換碼…）同一套設計：模糊照片的背景＋一張玻璃卡 */
 #a2unlock.a2pg{background:#060504}
 #a2unlock.a2pg::before{content:"";position:fixed;left:-8%;right:-8%;top:0;bottom:0;background:url(assets/images/sky/own-hero-b.webp) center 18%/cover no-repeat;filter:blur(22px) brightness(.5);opacity:.9;pointer-events:none;z-index:0}
