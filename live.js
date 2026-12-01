@@ -241,7 +241,8 @@
      按「搶」→ 直播間幫你保留 1 份，人留在直播；直播結束後 30 分鐘內付款（原本的周邊結帳），沒付自動釋出。
      搶到的那一份記在這支手機（localStorage sky:liveRes），重新整理、關掉再開都還在；重新進直播時後台也會再給一次。 */
   var RES_KEY = "sky:liveRes", resK = "", resT = null, resAt = 0, resSyncAt = 0, endSeen = false;
-  function resAll() { try { var a = JSON.parse(localStorage.getItem(RES_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.rid && x.tok; }) : []; } catch (e) { return []; } }
+  function resAll() { if (LIVE_OFF) return [];   /* B595：先不直播，手機裡留著的測試站「搶到的」不顯示、不問後台 */
+    try { var a = JSON.parse(localStorage.getItem(RES_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (x) { return x && x.rid && x.tok; }) : []; } catch (e) { return []; } }
   function resPut(a) { try { localStorage.setItem(RES_KEY, JSON.stringify(a.slice(-10))); } catch (e) {} }
   function resAdd(r) { var a = resAll().filter(function (x) { return x.rid !== r.rid; }); a.push(r); resPut(a); }
   function resDrop(rid) { resPut(resAll().filter(function (x) { return x.rid !== rid; })); }
@@ -297,7 +298,7 @@
   }
   /* 點推播通知、App 本來就開著 → Service Worker 叫頁面打開直播（會員直接進直播，其他人到 LIVE 分頁） */
   try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message", function (e) {
-    if (!e.data || e.data.sky !== "open-live") return;
+    if (LIVE_OFF || !e.data || e.data.sky !== "open-live") return;
     var w = who(); if (w && w.ok && w.code) { if (!opened) open(); } else if (window.skyGo) window.skyGo("live");
   }); } catch (e) {}
   function pinNow() { var p = room && room.pin; if (!p || (p.endsAt && p.endsAt < Date.now())) return null; return p; }

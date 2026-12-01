@@ -9224,7 +9224,7 @@ window.ALBUM_SWITCH = {
     acctPost("/ticket/otp", { email: AC.e, purpose: "app" }).then(function (j) {
       AC.busy = false;
       if (j && j.ok && j.sent !== false) { AC.sentAt = Date.now(); a2UnlockPaint("otp"); return; }
-      var m = j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : j && j.error === "rate_ip" ? (j.message || "寄太多次了，請過 10 分鐘再試") : j && j.error === "bad_email" ? "Email 格式不對" : "驗證碼沒有寄出去，請再試一次";
+      var m = j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : j && j.error === "rate_ip" ? "寄太多次了，請過 10 分鐘再試" : j && j.error === "bad_email" ? "Email 格式不對" : "驗證碼沒有寄出去，請再試一次";
       if (j && j.error === "rate" && AC.sentAt) { a2UnlockPaint("otp", { err: m }); return; }
       a2UnlockPaint("login", { err: m, focus: false });
     }).catch(function () { AC.busy = false; a2UnlockPaint("login", { err: "暫時連不上，請再試一次", focus: false }); });
@@ -9259,7 +9259,7 @@ window.ALBUM_SWITCH = {
     var held = acctHeld();
     var linkP = held.length ? acctPost("/account/link", { session: sess, codes: held }).catch(function () { return null; }) : Promise.resolve(null);
     linkP.then(function () { return acctPost("/account/codes", { session: sess }); }).then(function (j) {
-      if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); if (cb) cb(0, j && j.error === "need_login" ? "nosess" : "net"); return; }
+      if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); if (cb) cb(0, j && (j.error === "need_login" || j.error === "need_otp") ? "nosess" : "net"); return;   /* B595：兌換碼自動登入的（need_otp）不算帳號登入，也不登出購票 */ }
       var em = j.email, have = acctHeld(), todo = (j.items || []).filter(function (x) { return x && x.code && have.indexOf(x.code) < 0; });
       /* 專輯（含 799／全解鎖）先開，頻道、影片後開，成功畫面只跳一次 */
       var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
@@ -9392,7 +9392,7 @@ window.ALBUM_SWITCH = {
   function osMask(e) { e = String(e || ""); var i = e.indexOf("@"); return i > 0 ? e.charAt(0) + "***" + e.slice(i) : e; }
   function osTile(el, big) {
     var av = osGet(OS_AV), nick = osGet(OS_NICK).trim(), em = acctKnownEmail();
-    var ch = (nick || em || "").charAt(0).toUpperCase();
+    var ch = (Array.from(nick || em || "")[0] || "").toUpperCase();   /* B595：表情符號開頭不會切成半個字 */
     el.innerHTML = (av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : '<span class="os-ini">' + (ch ? acctEsc(ch) : "♪") + '</span>') + '<i class="os-cam">' + osI("cam") + '</i>';
   }
   function osLoggedIn() {   /* V2-43：手機裡有這個人的任何東西（登入、專輯、SIGNAL）就顯示「登出」；只用兌換碼開過專輯的人也要能登出 */
@@ -9501,6 +9501,7 @@ window.ALBUM_SWITCH = {
     var sureT = 0;
     tap("os-out", function () {
       if (!osLoggedIn()) { a2OwnRedeemPage(); return; }
+      if (OS_SURE && Date.now() - OS_SURE < 600) return;   /* B595：手指連點兩下不算（要看到「再按一次登出」再按） */
       if (Date.now() - OS_SURE >= 4000) {   /* 先問一次：按鈕變成「再按一次登出」，4 秒沒按就變回來 */
         OS_SURE = Date.now(); ownSetPaint();
         clearTimeout(sureT); sureT = setTimeout(ownSetPaint, 4050); return;
@@ -9545,8 +9546,8 @@ window.ALBUM_SWITCH = {
       im.src = url;
     });
     tap("op-save", function () {
-      var EN = window.SKY_LANG === "en", nk = ($("op-nick").value || "").trim().slice(0, 12), ok = true;
-      try { if (nk) localStorage.setItem(OS_NICK, nk); } catch (e) { ok = false; }
+      var EN = window.SKY_LANG === "en", nk = Array.from(($("op-nick").value || "").trim()).slice(0, 12).join(""), ok = true;   /* B595：一個表情符號算一個字 */
+      try { if (nk) localStorage.setItem(OS_NICK, nk); else localStorage.removeItem(OS_NICK); } catch (e) { ok = false; }   /* B595：清空就是不要暱稱 */
       if (draft) { try { localStorage.setItem(OS_AV, draft); } catch (e) { ok = false; } }
       if (window.skyBanner) window.skyBanner({ id: "osav", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
       if (ok) profClose(true);
@@ -13890,7 +13891,7 @@ window.ALBUM_SWITCH = {
 <p>未滿 18 歲者購買本服務，應經法定代理人同意。</p>
 <div class="tm-meta">版本日期：2026 年 11 月 10 日</div>`;
   var RULES_HTML = DOC_EN ? `<h3>1. Your album</h3>
-<p>Your album belongs to the email you bought it with. On any phone or computer, sign in with that email (OWN → "Purchased? Sign in with email"; we email you a 6-digit code) and it opens — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to sign in once in each. Your code still works as a backup if you can't receive email.</p>
+<p>Your album belongs to the email you bought it with. On any phone or computer, sign in with that email (OWN → "Already bought? Sign in with email"; we email you a 6-digit code) and it opens — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to sign in once in each. Your code still works as a backup if you can't receive email.</p>
 <h3>2. Your tickets</h3>
 <p>Tickets you buy appear in SHOP → "My tickets" and are emailed to you. On a new phone, sign in with the same email (we email you a verification code) to see them. At the door, show the QR code in the app or the email; if your phone can't show it, give your name and the last 4 digits of your mobile number. Each ticket admits once. To give a ticket to a friend, use "Transfer to a friend" in My tickets.</p>
 <h3>3. For you only</h3>
@@ -14242,6 +14243,7 @@ window.skyBanner = function (o) {
   });
   var back = $("own-b-back");
   if (back) back.addEventListener("click", function () {
+    if (prev === "lucky" && window.skyGo) { window.skyGo("lucky"); return; }   /* B595：抽卡頁沒有自己的底部按鈕（在 LIVE 底下） */
     var nb = document.querySelector('.navbtn[data-screen="' + prev + '"]') || document.querySelector('.navbtn[data-screen="player"]');
     if (nb) nb.click();
   });
