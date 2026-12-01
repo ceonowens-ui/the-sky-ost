@@ -180,6 +180,70 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <script>/* V2-42（CÉON 12/01 定的英文歌名／介紹）：〈無視〉英文版顯示 PAY NO MIND。每一句歌詞（#cp-lyrics .cp-line）加進不翻譯名單，歌詞照原文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"無視":"PAY NO MIND","無視枷鎖 無視節奏":"Past the chains, past the beat."});</script>
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
+<script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
+   這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
+(function () {
+  var D = {
+    "預覽 · 不會解鎖、不送出": "Preview · nothing is unlocked or sent", "正在確認你的專輯": "Checking your album", "比平常久一點，請再等一下": "Taking a little longer — please wait", "請稍候": "Please wait",
+    "暫時連不上": "Can't connect right now", "你的專輯不會因此消失。": "Your album won't disappear.", "重新連線": "Try again", "回到輸入": "Back to the form", "用兌換碼開啟": "Open with a code", "稍後再試": "Try later",
+    "開啟你的專輯": "Open your album", "輸入購買時的 Email 與信中的兌換碼。": "Enter the email you bought with and the code from your email.", "購買時的 Email": "Email you bought with", "兌換碼": "Code",
+    "Email 或兌換碼不符": "Email and code don't match", "請確認購買信中的資料": "Please check your purchase email", "請填 email 和兌換碼": "Please fill in email and code", "Email 格式不對": "That email doesn't look right", "例：you@example.com": "e.g. you@example.com",
+    "再試一次": "Try again", "解鎖專輯": "Unlock album", "聯絡客服": "Contact us", "找不到兌換碼？": "Can't find your code?", "改用 Email 驗證碼登入": "Sign in with an email code instead", "Email 收不到信？用兌換碼改綁新的 Email": "Not getting email? Use your code to switch to a new email",
+    "兌換碼寄到你付款時填的 email。找不到請看垃圾郵件／促銷分頁；仍然沒有，請寫信到客服：": "Your code was sent to the email you paid with. Check spam / promotions; still nothing? Email us:",
+    "用購買時的 Email 登入，買過的專輯、SIGNAL 會自動打開。": "Sign in with the email you bought with. Your album and SIGNAL open automatically.", "寄驗證碼給我": "Send me a code", "我有兌換碼": "I have a code",
+    "輸入驗證碼": "Enter the code", "6 位數驗證碼已寄到": "We sent a 6-digit code to", "5 分鐘內有效。沒收到請看垃圾郵件。": "It works for 5 minutes. Not there? Check spam.", "驗證碼": "Code", "6 位數": "6 digits", "登入": "Sign in", "重寄驗證碼": "Resend code", "改用別的 Email": "Use a different email",
+    "還沒找到你的購買": "We couldn't find your purchase", "已經用": "You're signed in as", "登入，但這個 Email 還沒有專輯或 SIGNAL 的紀錄。": ", but this email has no album or SIGNAL yet.", "如果是用別的 Email 買的，請改用那個 Email；或用信裡的兌換碼開啟一次，之後就會記在你的帳號。": "If you bought with another email, use that one, or open once with the code from your email and it will be saved to your account.", "還沒買？去購買": "Haven't bought it? Buy now",
+    "一分鐘內只能寄一次，請稍等": "One code per minute — please wait", "寄太多次了，請過 10 分鐘再試": "Too many tries — try again in 10 minutes", "驗證碼沒有寄出去，請再試一次": "The code wasn't sent — please try again", "暫時連不上，請再試一次": "Can't connect — please try again",
+    "請輸入 6 位數驗證碼": "Please enter the 6-digit code", "驗證碼不對，請再看一次信": "Wrong code — please check your email again", "驗證碼過期了，請按重寄": "The code expired — tap Resend", "登入沒有成功，請再試一次": "Sign-in didn't work — please try again", "找到你的購買，但這次沒有打開，請再試一次": "We found your purchase but couldn't open it — please try again",
+    "Wallet 專輯卡": "Wallet album card", "讀取中…": "Loading…", "改用買專輯的 Email 登入": "Sign in with the email you bought with", "這一批名額已滿，已幫你排進候補。下一批開放時，會用 Email 通知你。": "This round is full, so you're on the waitlist. We'll email you when the next round opens.", "專輯照常能聽，不受影響。": "Your album still plays as usual.", "知道了": "OK", "不排了，退出候補": "Leave the waitlist",
+    "Beta 測試版，自己選擇加入。名額有限，先到先得。": "A Beta you choose to join. Places are limited, first come first served.", "這是測試中的功能，可能有問題、之後可能調整，必要時要重新加卡。": "It's still being tested: things may break or change, and you may need to add the card again.", "不加入完全不影響聽專輯和任何功能。": "Not joining doesn't affect your album or anything else.", "隨時可以退出，退出後專輯照常能聽。": "Leave any time; your album keeps playing.",
+    "Beta 測試者優先拿編號：照加卡順序，從 No.001 起。": "Beta testers get numbers first, in the order cards are added, from No.001.", "加入 Beta": "Join the Beta", "先不要": "Not now", "把專輯卡加入 Apple 錢包": "Add your album card to Apple Wallet",
+    "你是 Wallet 專輯卡 Beta 測試者。卡片綁在你的 Email，照加卡順序編號。加好後，點卡片背面的「開啟專輯」就能打開專輯。": "You're a Wallet album card Beta tester. The card is tied to your email and numbered in the order cards are added. Once it's added, tap \"Open album\" on the back of the card to open your album.",
+    "加入 Apple 錢包": "Add to Apple Wallet", "退出 Beta": "Leave the Beta", "按下面「加入 Apple 錢包」，再按右上角「加入」。": "Tap \"Add to Apple Wallet\" below, then tap \"Add\" at the top right.", "在跳出來的 Apple 錢包畫面，按右上角「加入」。": "On the Apple Wallet screen that pops up, tap \"Add\" at the top right.", "沒有跳出來？按下面「加入 Apple 錢包」。": "Didn't pop up? Tap \"Add to Apple Wallet\" below.", "我加好了": "I've added it",
+    "這張卡已經失效了": "This card no longer works", "如果你就是新的持有人，在 OWN 頁重新加一張卡。": "If you're the new owner, add a new card from OWN.", "先試聽": "Listen to a preview", "這張專輯卡屬於": "This album card belongs to", "已經請持有人確認了。對方在 App 按「確認轉給他」，專輯就是你的；在那之前可以先試聽。": "We've asked the owner. Once they tap \"Confirm\" in the app, the album is yours; until then you can listen to a preview.",
+    "我是持有人，登入打開": "I'm the owner — sign in to open", "我想收下這張專輯": "I'd like to receive this album", "有人想收下你的專輯": "Someone wants to receive your album", "確認之後專輯就是他的，你這邊會打不開；SIGNAL 照留。": "Once you confirm, the album is theirs and won't open for you; you keep SIGNAL.", "確認轉給他": "Confirm transfer", "不要": "No",
+    "分享卡・送朋友試聽": "Share card · let a friend listen", "朋友加進 Apple 錢包後，隨時點開就能試聽《THE SKY》，喜歡再決定要不要買。分享卡不是你的專輯，送出去不會影響你。": "Once your friend adds it to Apple Wallet, they can tap it any time to preview THE SKY and decide whether to buy. A share card isn't your album, so giving it away doesn't affect you.",
+    "加到 Apple 錢包，再 AirDrop": "Add to Apple Wallet, then AirDrop", "傳連結（LINE、訊息、IG）": "Send a link (LINE, Messages, IG)", "顯示 QR 碼給朋友掃": "Show a QR code for your friend", "AirDrop 找不到朋友：請對方到「設定 → 一般 → AirDrop」選「所有人（10 分鐘）」，或改掃 QR 碼。": "Can't find your friend on AirDrop? Ask them to choose Settings → General → AirDrop → \"Everyone for 10 Minutes\", or use the QR code.",
+    "請朋友用相機掃": "Ask your friend to scan with their camera", "掃了會打開《THE SKY》，可以試聽，也可以把分享卡加進他的 Apple 錢包。": "Scanning opens THE SKY: they can preview it and add the share card to their Apple Wallet.", "好了": "Done",
+    "請改用 Safari 開啟": "Please open this in Safari", "這個畫面是 LINE／IG 裡面的瀏覽器，不能加入 Apple 錢包。": "This is the LINE / IG in-app browser, which can't add to Apple Wallet.", "請按右上角「⋯」，選「用 Safari 開啟」": "Tap \"⋯\" at the top right and choose \"Open in Safari\"", "，再按一次加入。": ", then tap Add again.",
+    "轉讓這張專輯": "Transfer this album", "對方用自己的 Email 收下後，這張專輯就是他的。你這邊會打不開，兌換碼也一起失效。": "Once they accept with their own email, the album is theirs. It won't open for you any more and your code stops working.", "SIGNAL 私訊頻道會留在你這裡。": "You keep the SIGNAL private channel.",
+    "已寄給": "Sent to", "再寄一次會取消上一張邀請。": "Sending again cancels the previous invite.", "對方的 Email": "Their email", "寄出轉讓邀請": "Send transfer invite", "取消邀請": "Cancel invite", "邀請寄出了": "Invite sent", "已寄到": "Sent to",
+    "對方 24 小時內用自己的 Email 登入收下，轉讓就完成。收下之前，專輯還是你的。": "The transfer is done once they sign in with their own email and accept within 24 hours. Until then, the album is still yours.",
+    "有人把專輯轉讓給你": "Someone is giving you an album", "收下之後專輯就是你的，用這個 Email 登入就能聽完整專輯。": "Once you accept, the album is yours — sign in with this email to hear it all.", "收下專輯": "Accept album",
+    "這個連結不能用了": "This link no longer works", "可能已經被收下、取消，或超過 24 小時。請請對方重新寄一次。": "It may have been accepted, cancelled, or is over 24 hours old. Ask them to send it again.",
+    "改綁新的 Email": "Switch to a new email", "當初買的 Email 收不到信時用。輸入當初的 Email 和兌換碼，再填一個收得到信的新 Email，專輯就會改到新 Email。": "Use this if the email you bought with no longer gets mail. Enter that email and your code, then a new email that works — your album moves to the new email.",
+    "當初買的 Email": "Email you bought with", "新的 Email（收得到信的）": "New email (one that gets mail)", "寄驗證碼到新 Email": "Send a code to the new email", "回到兌換碼": "Back to code", "輸入新 Email 的驗證碼": "Enter the code for your new email", "驗證碼已寄到": "Code sent to", "改綁並登入": "Switch and sign in", "改資料": "Edit details",
+    "轉讓前先用你的 Email 登入一次，確認是你本人。": "Before transferring, sign in once with your email so we know it's you.", "不能轉給自己": "You can't transfer to yourself", "登入過期了，請重新登入": "Your sign-in expired — please sign in again", "這張專輯目前不在你的帳號名下": "This album isn't on your account right now",
+    "太多次了，請過 10 分鐘再試": "Too many tries — try again in 10 minutes", "沒有寄出去，請再試一次": "Not sent — please try again", "這個轉讓已經過期了": "This transfer has expired", "請等一下再打開一次這個連結。": "Please wait a moment and open the link again.", "專輯已經是你的了": "The album is yours now", "已經轉到你的 Email。": "It's been moved to your email.",
+    "這張專輯已經轉出去了": "This album has been transferred", "《THE SKY》現在屬於另一個 Email。SIGNAL 私訊頻道照常保留。": "THE SKY now belongs to another email. You keep the SIGNAL private channel.",
+    "這支手機不能加 Apple 錢包": "This phone can't add to Apple Wallet", "請用 iPhone 的 Safari 打開這一頁再加": "Open this page in Safari on an iPhone to add it",
+    "加卡前先用你的 Email 登入一次，卡片會綁在這個 Email。": "Sign in once with your email before adding the card — the card is tied to that email.", "用 Email 登入": "Sign in with email", "這支手機現在沒有可以加卡的專輯": "There's no album on this phone to add a card for", "請先在 OWN 用 Email 登入打開專輯。": "Sign in with your email in OWN to open your album first.", "請先在 OWN 用 Email 登入打開專輯": "Sign in with your email in OWN to open your album first",
+    "連線太久了，請再按一次": "That took too long — please tap again", "暫時連不上，請確認網路後再試一次": "Can't connect — check your connection and try again", "暫時連不上，請再按一次": "Can't connect — please tap again", "暫時連不上，請確認網路後再按一次": "Can't connect — check your connection and tap again",
+    "已退出 Wallet 專輯卡 Beta": "You've left the Wallet album card Beta", "專輯照常能聽。已經加進 Apple 錢包的卡不受影響，不想留可以在錢包裡刪掉。": "Your album still plays. Cards already in Apple Wallet stay; delete them in Wallet if you don't want them.",
+    "正在準備專輯卡，請稍等一下": "Getting your album card ready — one moment", "沒有拿到專輯卡": "Couldn't get your album card", "到 OWN 按「Wallet 卡」把它加進 Apple 錢包。": "Go to OWN and tap Wallet album card to add it to Apple Wallet.", "現在登入的是": "You're signed in as", "，這張專輯是用": ", but this album was bought with", "買的": ".", "。": ".",
+    "這張專輯目前不在你的 Email 名下": "This album isn't under your email right now", "這個 Email 名下還沒有專輯": "There's no album under this email yet", "沒有拿到專輯卡，請再按一次": "Couldn't get your album card — please tap again", "這張卡讀不到": "Can't read this card", "連結可能不完整，請從 Apple 錢包再點一次「開啟專輯」。": "The link may be incomplete — tap \"Open album\" in Apple Wallet again.",
+    "已經打開你的專輯。": "Your album is open.", "請等一下再從 Apple 錢包點一次。": "Wait a moment and tap it in Apple Wallet again.", "沒有送出，請再試一次": "Not sent — please try again", "沒有轉成功": "The transfer didn't go through", "這個請求已經過期了。": "This request has expired.", "請再試一次。": "Please try again.",
+    "連結已複製": "Link copied", "貼到 LINE 或訊息傳給朋友。": "Paste it into LINE or Messages to send to a friend.", "朋友分享了《THE SKY》給你": "A friend shared THE SKY with you", "可以先試聽。點這裡把分享卡加進 Apple 錢包，之後隨時打開。": "Listen to a preview. Tap here to add the share card to Apple Wallet and open it any time.",
+    "三格都要填，Email 格式要對": "Fill in all three, with valid emails", "新的 Email 要跟原本的不一樣": "The new email must be different from the old one", "Email 和兌換碼對不上，或這張專輯已經轉出去了": "Email and code don't match, or this album has been transferred", "驗證碼不對或過期了": "Wrong or expired code", "已經改綁到新的 Email": "Moved to your new email", "之後用": "From now on, sign in with", "登入就好。": ".",
+    "正在開啟你的專輯": "Opening your album", "完成後自動進入播放器": "The player opens when it's done", "連線比平常久": "This is taking longer than usual", "還在等伺服器回應。你的專輯不會因此消失。": "Still waiting for the server. Your album won't disappear.",
+    "已登出": "Signed out", "已儲存": "Saved"
+  };
+  var errs = ["Email 格式不對", "一分鐘內只能寄一次，請稍等", "寄太多次了，請過 10 分鐘再試", "驗證碼沒有寄出去，請再試一次", "暫時連不上，請再試一次", "請輸入 6 位數驗證碼", "驗證碼不對，請再看一次信", "驗證碼過期了，請按重寄", "登入沒有成功，請再試一次", "找到你的購買，但這次沒有打開，請再試一次", "不能轉給自己", "登入過期了，請重新登入", "這張專輯目前不在你的帳號名下", "太多次了，請過 10 分鐘再試", "沒有寄出去，請再試一次", "這張專輯目前不在你的 Email 名下", "這個 Email 名下還沒有專輯", "沒有拿到專輯卡，請再按一次", "連線太久了，請再按一次", "暫時連不上，請確認網路後再試一次", "暫時連不上，請再按一次", "暫時連不上，請確認網路後再按一次", "三格都要填，Email 格式要對", "新的 Email 要跟原本的不一樣", "Email 和兌換碼對不上，或這張專輯已經轉出去了", "驗證碼不對或過期了", "沒有送出，請再試一次", "Email 或兌換碼不符", "請填 email 和兌換碼"];
+  errs.forEach(function (k) { if (D[k]) D["⚠ " + k] = "⚠ " + D[k]; });
+  window.SKY_I18N_EN = Object.assign(window.SKY_I18N_EN || {}, D);
+  window.SKY_I18N_EN_RULES = (window.SKY_I18N_EN_RULES || []).concat([
+    [/^重寄（(\d+) 秒後）$/, "Resend ($1s)"],
+    [/^專輯卡 (No\.\d+) 準備好了$/, "Album card $1 is ready"],
+    [/^《THE SKY》(No\.\d+)$/, "THE SKY $1"],
+    [/^《THE SKY》(No\.\d+) 已經轉給別人。$/, "THE SKY $1 has been transferred to someone else."],
+    [/^拿到了你的專輯卡，想收下《THE SKY》 ?(No\.\d+)?。$/, "has your album card and wants to receive THE SKY $1."],
+    [/^想把《THE SKY》 ?(No\.\d+)? 轉讓給$/, "wants to transfer THE SKY $1 to"],
+    [/^，等對方收下（(.+) 前有效）。$/, ". Waiting for them to accept (valid until $1)."],
+    [/^用 (.+) 登入收下$/, "Sign in as $1 to accept"],
+    [/^轉讓邀請已寄給 (.+)，等對方收下$/, "Transfer invite sent to $1. Waiting for them to accept."]
+  ]);
+})();
+</script>
 <script src="shop-language.js?v=477b321a3876"></script>
 <script>/* 單曲卡（只在 test.html，未轉正）：Wallet 卡連結 #single=<鑰匙>。整頁最早執行：存進 localStorage、立刻從網址拿掉（統計、分享、加主畫面都看不到）。權利由 chance-single 判斷。 */
 (function () {
@@ -4093,8 +4157,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
       </div>
 
       <!-- B271T：原「已經購買了？」細字摺疊列 → 完整金色入口；點了從右滑入全頁兌換子頁（原 inline 表單保留在 DOM 但不顯示，其他程式仍讀得到） -->
-      <p class="own-rd-note">已有兌換碼，不用再次購買</p>
-      <button type="button" class="own-rd-open" id="own-rd-open"><span>已購買？開啟專輯</span></button>
+      <p class="own-rd-note">買過了？用購買時的 Email 登入就能打開</p>
+      <button type="button" class="own-rd-open" id="own-rd-open"><span>已購買？用 Email 登入</span></button>
       <div class="form-block" id="own-rd-form">
         <div class="page-note" style="margin-top:0;padding:0 4px 14px">兌換碼會寄到信箱，用「購買時的 email」解鎖</div>
         <label class="form-label" for="in-email">EMAIL</label>
@@ -4197,6 +4261,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   </section>
 
   <!-- ================= LUCKY（每日抽卡 · B28）================= -->
+  <!-- V2-14：LIVE 分頁（內容由 live.js 畫，照 Figma「CHANCE App · LIVE 分頁」） -->
+  <section id="screen-live" class="screen screen-sub"></section>
+
   <section id="screen-lucky" class="screen screen-sub">
     <div class="page-titles">
       <div class="page-title-en">Daily Luck</div>
@@ -4260,8 +4327,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
         <span class="navico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1"/></svg></span>
         <span class="navlbl"></span>
       </button>
-      <button class="navbtn" data-screen="lucky">
-        <span class="navico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="13" height="17" rx="2"/><path d="M19 8h.01"/><path d="m9.5 9.5 1.1 2.2 2.4.4-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.4z"/></svg></span>
+      <button class="navbtn" data-screen="live"><!-- V2-14（CÉON 11/25）：LUCKY 分頁換成 LIVE；抽卡改從 LIVE 頁右上「每日抽卡」進去 -->
+        <span class="navico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></svg><i class="nav-live-dot" aria-hidden="true"></i></span>
         <span class="navlbl"></span>
       </button>
     </div>
@@ -5350,7 +5417,7 @@ const THE_SKY = {
 
   /* ---- 介面文案 ---------------------------------------------------- */
   strings: {
-    navTabs: ["PLAY", "FEED", "SHOP", "OWN", "LUCKY"],
+    navTabs: ["PLAY", "FEED", "SHOP", "OWN", "LIVE"],
     nowPlayingLabel: "Now Playing",
     nextScene: "Next Signal",
     purchaseTitleEn: "Own THE SKY",
@@ -6027,7 +6094,7 @@ const CLASSICS = {
   },
 
   strings: {
-    navTabs: ["PLAY", "FEED", "SHOP", "OWN", "LUCKY"],
+    navTabs: ["PLAY", "FEED", "SHOP", "OWN", "LIVE"],
     nowPlayingLabel: "Now Playing",
     nextScene: "Next Track",
     purchaseTitleEn: "Unlock the Album",
@@ -7250,6 +7317,8 @@ window.ALBUM_SWITCH = {
 "你的方案：數位專輯 · 完整曲目＋每日抽卡完整卡池": "Your plan: Digital Album · full track list + full daily-draw card pool",
 "已經購買了？": "Already purchased?",
 "已購買？開啟專輯": "Purchased? Open your album",
+"買過了？用購買時的 Email 登入就能打開": "Bought it already? Sign in with the email you used",
+"已購買？用 Email 登入": "Already bought? Sign in with email",
 "已有兌換碼，不用再次購買": "Have a code? No need to buy again",
 "輸入兌換碼解鎖": "Enter your code to unlock",
 "輸入序號解鎖完整版": "Enter code to unlock the full version",
@@ -7511,7 +7580,7 @@ window.ALBUM_SWITCH = {
    * 只取「沒被藏起來」的 tab（全免費專輯會藏掉購買/解鎖），
    * 指示器改用該按鈕的實際位置 offsetLeft，藏 tab 也不會跑版。 */
   var navBtns = Array.prototype.slice.call(document.querySelectorAll("#nav .navbtn:not(.hidden)"));
-  var ORDER = ["player", "mood", "merch", "purchase", "gallery", "lucky"];
+  var ORDER = ["player", "mood", "merch", "purchase", "gallery", "lucky", "live"];
   /* B316T：SIGNAL 獨立頁。進 FEED：專輯音樂暫停（歌與進度保留）、迷你播放器不出現、多一筆瀏覽紀錄（手勢返回＝回上一個分頁）；
      離開：恢復原本顯示，音樂維持暫停由使用者自己按 */
   var FEEDX = { from: "player", skip: 0 };
@@ -7556,7 +7625,7 @@ window.ALBUM_SWITCH = {
     });
     var activeBtn = null;
     navBtns.forEach(function (b) {
-      var on = b.getAttribute("data-screen") === screen;
+      var on = b.getAttribute("data-screen") === (screen === "lucky" ? "live" : screen);   /* V2-14：抽卡頁算在 LIVE 分頁底下 */
       b.classList.toggle("active", on);
       b.classList.remove("pop");
       if (on) activeBtn = b;
@@ -7576,7 +7645,9 @@ window.ALBUM_SWITCH = {
     if (screen === "purchase") renderUnlockView();   // 兌換狀態現在住在「擁有」頁
     if (screen === "merch") renderMerch();
     if (screen === "lucky") { try { sfxEnsure(); } catch (e) {} renderLucky(); }
+    if (screen === "live") { try { if (window.skyLiveTab) window.skyLiveTab.render(); } catch (e) {} }   /* V2-14 */
   }
+  window.skyGo = go;   /* V2-14：給 live.js 換頁（LIVE 頁的「每日抽卡」→ 抽卡頁） */
   navBtns.forEach(function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-screen")); }); });
 
   /* ---------- 付費解鎖頁 ---------- */
@@ -8075,6 +8146,7 @@ window.ALBUM_SWITCH = {
     $("btn-upgrade").classList.toggle("hidden", full);
     $("btn-redeem-owned").classList.remove("hidden"); /* 已購仍可兌換其他有效碼 */
     renderPass();
+    try { ownCInit(); } catch (e) {}   /* V2-30：OWN 版面 C */
   }
 
   function unlockNow(data) {
@@ -8925,6 +8997,7 @@ window.ALBUM_SWITCH = {
   function a2UnlockEl() { return $("a2unlock"); }
   function a2UnlockClose(silent) {
     var w = a2UnlockEl(); if (!w) return;
+    try { AC.after = ""; } catch (e) {}   /* V2-31：頁面關掉就忘掉「登入完要接著做什麼」，下次從別的入口登入才不會跑錯地方 */
     var pg = w.classList.contains("a2pg");
     try { if (window.visualViewport) { visualViewport.removeEventListener("resize", A267.vv); visualViewport.removeEventListener("scroll", A267.vv); } } catch (e) {}
     if (A267.rel) { var r = A267.rel; A267.rel = null; if (!silent) r(); }
@@ -9007,13 +9080,15 @@ window.ALBUM_SWITCH = {
       try { card.setAttribute("tabindex", "-1"); card.focus({ preventScroll: true }); } catch (e) {}
       return;
     }
+    /* V2-17（CÉON 11/29）：Email 驗證碼登入取代兌換碼。login＝輸入 Email；otp＝輸入 6 位數；nofind＝這個 Email 還沒有紀錄。兌換碼（form）留著當備用 */
+    if (state === "login" || state === "otp" || state === "nofind") { acctPaint(card, state, opt, badge + x, pg); return; }
     var bad = state === "bad";
     card.innerHTML = badge + x + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3>' + (pg ? '<p class="m-s pg-sub">輸入購買時的 Email 與信中的兌換碼。</p>' : '') +
       '<form class="m-f" novalidate><label for="a2u-e">購買時的 Email</label><input id="a2u-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<label for="a2u-c">兌換碼</label><input id="a2u-c" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SKY1-XXXX-XXXX"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
       '<p class="m-err" id="a2u-err" role="alert"' + (bad || opt.empty || opt.fmt ? '' : ' hidden') + '>' + (bad ? '<b>⚠ Email 或兌換碼不符</b><span>請確認購買信中的資料</span>' : (opt.empty ? '<b>⚠ 請填 email 和兌換碼</b>' : (opt.fmt ? '<b>⚠ Email 格式不對</b><span>例：you@example.com</span>' : ''))) + '</p>' +
       '<div class="m-b"><button type="submit" class="pri">' + (bad ? "再試一次" : "解鎖專輯") + '</button>' +
-      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '</div>' +
+      (bad ? '<button type="button" data-u="help">聯絡客服</button>' : '<button type="button" class="m-link" data-u="help">找不到兌換碼？</button>') + '<button type="button" class="m-link" data-u="login">改用 Email 驗證碼登入</button></div>' +
       '<div class="m-help" hidden><p>兌換碼寄到你付款時填的 email。找不到請看垃圾郵件／促銷分頁；仍然沒有，請寫信到客服：</p><p><a href="mailto:' + A2MAIL + '">' + A2MAIL + '</a></p></div></form>';
     card.querySelector("#a2u-e").value = A267.vals.e || "";
     card.querySelector("#a2u-c").value = A267.vals.c || "";
@@ -9025,10 +9100,16 @@ window.ALBUM_SWITCH = {
     if (a === "close") { a2UnlockClose(); return; }
     if (a === "help") { var h = w.querySelector(".m-help"); if (h) { h.hidden = false; try { h.querySelector("a").focus(); } catch (x) {} } return; }
     if (a === "form") { a2UnlockPaint("form"); return; }
+    if (a === "login") { a2UnlockPaint("login"); return; }   /* V2-17 */
+    if (a === "resend") { acctSend(true); return; }
+    if (a === "buy") { a2UnlockClose(); try { go("purchase"); } catch (x) {} return; }
     if (a === "retry") { a2UnlockSubmit(A267.vals.e, A267.vals.c); return; }
   }
   function a2UnlockGo() {
     var w = a2UnlockEl(); if (!w) return;
+    var st0 = w.getAttribute("data-state");
+    if (st0 === "login") { acctSend(false); return; }   /* V2-17 */
+    if (st0 === "otp") { acctLogin(); return; }
     var e = (w.querySelector("#a2u-e").value || "").trim(), c = (w.querySelector("#a2u-c").value || "").trim().toUpperCase();
     A267.vals = { e: e, c: c };
     if (!e || !c) { a2UnlockPaint("form", { empty: true }); return; }
@@ -9062,7 +9143,7 @@ window.ALBUM_SWITCH = {
       clearTimeout(slowT);
       if (A267.run !== my) return;
       A267.busy = false;
-      if (ok) { a2st({ unlockVia: from || "modal" }); if (a2UnlockEl()) a2UnlockClose(true); return; }   /* 成功畫面由 unlockNow → a2OkOpen 接手 */
+      if (ok) { a2st({ unlockVia: from || "modal" }); if (a2UnlockEl()) a2UnlockClose(true); try { if (acctSess()) setTimeout(function () { acctRestore(false); }, 1500); } catch (e) {} return; }   /* 成功畫面由 unlockNow → a2OkOpen 接手；V2-17：有登入就把這組碼記進帳號 */
       if (!a2UnlockEl()) { if (A267.pgLeft && A267.pgRun === my) return; a2UnlockOpen({ state: "form", focus: false }); }   /* B271T：使用者已從全頁子頁返回，就不再跳出來 */
       if (why === "bad") { a2UnlockPaint("bad"); return; }
       if (why === "empty") { a2UnlockPaint("form", { empty: true }); return; }
@@ -9074,14 +9155,419 @@ window.ALBUM_SWITCH = {
     opt = opt || {};
     if (a2UnlockEl()) return;
     a2TipClose();
-    a2UnlockOpen({ state: opt.state || "form", page: true, preview: opt.preview, vals: opt.vals || A267.vals });
+    a2UnlockOpen({ state: opt.state || "login", page: true, preview: opt.preview, vals: opt.vals || A267.vals });   /* V2-17：先用 Email 登入 */
   }
   try { $("own-rd-open").addEventListener("click", function () { try { hap(8); } catch (e) {} a2OwnRedeemPage(); }); } catch (e) {}
   /* 各處「輸入兌換碼／用兌換碼開啟」都開這個視窗（不再跳去 OWN 分頁） */
   function a2GoRedeem(vals) {
     a2TipClose();
-    a2UnlockOpen({ state: "form", vals: vals || A267.vals });
+    a2UnlockOpen({ state: vals && vals.c ? "form" : "login", vals: vals || A267.vals });   /* V2-17：帶著兌換碼來的照舊，其他先用 Email 登入 */
   }
+
+  /* ---------- V2-17（CÉON 11/29）：Email 驗證碼登入（帳號） ----------
+     跟買票同一套登入：輸入 Email → 收 6 位數驗證碼 → 登入（session 存在 tk:session，買票那邊也一起登入）。
+     登入後向正式後台 /account/codes 拿這個 Email 買過的兌換碼，一組一組照原本的 redeemAny（主站 /verify）解鎖，
+     所以聽歌、下載、SIGNAL、信、留言、直播都照舊。已解鎖的手機不會被登出；手上的碼會順便記進帳號（/account/link）。 */
+  var ACCT_API = "https://the-sky-ost-api.anthonywen0693.workers.dev", ACCT_SK = "tk:session", ACCT_EK = "tk:email";
+  var AC = { e: "", busy: false, sentAt: 0, err: "" };
+  function acctSess() { try { return localStorage.getItem(ACCT_SK) || ""; } catch (e) { return ""; } }
+  function acctPost(path, body) {
+    var ac = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ac) ac.abort(); }, 12000);
+    return fetch(ACCT_API + path, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body), cache: "no-store", credentials: "omit", signal: ac ? ac.signal : undefined })
+      .then(function (r) { clearTimeout(tm); return r.json().catch(function () { return { ok: false, error: "http" + r.status }; }); }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function acctEsc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function acctPaint(card, state, opt, head, pg) {
+    var err = opt.err || "";
+    if (state === "login") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3><p class="m-s pg-sub">用購買時的 Email 登入，買過的專輯、SIGNAL 會自動打開。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-le">Email</label><input id="a2u-le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">寄驗證碼給我</button><button type="button" class="m-link" data-u="form">我有兌換碼</button></div></form>';
+      var le = card.querySelector("#a2u-le"); le.value = AC.e || A267.vals.e || acctKnownEmail();   /* V2-24：App 記得的 Email 直接帶入 */
+      if (opt.focus !== false) setTimeout(function () { try { le.focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
+    if (state === "otp") {
+      var wait = Math.max(0, 60 - Math.round((Date.now() - AC.sentAt) / 1000));
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">輸入驗證碼</h3><p class="m-s pg-sub">6 位數驗證碼已寄到<br><b>' + acctEsc(AC.e) + '</b><br>5 分鐘內有效。沒收到請看垃圾郵件。</p>' +
+        '<form class="m-f" novalidate><label for="a2u-o">驗證碼</label><input id="a2u-o" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位數"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
+        '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
+        '<div class="m-b"><button type="submit" class="pri">登入</button><button type="button" data-u="resend"' + (wait ? ' disabled' : '') + '>' + (wait ? "重寄（" + wait + " 秒後）" : "重寄驗證碼") + '</button><button type="button" class="m-link" data-u="login">改用別的 Email</button></div></form>';
+      var oi = card.querySelector("#a2u-o");
+      oi.addEventListener("input", function () { oi.value = oi.value.replace(/\D/g, "").slice(0, 6); if (oi.value.length === 6) acctLogin(); });
+      /* V2-36（CÉON 12/01 真機：驗證碼填不進去、跳來跳去）：原本倒數時每秒把整張卡重畫一次，輸入框每秒被換掉。
+         現在只改「重寄（xx 秒後）」那顆按鈕的字，輸入框不動 */
+      clearInterval(AC.tick);
+      if (wait) {
+        var rs = card.querySelector('[data-u="resend"]');
+        AC.tick = setInterval(function () {
+          if (!rs || !rs.isConnected) { clearInterval(AC.tick); return; }   /* 卡片換成別的畫面了 */
+          var w2 = Math.max(0, 60 - Math.round((Date.now() - AC.sentAt) / 1000));
+          rs.textContent = w2 ? "重寄（" + w2 + " 秒後）" : "重寄驗證碼"; rs.disabled = !!w2;
+          if (!w2) clearInterval(AC.tick);
+        }, 1000);
+      }
+      if (opt.focus !== false) setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} }, 40);
+      return;
+    }
+    /* nofind */
+    card.innerHTML = head + '<h3 id="a2u-t" class="m-t">還沒找到你的購買</h3><p class="m-s pg-sub">已經用 <b>' + acctEsc(AC.e) + '</b> 登入，但這個 Email 還沒有專輯或 SIGNAL 的紀錄。<br>如果是用別的 Email 買的，請改用那個 Email；或用信裡的兌換碼開啟一次，之後就會記在你的帳號。</p>' +
+      '<div class="m-b"><button type="button" class="pri" data-u="form">用兌換碼開啟</button><button type="button" data-u="login">改用別的 Email</button><button type="button" class="m-link" data-u="buy">還沒買？去購買</button></div>';
+  }
+  function acctSend(resend) {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    if (!resend) { var v = ((w.querySelector("#a2u-le") || {}).value || "").trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { a2UnlockPaint("login", { err: "Email 格式不對" }); return; } AC.e = v; A267.vals.e = v; }
+    if (w.classList.contains("pv")) { AC.sentAt = Date.now(); a2UnlockPaint("otp"); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/ticket/otp", { email: AC.e, purpose: "app" }).then(function (j) {
+      AC.busy = false;
+      if (j && j.ok && j.sent !== false) { AC.sentAt = Date.now(); a2UnlockPaint("otp"); return; }
+      var m = j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : j && j.error === "rate_ip" ? "寄太多次了，請過 10 分鐘再試" : j && j.error === "bad_email" ? "Email 格式不對" : "驗證碼沒有寄出去，請再試一次";
+      if (j && j.error === "rate" && AC.sentAt) { a2UnlockPaint("otp", { err: m }); return; }
+      a2UnlockPaint("login", { err: m, focus: false });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("login", { err: "暫時連不上，請再試一次", focus: false }); });
+  }
+  function acctLogin() {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    var otp = ((w.querySelector("#a2u-o") || {}).value || "").replace(/\D/g, "");
+    if (otp.length !== 6) { a2UnlockPaint("otp", { err: "請輸入 6 位數驗證碼" }); return; }
+    if (w.classList.contains("pv")) { a2UnlockPaint("nofind"); return; }
+    AC.busy = true; a2UnlockPaint("wait");
+    acctPost("/ticket/login", { email: AC.e, otp: otp }).then(function (j) {
+      if (!j || !j.ok || !j.session) { AC.busy = false; a2UnlockPaint("otp", { err: j && j.error === "otp_wrong" ? "驗證碼不對，請再看一次信" : j && j.error === "otp_expired" ? "驗證碼過期了，請按重寄" : "登入沒有成功，請再試一次" }); return; }
+      try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
+      acctRestore(true, function (n, why) {
+        AC.busy = false;
+        if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
+        if (why === "net" || why === "fail") { if (!a2UnlockEl()) a2UnlockOpen({ state: "login", focus: false, page: true }); a2UnlockPaint("login", { err: why === "fail" ? "找到你的購買，但這次沒有打開，請再試一次" : "暫時連不上，請再試一次", focus: false }); return; }
+        if (!a2UnlockEl()) a2UnlockOpen({ state: "nofind", focus: false }); else a2UnlockPaint("nofind");
+      });
+    }).catch(function () { AC.busy = false; a2UnlockPaint("otp", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 手上已經有的碼（已解鎖的手機）→ 記進帳號；不會改動這支手機的解鎖 */
+  function acctHeld() {
+    var out = [], u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {}, vv = lsGet(LS.vids, null) || {};
+    if (u.code) out.push(u.code); if (f.code) out.push(f.code);
+    for (var k in vv) if (vv[k] && vv[k].code) out.push(vv[k].code);
+    return out.filter(function (c, i, a) { return c && a.indexOf(c) === i && !/^W1\./.test(c); });
+  }
+  /* 登入後：先把手上的碼記進帳號，再拿帳號裡所有的碼，這支手機還沒有的一組一組解鎖。cb(解鎖了幾組, 原因) */
+  function acctRestore(loud, cb) {
+    var sess = acctSess(); if (!sess) { if (cb) cb(0, "nosess"); return; }
+    var held = acctHeld();
+    var linkP = held.length ? acctPost("/account/link", { session: sess, codes: held }).catch(function () { return null; }) : Promise.resolve(null);
+    linkP.then(function () { return acctPost("/account/codes", { session: sess }); }).then(function (j) {
+      if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); if (cb) cb(0, j && (j.error === "need_login" || j.error === "need_otp") ? "nosess" : "net"); return;   /* B595：兌換碼自動登入的（need_otp）不算帳號登入，也不登出購票 */ }
+      var em = j.email, have = acctHeld(), todo = (j.items || []).filter(function (x) { return x && x.code && have.indexOf(x.code) < 0; });
+      /* 專輯（含 799／全解鎖）先開，頻道、影片後開，成功畫面只跳一次 */
+      var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
+      todo.sort(function (a, b) { return rank(a.productId) - rank(b.productId); });
+      var n = 0, owned = (j.items || []).length > 0;
+      try { localStorage.setItem(ACCT_EK, em); } catch (e) {}
+      (function next(i) {
+        var it = todo[i];
+        if (i >= todo.length) { if (cb) cb(n || (owned && !todo.length ? 1 : 0), n || (owned && !todo.length) ? "" : owned ? "fail" : "none"); return; }   /* 全部本來就開著＝成功；有找到但都沒打開＝fail */
+        redeemAny(em, todo[i].code, null, function (ok) { if (ok) n++; next(i + 1); });
+      })(0);
+    }).catch(function () { if (cb) cb(0, "net"); });
+  }
+  /* 開 App 時：有登入 → 一天對一次帳號（換手機登入過的、別支手機剛買的，都會自動補上；已經有的不重複） */
+  setTimeout(function () {
+    try {
+      if (!acctSess()) return;
+      var k = "sky:acctSync", last = Number(localStorage.getItem(k) || 0);
+      if (state.unlocked && Date.now() - last < 864e5) return;
+      localStorage.setItem(k, String(Date.now()));
+      acctRestore(false);
+    } catch (e) {}
+  }, 4000);
+  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); } };
+
+  /* V2-32（CÉON 12/01 改選 B，Figma「OWN 分頁（三個版本）」的 B）：已擁有專輯的 OWN 頁＝上面一列專輯（封面、名稱、播放鍵）＋兩組清單「我的專輯」「設定」。
+     只重排畫面：按鈕的 id 和原本的功能都不變。 */
+  var OC_IC = {
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><path d="M15.5 14.5h2"/>',
+    share: '<path d="M12 15V4M12 4l-4 4M12 4l4 4"/><path d="M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>',
+    swap: '<path d="M4 8h14M18 8l-3.5-3.5M18 8l-3.5 3.5M20 16H6M6 16l3.5-3.5M6 16l3.5 3.5"/>',
+    doc: '<path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',
+    star: '<path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    ticket: '<path d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5V11a1.5 1.5 0 000 3v2.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 16.5V14a1.5 1.5 0 000-3V8.5z"/><path d="M14 8v8" stroke-dasharray="1.6 2"/>'
+  };
+  var OC_CH = '<svg class="oc-ch" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 2.5 9 8 3.5 13.5"/></svg>';   /* V2-33：每一列用同一個箭頭 */
+  function ocIcon(k) { return '<svg class="oc-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OC_IC[k] + '</svg>'; }
+  function ownCInit() {
+    var sec = $("screen-purchase"), view = $("unlock-done-view"), card = view && view.querySelector(".pass-card.own-u"); if (!sec || !card) return;
+    var EN = window.SKY_LANG === "en";
+    sec.classList.add("own-bv");
+    if (!$("own-b-head")) {
+      var title = card.querySelector(".own-collection-title"), cnt = $("pass-count"), play = $("btn-goto-player");
+      var head = document.createElement("div"); head.id = "own-b-head";
+      var img = document.createElement("img"); img.id = "own-b-cover"; img.alt = ""; img.decoding = "async"; img.src = SKY_COVER;
+      var info = document.createElement("div"); info.className = "ob-info"; if (title) info.appendChild(title); if (cnt) info.appendChild(cnt);
+      head.appendChild(img); head.appendChild(info); if (play) head.appendChild(play);
+      var lab1 = document.createElement("div"); lab1.className = "ob-sec"; lab1.id = "own-b-l1";
+      var list = document.createElement("div"); list.id = "own-b-list"; list.className = "ob-list";
+      ["btn-acard", "btn-share", "btn-xfer", "btn-upgrade"].forEach(function (id) { var b0 = $(id); if (b0) list.appendChild(b0); });
+      var note = $("xfer-note");
+      card.insertBefore(head, card.firstChild); card.appendChild(lab1); card.appendChild(list); if (note) card.appendChild(note);
+      /* 設定：原本的清單整組打開（不用再按「更多設定」），補上隱私權政策、聯絡客服兩列 */
+      var menu = $("own-menu"), box = $("om-more-box"), home = $("om-home");
+      if (menu) { var lab2 = document.createElement("div"); lab2.className = "ob-sec"; lab2.id = "own-b-l2"; menu.parentNode.insertBefore(lab2, menu); }
+      if (home) home.classList.remove("om-hl");
+      var svc = sec.querySelector(".legal-foot .own-service"); if (svc) svc.open = true;   /* V2-33：公司名稱、統編、客服信箱直接顯示在最下面 */
+      /* V2-34（CÉON 12/01：「分成三大塊，重要的放上面，剩下的整合在同一個功能裡」）：
+         ① 專輯 ② 我的專輯 ③ 設定（只有一列「設定與說明」，點進去才看到加入主畫面、語言、通知、使用規則、隱私權政策、聯絡客服、輸入兌換碼） */
+      var l3 = document.createElement("div"); l3.className = "ob-sec"; l3.id = "own-b-l3";
+      var sl = document.createElement("div"); sl.className = "ob-list"; sl.id = "own-b-setlist";
+      var so = document.createElement("button"); so.type = "button"; so.id = "own-set-open"; sl.appendChild(so);
+      card.appendChild(l3); card.appendChild(sl);
+      var shd = document.createElement("div"); shd.id = "own-set-head";
+      shd.innerHTML = '<button type="button" id="own-set-back"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg><span></span></button><h2 id="own-set-title"></h2>';
+      if (menu) menu.parentNode.insertBefore(shd, menu);
+      var setClose = function (fromUI) { if (!sec.classList.contains("own-set-on")) return; sec.classList.remove("own-set-on"); sec.scrollTop = 0; if (fromUI && window.SKY_BACK) window.SKY_BACK.done("ownset"); };
+      so.addEventListener("click", function () {
+        try { hap(8); } catch (e) {}
+        sec.classList.add("own-set-on"); sec.scrollTop = 0;
+        if (window.SKY_BACK) window.SKY_BACK.push("ownset", function () { setClose(false); });   /* 手機的返回／左滑：只關設定，不離開 App */
+      });
+      $("own-set-back").addEventListener("click", function () { try { hap(8); } catch (e) {} setClose(true); });
+      if (box) {
+        box.hidden = false;
+        var pv = document.createElement("button"); pv.type = "button"; pv.className = "om-row"; pv.id = "om-privacy"; pv.setAttribute("data-open-terms", "privacy");
+        var ct = document.createElement("a"); ct.className = "om-row"; ct.id = "om-contact"; ct.href = "mailto:heartbeats0693@gmail.com";
+        box.appendChild(pv); box.appendChild(ct);
+        var rd0 = $("btn-redeem-owned"); if (rd0) { rd0.classList.add("om-row"); box.appendChild(rd0); }   /* V2-33：「輸入兌換碼」放進設定清單最後一列（原本是清單外的一個框，被播放列壓住） */
+      }
+    }
+    var row = function (id, k, t, beta) { var b1 = $(id); if (b1) b1.innerHTML = ocIcon(k) + '<span class="oc-l">' + t + (beta ? ' <span class="beta-b">Beta</span>' : '') + '</span>' + OC_CH; };
+    row("btn-acard", "wallet", EN ? "Wallet album card" : "Wallet 專輯卡", true); row("btn-share", "share", EN ? "Share with a friend" : "分享給朋友"); row("btn-xfer", "swap", EN ? "Transfer album" : "轉讓專輯");
+    var up = $("btn-upgrade"); if (up && !up.querySelector(".oc-ic")) up.insertAdjacentHTML("afterbegin", ocIcon("star"));
+    var mrow = function (id, k, t) { var b2 = $(id); if (b2) b2.innerHTML = '<i class="om-ic" aria-hidden="true">' + ocIcon(k) + '</i><span class="om-l"><span class="om-t">' + t + '</span></span><i class="om-ch" aria-hidden="true">' + OC_CH + '</i>'; };
+    mrow("om-privacy", "doc", EN ? "Privacy Policy" : "隱私權政策"); mrow("om-contact", "mail", EN ? "Contact us" : "聯絡客服");
+    var rd1 = $("btn-redeem-owned"); if (rd1 && rd1.classList.contains("om-row")) rd1.innerHTML = '<i class="om-ic" aria-hidden="true">' + ocIcon("ticket") + '</i><span class="om-l"><span class="om-t om-rd-t">' + (EN ? "Enter code" : "輸入兌換碼") + '</span></span><i class="om-ch" aria-hidden="true">' + OC_CH + '</i>';
+    var mn = $("own-menu"); if (mn) Array.prototype.forEach.call(mn.querySelectorAll(".om-ch"), function (c) { if (!c.querySelector(".oc-ch")) c.innerHTML = OC_CH; });   /* 原本的列也換成同一個箭頭 */
+    $("own-b-l1").textContent = EN ? "My album" : "我的專輯"; var l2 = $("own-b-l2"); if (l2) l2.textContent = EN ? "Settings" : "設定";
+    $("own-b-l3").textContent = EN ? "Settings" : "設定";
+    var so2 = $("own-set-open"); if (so2) so2.innerHTML = ocIcon("gear") + '<span class="oc-l">' + (EN ? "Settings & help" : "設定與說明") + '</span>' + OC_CH;
+    var bk = $("own-set-back"); if (bk) bk.querySelector("span").textContent = EN ? "Back" : "返回";
+    var stt = $("own-set-title"); if (stt) stt.textContent = EN ? "Settings & help" : "設定與說明";
+    var n = TOTAL, total = Math.max(n, (CFG.albumPass || {}).plannedTotal || 10), no = ""; try { no = localStorage.getItem("sky:acardNo") || ""; } catch (e) {}   /* THE SKY 對外說的是全 10 首 */
+    var pc = $("pass-count"); if (pc) pc.textContent = (/^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") + "・" : "") + (EN ? n + " of " + total + " tracks unlocked" : "已解鎖 " + n + "／" + total + " 首");
+    var pl = $("btn-goto-player"); if (pl) { pl.setAttribute("aria-label", EN ? "Play my album" : "播放我的專輯"); pl.innerHTML = '<svg class="oc-pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor"/></svg>'; }
+    try { ownSetInit(); } catch (e) {}
+  }
+  /* V2-35（CÉON 12/01「照這版，就這版」：Figma「OWN 設定與說明（帳號卡）」，照他給的 Pinterest 參考圖）：
+     「設定與說明」那一層換成：帳號卡（頭像、暱稱、遮住的 Email）→ 語言、通知 → 使用規則、隱私權政策 → 加入主畫面、輸入兌換碼 → 登出 → 需要幫忙。
+     每一列都去按原本的那顆按鈕（功能、後台都不變）。頭像只存在這支手機（縮成 256px 存 localStorage），不上傳。
+     登出（CÉON 選最安全的）：只清這支手機的登入，不呼叫後台；專輯、SIGNAL、頭像、暱稱照留。 */
+  var OS_AV = "sky:avatar", OS_NICK = "album-the-sky:nick", OS_SURE = 0;
+  var OS_IC = {
+    globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 2.6 14.6 0 17M12 3.5c-2.6 2.4-2.6 14.6 0 17"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15l1.5-2z"/><path d="M10 20.5a2 2 0 004 0"/>',
+    book: '<path d="M4 5.5L12 7l8-1.5v13L12 20l-8-1.5z"/><path d="M12 7v13"/>',
+    doc: '<path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z"/><path d="M9.5 12h5M9.5 15.5h5"/>',
+    home: '<path d="M4 11l8-7 8 7v8.5a.5.5 0 01-.5.5H15v-6H9v6H4.5a.5.5 0 01-.5-.5V11z"/>',
+    ticket: '<path d="M4 8.5A1.5 1.5 0 015.5 7h13A1.5 1.5 0 0120 8.5V11a1.5 1.5 0 000 3v2.5a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 16.5V14a1.5 1.5 0 000-3V8.5z"/>',
+    out: '<path d="M14 4h4.5a1.5 1.5 0 011.5 1.5v13a1.5 1.5 0 01-1.5 1.5H14"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+    inn: '<path d="M10 4H5.5A1.5 1.5 0 004 5.5v13A1.5 1.5 0 005.5 20H10"/><path d="M14 8l4 4-4 4M18 12H8"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 014.8.9c0 1.7-2.4 2-2.4 3.5"/><path d="M12 16.8h.01" stroke-width="2.4"/>',
+    ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 01-1.5 1.5h-11A1.5 1.5 0 014 18.5v-11A1.5 1.5 0 015.5 6H10"/>',
+    cam: '<path d="M4 8.5A1.5 1.5 0 015.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0120 8.5v9a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 17.5v-9z"/><circle cx="12" cy="13" r="3.2"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    chev: '<path d="M9 5l7 7-7 7"/>',
+    wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M15.5 14.5h2"/>',
+    share: '<path d="M12 15V4M12 4l-4 4M12 4l4 4M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>',
+    swap: '<path d="M4 8h14M18 8l-3.5-3.5M18 8l-3.5 3.5M20 16H6M6 16l3.5-3.5M6 16l3.5 3.5"/>',
+    star: '<path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/>',
+    play: '<path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" stroke="none"/>'
+  };
+  function osShown(id) { var b = $(id); return !!(b && !b.hidden && !b.classList.contains("hidden") && b.style.display !== "none"); }   /* 原本那顆按鈕有沒有出現（照原本的規則決定這一列要不要出現） */
+  function osI(k, c) { return '<svg class="' + (c || "os-ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OS_IC[k] + '</svg>'; }
+  function osRow(id, k, right) { return '<button type="button" class="os-row" id="' + id + '">' + osI(k) + '<span class="os-tx"><b></b><small></small></span>' + osI(right || "chev", "os-ch") + '</button>'; }
+  function osGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function osMask(e) { e = String(e || ""); var i = e.indexOf("@"); return i > 0 ? e.charAt(0) + "***" + e.slice(i) : e; }
+  function osTile(el, big) {
+    var av = osGet(OS_AV), nick = osGet(OS_NICK).trim(), em = acctKnownEmail();
+    var ch = (Array.from(nick || em || "")[0] || "").toUpperCase();   /* B595：表情符號開頭不會切成半個字 */
+    el.innerHTML = (av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : '<span class="os-ini">' + (ch ? acctEsc(ch) : "♪") + '</span>') + '<i class="os-cam">' + osI("cam") + '</i>';
+  }
+  function osLoggedIn() {   /* V2-43：手機裡有這個人的任何東西（登入、專輯、SIGNAL）就顯示「登出」；只用兌換碼開過專輯的人也要能登出 */
+    if (acctSess() || osGet("tk:session")) return true;
+    var u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {};
+    return !!(u.unlocked || f.unlocked);
+  }
+  function ownSetPaint() {
+    var v = $("own-set-view"); if (!v) return;
+    var EN = window.SKY_LANG === "en", L = function (z, e) { return EN ? e : z; };
+    var t = function (id, a, b) { var r = $(id); if (!r) return; r.querySelector("b").textContent = a; r.querySelector("small").textContent = b || ""; };
+    $("os-h1").textContent = "OWN"; $("os-h2").textContent = L("你的專輯和帳號。", "Your album and account.");
+    /* V2-37：專輯卡＋我的專輯（每一列照原本那顆按鈕有沒有出現） */
+    var nT = TOTAL, tot = Math.max(nT, (CFG.albumPass || {}).plannedTotal || 10), no = ""; try { no = localStorage.getItem("sky:acardNo") || ""; } catch (e) {}
+    $("os-alb-l").textContent = "CHANCE";   /* 原本也寫「我的專輯」，跟下面的分區名稱連著出現兩次 */
+    $("os-alb-c").textContent = EN ? nT + " of " + tot + " tracks unlocked" : "已解鎖 " + nT + "／" + tot + " 首";
+    $("os-alb-s").textContent = (/^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") + (EN ? " · " : "・") : "") + L("點一下播放", "Tap to play");
+    var ai = $("os-alb-img"); if (ai && !ai.getAttribute("src")) ai.src = SKY_COVER;
+    $("os-sec1").textContent = L("我的專輯", "My album"); $("os-sec2").textContent = L("設定", "Settings");
+    t("os-acard", "Wallet " + L("專輯卡", "album card"), L("把專輯放進 Apple 錢包", "Put your album in Apple Wallet"));
+    var acb = $("os-acard").querySelector("b"); if (acb && !acb.querySelector(".os-beta")) acb.insertAdjacentHTML("beforeend", ' <span class="os-beta">Beta</span>');
+    t("os-share", L("分享給朋友", "Share with a friend"), L("送朋友試聽", "Let a friend listen"));
+    t("os-xfer", L("轉讓專輯", "Transfer album"), L("把專輯轉給別人", "Give your album to someone else"));
+    t("os-up", L("解鎖 SIGNAL 頻道", "Unlock SIGNAL channel"), L("補 NT$500，看 Chance 的私訊頻道", "Add NT$500 for Chance's private channel"));
+    $("os-acard").hidden = !osShown("btn-acard"); $("os-share").hidden = !osShown("btn-share"); $("os-xfer").hidden = !osShown("btn-xfer"); $("os-up").hidden = !osShown("btn-upgrade");
+    var osS1 = $("os-acard").hidden && $("os-share").hidden && $("os-xfer").hidden && $("os-up").hidden; $("os-sec1").style.display = osS1 ? "none" : ""; $("os-acard").parentNode.style.display = osS1 ? "none" : "";   /* B595：這一區沒有任何一列（買了全解鎖）就整區不顯示，不留空框 */
+    var xn = $("xfer-note"), xo = $("os-xnote"); if (xo) { var xs = xn && !xn.classList.contains("hidden") ? xn.textContent.trim() : ""; xo.hidden = !xs; xo.textContent = xs; }
+    $("os-back").setAttribute("aria-label", L("返回", "Back"));
+    var nick = osGet(OS_NICK).trim(), em = acctKnownEmail();
+    $("os-acc-l").textContent = L("我的帳號", "My account");
+    $("os-acc-n").textContent = nick || L("還沒取暱稱", "No nickname yet");
+    $("os-acc-e").textContent = em ? osMask(em) : L("還沒登入", "Not signed in");
+    $("os-acc-s").textContent = L("編輯個人資料", "Edit profile");
+    osTile($("os-acc-av"));
+    t("os-lang", L("語言", "Language"), EN ? "English" : "中文");
+    var pb = $("a2-push"), pst = pb && pb.querySelector(".a2-or") ? pb.querySelector(".a2-or").textContent.trim() : "";
+    var pr = $("os-push"), canHome = !!(A2 && A2.mobile && !A2.standalone);
+    pr.hidden = !pb && !canHome;
+    t("os-push", L("通知", "Notifications"), pb ? (pst === "已開啟" || pst === "On" ? L("已開啟，有新動態會告訴你", "On. We'll tell you about updates") : pst === "已關閉" || pst === "Off" ? L("已關閉", "Off") : L("還沒開啟", "Not turned on yet")) : L("加入主畫面後就能開啟", "Add to Home Screen first"));
+    t("os-rules", L("使用規則", "Rules & Policies"), L("專輯、票券與退費", "Album, tickets and refunds"));
+    t("os-priv", L("隱私權政策", "Privacy Policy"), L("我們怎麼使用你的資料", "How we use your data"));
+    var oh = $("om-home"); $("os-home").hidden = !!(oh && oh.hidden);
+    t("os-home", L("加入主畫面", "Add to Home Screen"), L("像 App 一樣從桌面打開", "Open it like an app"));
+    t("os-code", L("輸入兌換碼", "Enter code"), L("有兌換碼就在這裡輸入", "Got a code? Enter it here"));
+    var lo = $("os-out"), inn = osLoggedIn(), sure = inn && Date.now() - OS_SURE < 4000;   /* 「再按一次登出」那 4 秒內，畫面重畫也要留著 */
+    lo.classList.toggle("os-in", !inn); lo.classList.toggle("os-sure", sure);
+    lo.innerHTML = osI(inn ? "out" : "inn") + '<b>' + (!inn ? L("用 Email 登入", "Sign in with email") : sure ? L("再按一次登出", "Tap again to sign out") : L("登出", "Sign out")) + '</b>';
+    t("os-help", L("需要幫忙？", "Need help?"), L("寫信給客服，我們會回你", "Email us and we'll reply"));
+    var sg = $("os-lang-seg"); if (sg) Array.prototype.forEach.call(sg.querySelectorAll("button"), function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-l") === (EN ? "en" : "zh"))); });
+    var pf = $("own-prof-view"); if (pf) {
+      $("op-h1").textContent = L("編輯個人資料", "Edit profile"); $("op-h2").textContent = L("照片只存在這支手機，不會上傳。", "Your photo stays on this phone. It is never uploaded.");
+      $("op-back").setAttribute("aria-label", L("返回", "Back"));
+      $("op-pick-t").textContent = L("更換照片", "Change photo"); $("op-nl").textContent = L("暱稱（留言時顯示的名字）", "Nickname (shown on your comments)");
+      $("op-note").textContent = L("別人看不到你的照片，換手機要重新選。", "Nobody else can see it. On a new phone, pick it again.");
+      $("op-save").textContent = L("儲存", "Save"); $("op-nick").placeholder = L("你的名字或暱稱", "Your name or nickname");
+    }
+  }
+  function ownSetInit() {
+    var sec = $("screen-purchase"), menu = $("own-menu"); if (!sec || !menu) return;
+    if ($("own-set-view")) { ownSetPaint(); return; }
+    var v = document.createElement("div"); v.id = "own-set-view"; v.setAttribute("data-no-translate", "");
+    v.innerHTML =
+      '<button type="button" class="os-round" id="os-back">' + osI("back") + '</button>' +
+      '<h2 class="os-h1" id="os-h1"></h2><p class="os-h2" id="os-h2"></p>' +
+      '<button type="button" class="os-card os-acc" id="os-acc"><span class="os-acc-tx"><small id="os-acc-l"></small><b id="os-acc-n"></b><span id="os-acc-e"></span><small id="os-acc-s"></small></span><span class="os-av" id="os-acc-av"></span></button>' +
+      /* V2-37（CÉON 12/01「我一點進去，應該是黑色這個新的頁面」）：OWN 外層就是這一頁：專輯卡＋我的專輯，再接設定 */
+      '<button type="button" class="os-card os-acc" id="os-alb"><span class="os-acc-tx"><small id="os-alb-l"></small><b>THE SKY</b><span id="os-alb-c"></span><small id="os-alb-s"></small></span><span class="os-av os-cover"><img alt="" id="os-alb-img"><i class="os-cam os-play">' + osI("play") + '</i></span></button>' +
+      '<p class="os-sec" id="os-sec1"></p>' +
+      '<div class="os-card">' + osRow("os-acard", "wallet") + osRow("os-share", "share") + osRow("os-xfer", "swap") + osRow("os-up", "star") + '</div>' +
+      '<p class="os-note" id="os-xnote" hidden></p>' +
+      '<p class="os-sec" id="os-sec2"></p>' +
+      '<div class="os-card">' + osRow("os-lang", "globe") + '<div class="os-seg" id="os-lang-seg" hidden><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></div>' + osRow("os-push", "bell") + '</div>' +
+      '<div class="os-card">' + osRow("os-rules", "book") + osRow("os-priv", "doc") + '</div>' +
+      '<div class="os-card">' + osRow("os-home", "home") + osRow("os-code", "ticket") + '</div>' +
+      '<button type="button" class="os-out" id="os-out"></button>' +
+      '<div class="os-card">' + osRow("os-help", "help", "ext") + '</div>';
+    var p = document.createElement("div"); p.id = "own-prof-view"; p.setAttribute("data-no-translate", "");
+    p.innerHTML =
+      '<button type="button" class="os-round" id="op-back">' + osI("back") + '</button>' +
+      '<h2 class="os-h1" id="op-h1"></h2><p class="os-h2" id="op-h2"></p>' +
+      '<div class="os-card op-card"><label class="op-pick"><span class="os-av os-av-big" id="op-av"></span><span class="op-pick-t" id="op-pick-t"></span><input type="file" id="op-file" accept="image/*"></label>' +
+      '<label class="op-nl" id="op-nl" for="op-nick"></label><input type="text" id="op-nick" maxlength="12" autocomplete="off">' +
+      '<p class="op-note" id="op-note"></p><button type="button" class="op-save" id="op-save"></button></div>';
+    menu.parentNode.insertBefore(v, menu); menu.parentNode.insertBefore(p, menu);
+    var tap = function (id, fn) { $(id).addEventListener("click", function (e) { try { hap(8); } catch (x) {} fn(e); }); };
+    var clk = function (id) { var b = $(id); if (b) b.click(); };
+    tap("os-back", function () { var b = $("own-b-back"); if (b) b.click(); });   /* V2-37：這頁就是 OWN 外層，返回＝原本 OWN 左上角的返回 */
+    tap("os-alb", function () { clk("btn-goto-player"); try { if (audio.paused) togglePlay(); } catch (e) {} });   /* 卡片寫「點一下播放」：到播放頁並且真的開始播（在手指按下的同一刻呼叫，iPhone 才允許出聲） */
+    tap("os-acard", function () { clk("btn-acard"); });
+    tap("os-share", function () { clk("btn-share"); });
+    tap("os-xfer", function () { clk("btn-xfer"); });
+    tap("os-up", function () { clk("btn-upgrade"); });
+    tap("os-lang", function () { var sg = $("os-lang-seg"); sg.hidden = !sg.hidden; });
+    Array.prototype.forEach.call($("os-lang-seg").querySelectorAll("button"), function (b) {
+      b.addEventListener("click", function () { var l = b.getAttribute("data-l"); if (l === (window.SKY_LANG === "en" ? "en" : "zh")) { $("os-lang-seg").hidden = true; return; } skyLangSet(l); });
+    });
+    tap("os-push", function () {
+      if ($("a2-push")) { clk("a2-push"); setTimeout(ownSetPaint, 1200); setTimeout(ownSetPaint, 5000); return; }
+      if (window.skyBanner) window.skyBanner({ id: "ospush", title: window.SKY_LANG === "en" ? "Add to Home Screen first" : "先把 App 加入主畫面", body: window.SKY_LANG === "en" ? "Open it from your Home Screen, then turn on notifications here." : "從主畫面打開 App，再回到這裡開啟通知。", ms: 5000 });
+    });
+    tap("os-rules", function () { if (window.__openTerms) window.__openTerms("rules"); });
+    tap("os-priv", function () { if (window.__openTerms) window.__openTerms("privacy"); });
+    tap("os-home", function () { clk("om-home"); });
+    tap("os-code", function () { a2OwnRedeemPage({ state: "form" }); });   /* V2-37：「輸入兌換碼」直接開兌換碼表單（原本那顆按鈕開的是 Email 登入） */
+    tap("os-help", function () { location.href = "mailto:heartbeats0693@gmail.com"; });
+    var sureT = 0;
+    tap("os-out", function () {
+      if (!osLoggedIn()) { a2OwnRedeemPage(); return; }
+      if (OS_SURE && Date.now() - OS_SURE < 600) return;   /* B595：手指連點兩下不算（要看到「再按一次登出」再按） */
+      if (Date.now() - OS_SURE >= 4000) {   /* 先問一次：按鈕變成「再按一次登出」，4 秒沒按就變回來 */
+        OS_SURE = Date.now(); ownSetPaint();
+        clearTimeout(sureT); sureT = setTimeout(ownSetPaint, 4050); return;
+      }
+      clearTimeout(sureT); OS_SURE = 0;
+      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
+      try {
+        [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
+        /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
+           用 Email 登入（或兌換碼）就全部回來；抽到的卡留著（買過的人雲端有備份）。仍然不呼叫後台 */
+        [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta"].forEach(function (k) { localStorage.removeItem(k); });
+        for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
+        localStorage.setItem("tk:loggedout", "1");
+      } catch (e) {}
+      try { sessionStorage.setItem("sky:osOut", "1"); sessionStorage.setItem("sky-lang-back", "purchase"); } catch (e) {}
+      location.reload();   /* 重新打開一次，整個 App（含票務）都換成登出的樣子 */
+    });
+    /* 帳號卡 → 編輯個人資料 */
+    var draft = null;
+    var profClose = function (fromUI) { if (!sec.classList.contains("own-prof-on")) return; sec.classList.remove("own-prof-on"); sec.scrollTop = 0; draft = null; ownSetPaint(); if (fromUI && window.SKY_BACK) window.SKY_BACK.done("ownprof"); };
+    var profPaintAv = function () { var el = $("op-av"); if (draft) { el.innerHTML = '<img alt="" src="' + draft + '"><i class="os-cam">' + osI("cam") + '</i>'; } else osTile(el); };
+    tap("os-acc", function () {
+      draft = null; $("op-nick").value = osGet(OS_NICK).trim(); profPaintAv(); ownSetPaint();
+      sec.classList.add("own-prof-on"); sec.scrollTop = 0;
+      if (window.SKY_BACK) window.SKY_BACK.push("ownprof", function () { profClose(false); });
+    });
+    tap("op-back", function () { profClose(true); });
+    $("op-file").addEventListener("change", function () {
+      var f = this.files && this.files[0], inp = this; if (!f) return;
+      var EN = window.SKY_LANG === "en", fail = function () { if (window.skyBanner) window.skyBanner({ id: "osav", title: EN ? "Couldn't use this photo" : "這張照片讀不到", body: EN ? "Please pick another photo." : "請換一張照片試試。", ms: 4200 }); };
+      var url = ""; try { url = URL.createObjectURL(f); } catch (e) { fail(); return; }
+      var im = new Image();
+      im.onload = function () {   /* 從中間切成正方形，縮成 256px（只存在手機，所以要小） */
+        try {
+          var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
+          c.getContext("2d").drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
+          draft = c.toDataURL("image/jpeg", 0.85); profPaintAv();
+        } catch (e) { fail(); }
+        try { URL.revokeObjectURL(url); } catch (e) {} inp.value = "";
+      };
+      im.onerror = function () { fail(); try { URL.revokeObjectURL(url); } catch (e) {} inp.value = ""; };
+      im.src = url;
+    });
+    tap("op-save", function () {
+      var EN = window.SKY_LANG === "en", nk = Array.from(($("op-nick").value || "").trim()).slice(0, 12).join(""), ok = true;   /* B595：一個表情符號算一個字 */
+      try { if (nk) localStorage.setItem(OS_NICK, nk); else localStorage.removeItem(OS_NICK); } catch (e) { ok = false; }   /* B595：清空就是不要暱稱 */
+      if (draft) { try { localStorage.setItem(OS_AV, draft); } catch (e) { ok = false; } }
+      if (window.skyBanner) window.skyBanner({ id: "osav", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
+      if (ok) profClose(true);
+    });
+    ownSetPaint();
+    /* 原本那幾顆按鈕被別的程式打開／藏起來（例如 Wallet 卡、轉讓、升級、轉讓中的說明）→ 這頁跟著更新 */
+    try {
+      var moT = 0, mo = new MutationObserver(function () { clearTimeout(moT); moT = setTimeout(ownSetPaint, 60); });
+      ["btn-acard", "btn-share", "btn-xfer", "btn-upgrade", "xfer-note", "a2-push", "om-push-slot"].forEach(function (id) { var e = $(id); if (e) mo.observe(id === "om-push-slot" ? e.parentNode : e, { attributes: true, attributeFilter: ["class", "hidden", "style"], childList: true, subtree: true, characterData: true }); });
+    } catch (e) {}
+  }
+  /* V2-43：登出後重新打開一次，跳「已登出」（放在外面：登出後這支手機已經不是持有人，黑色那頁不會再建立） */
+  setTimeout(function () {
+    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); (function waitSplash(n) { if (document.getElementById("sky-splash") && n < 40) { setTimeout(function () { waitSplash(n + 1); }, 250); return; } setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "This phone no longer has your account. Sign in with your email to get everything back." : "這支手機已經沒有你的帳號了。用 Email 登入，專輯和設定就會回來。", ms: 5200 }); }, 600); })(0); } } catch (e) {}
+  }, 0);
+  function acctKnownEmail() {
+    var e = ""; try { e = localStorage.getItem(ACCT_EK) || ""; } catch (x) {}
+    if (!e) { var u = lsGet(LS.unlock, null) || {}; e = u.holder || u.email || ""; }
+    return String(e || "").trim().toLowerCase();
+  }
+  function acctDrop(sent) { try { if (!sent || localStorage.getItem(ACCT_SK) === sent) localStorage.removeItem(ACCT_SK); } catch (e) {} }
 
   /* ---------- B266T：主畫面 App 第一次打開的「正在開啟你的專輯」 ----------
      <head> 裡的小程式（window.__skyPair）在整頁還在下載時就先打 /premium/pair/redeem，拿到 email＋碼後立刻打主後端 /verify。
@@ -11466,6 +11952,9 @@ window.ALBUM_SWITCH = {
     return f;
   }
   function feedUnlockedQ() { return !!feedPassInfo().unlocked; }
+  /* V2-7 直播（第 1 階段）：給 live.js 用。誰可以看＝有 SIGNAL 的人，跟這裡的 feedPassInfo 同一套（錢包卡登入沒有碼，這一階段還不能看） */
+  window.skyLiveWho = function () { var f = feedPassInfo(); return { ok: !!f.unlocked, email: String(f.email || "").trim().toLowerCase(), code: f.card ? "" : String(f.code || "").trim(), card: !!f.card }; };
+  window.skyLivePauseMusic = function () { try { if (!audio.paused) audio.pause(); } catch (e) {} };
   function vidsOwned() {
     var v = lsGet(LS.vids, {}) || {}, c = cardRec();
     if (c) (c.ents.videos || []).forEach(function (pid) { if (!v[pid]) v[pid] = { card: true }; });   /* CARD1：只有旗標，沒有碼 */
@@ -13401,11 +13890,11 @@ window.ALBUM_SWITCH = {
 <p>未滿 18 歲者購買本服務，應經法定代理人同意。</p>
 <div class="tm-meta">版本日期：2026 年 11 月 10 日</div>`;
   var RULES_HTML = DOC_EN ? `<h3>1. Your album</h3>
-<p>Your code never expires. On any phone or computer, enter the email you bought with + your code (OWN → "Purchased? Enter your code"). New phone or cleared data? Just enter them again — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to enter them once in each.</p>
+<p>Your album belongs to the email you bought it with. On any phone or computer, sign in with that email (OWN → "Already bought? Sign in with email"; we email you a 6-digit code) and it opens — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to sign in once in each. Your code still works as a backup if you can't receive email.</p>
 <h3>2. Your tickets</h3>
 <p>Tickets you buy appear in SHOP → "My tickets" and are emailed to you. On a new phone, sign in with the same email (we email you a verification code) to see them. At the door, show the QR code in the app or the email; if your phone can't show it, give your name and the last 4 digits of your mobile number. Each ticket admits once. To give a ticket to a friend, use "Transfer to a friend" in My tickets.</p>
 <h3>3. For you only</h3>
-<p>Your code and your ticket QR code are your keys. Please don't post, forward, resell or share them — a shared QR code can be used by someone else first.</p>
+<p>Your sign-in code, your redeem code and your ticket QR code are your keys. Please don't post, forward, resell or share them — a shared QR code can be used by someone else first.</p>
 <h3>4. For personal enjoyment</h3>
 <p>Songs, lyrics, videos and SIGNAL posts are for the buyer's personal enjoyment. Please don't record, download, re-share, distribute or use them commercially.</p>
 <h3>5. Comments</h3>
@@ -13414,12 +13903,12 @@ window.ALBUM_SWITCH = {
 <p>On iPhone, only the app opened from your Home Screen can receive notifications. To turn them off: Settings → Notifications → THE SKY.</p>
 <h3>7. Need help?</h3>
 <p>Email heartbeats0693@gmail.com from the address you bought with. Purchases, refunds and personal data follow the <b class="tm-link" data-open-terms="terms">Purchase Terms</b> and <b class="tm-link" data-open-terms="privacy">Privacy Policy</b>.</p>
-<div class="tm-meta">Updated: November 10, 2026</div>` : `<h3>一、你的專輯</h3>
-<p>兌換碼永久有效。在任何手機或電腦，用購買時的 email＋兌換碼就能開啟（OWN →「已購買？輸入兌換碼」）。換手機或清除瀏覽器資料，重新輸入一次即可，不用重買。主畫面 App 和 Safari 的資料是分開的，兩邊可能各要輸入一次。</p>
+<div class="tm-meta">Updated: December 2, 2026</div>` : `<h3>一、你的專輯</h3>
+<p>專輯屬於購買時的 Email。在任何手機或電腦，用這個 Email 收 6 位數驗證碼登入就能開啟（OWN →「已購買？用 Email 登入」），換手機也不用重買。主畫面 App 和 Safari 的資料是分開的，兩邊可能各要登入一次。收不到信時，兌換碼可以用來找回。</p>
 <h3>二、你的門票</h3>
 <p>買到的票會放在 SHOP →「我的票」，同時寄一封門票信到你的信箱。換手機時，用同一個 email 收驗證碼登入就看得到。入場時出示 App 或門票信裡的 QR；手機無法顯示時，報購買姓名＋手機後 4 碼核對。一張票只能入場一次。要把票給朋友，用「我的票」裡的「轉讓給朋友」。</p>
 <h3>三、只限本人使用</h3>
-<p>兌換碼和入場 QR，都等於你的鑰匙。請勿公開、轉傳、轉售或分享給他人；QR 被別人先拿去入場，就無法再用。</p>
+<p>登入驗證碼、兌換碼和入場 QR，都等於你的鑰匙。請勿公開、轉傳、轉售或分享給他人；QR 被別人先拿去入場，就無法再用。</p>
 <h3>四、內容僅供個人欣賞</h3>
 <p>歌曲、歌詞、影片與 SIGNAL 頻道內容，僅供購買者個人欣賞；請勿錄製、下載後轉傳、公開散布，或用於商業用途。</p>
 <h3>五、留言與互動</h3>
@@ -13428,7 +13917,7 @@ window.ALBUM_SWITCH = {
 <p>iPhone 只有從主畫面打開的 App 收得到通知。要關掉，可到 iPhone「設定 → 通知 → THE SKY」。</p>
 <h3>七、需要協助</h3>
 <p>請用購買時的 email 寄信到 heartbeats0693@gmail.com。購買、退款與個人資料，依 <b class="tm-link" data-open-terms="terms">《購買須知》</b> 與 <b class="tm-link" data-open-terms="privacy">《隱私權政策》</b> 辦理。</p>
-<div class="tm-meta">版本日期：2026 年 11 月 10 日</div>`;
+<div class="tm-meta">版本日期：2026 年 12 月 2 日</div>`;
   var sheet = document.getElementById("terms-sheet");
   if (!sheet) return;
   document.body.appendChild(sheet);   /* 脫離 app 容器堆疊脈絡，確保蓋過浮動按鈕 */
@@ -13458,6 +13947,7 @@ window.ALBUM_SWITCH = {
   function openTerms(which) { showDoc(which || "terms"); sheet.classList.remove("hidden"); try { window.SKY_BACK.push("terms", closeTerms); } catch (e) {} }
   function closeTerms() { sheet.classList.add("hidden"); try { window.SKY_BACK.done("terms"); } catch (e) {} }
   window.__openTerms = openTerms;
+  window.__skyDocs = { en: DOC_EN, terms: TERMS_HTML, privacy: PRIVACY_HTML, rules: RULES_HTML };   /* B595：條款更新畫面直接攤開全文 */
 
   sheet.addEventListener("click", function (e) {
     var t = e.target.closest(".tm-tab");
@@ -13476,7 +13966,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B594</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B595</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -13677,6 +14167,7 @@ window.skyBanner = function (o) {
 })();
 </script>
 <script src="shop-content.js?v=3" defer></script>
+<script src="live.js?v=L1" defer></script><!-- B595：LIVE 分頁（先不直播：只有頁面） -->
 <script src="shop-content-t314.js?v=B314T" defer></script>
 <script>
 /* B459T（CÉON 11/08）：開賣前 3 天（11/12 00:00–11/15 12:00 台北時間）還沒登入購票的人，打開 App 上方出現一條提醒。
@@ -13752,6 +14243,7 @@ window.skyBanner = function (o) {
   });
   var back = $("own-b-back");
   if (back) back.addEventListener("click", function () {
+    if (prev === "lucky" && window.skyGo) { window.skyGo("lucky"); return; }   /* B595：抽卡頁沒有自己的底部按鈕（在 LIVE 底下） */
     var nb = document.querySelector('.navbtn[data-screen="' + prev + '"]') || document.querySelector('.navbtn[data-screen="player"]');
     if (nb) nb.click();
   });
@@ -14255,6 +14747,241 @@ window.skyBanner = function (o) {
   }
   function tryShow() { if (!busy()) { show(); return; } if (++tries < 40) setTimeout(tryShow, 1500); }
   setTimeout(tryShow, 3500);
+})();
+</script>
+<style>
+/* V2-32：OWN 版面 B（已擁有專輯）。液態玻璃：模糊的照片當背景、上面一列專輯、兩組玻璃清單 */
+#screen-purchase.own-unlocked.own-bv{background:#060504!important;overflow-x:hidden}   /* V2-33：不改 position（這一頁本身就是捲動的容器；V2-30～32 改成 relative 之後整頁滑不動） */
+#screen-purchase.own-unlocked.own-bv::before{content:"";position:absolute;left:-8%;right:-8%;top:0;height:820px;background:radial-gradient(300px 300px at 12% 48%,rgba(214,182,111,.42),transparent 70%),radial-gradient(280px 280px at 92% 86%,rgba(214,182,111,.32),transparent 70%),url(assets/images/sky/own-hero-b.webp) center top/cover no-repeat;filter:blur(20px) brightness(.6);opacity:.9;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent);pointer-events:none;z-index:0}
+#screen-purchase.own-unlocked.own-bv > *{position:relative;z-index:1}
+#screen-purchase.own-unlocked.own-bv .legal-foot{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+#screen-purchase.own-unlocked.own-bv .own-b-hero{height:auto!important;max-height:none!important;aspect-ratio:auto!important;background:none!important}
+#screen-purchase.own-unlocked.own-bv .own-b-photo,#screen-purchase.own-unlocked.own-bv .own-b-shade,#screen-purchase.own-unlocked.own-bv .own-b-mast{display:none!important}
+#screen-purchase.own-unlocked.own-bv .own-b-top{position:relative!important;padding-bottom:6px}
+#screen-purchase.own-unlocked.own-bv .page-titles,#screen-purchase.own-unlocked.own-bv .pass-next{display:none!important}
+#screen-purchase.own-unlocked.own-bv #unlock-done-view{margin-top:10px!important;padding:0 20px}
+#screen-purchase.own-unlocked.own-bv .pass-card.own-u{margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+#own-b-head{display:flex;align-items:center;gap:14px;margin:0 0 22px}
+#own-b-cover{flex:none;width:68px;height:68px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,.4);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+#own-b-head .ob-info{flex:1;min-width:0}
+#own-b-head .own-collection-title > div{display:none}
+#screen-purchase.own-unlocked.own-bv #own-b-head .own-collection-title h1{margin:0!important;font:600 28px/1.25 "Noto Serif TC","Songti TC",Georgia,serif!important;color:#fff!important;letter-spacing:.01em!important;text-align:left;white-space:nowrap}
+#screen-purchase.own-unlocked.own-bv #own-b-head .own-collection-title{margin:0!important;padding:0!important;text-align:left}
+#screen-purchase.own-unlocked.own-bv .pass-count{display:block!important;padding:2px 0 0!important;border:0!important;margin:0!important;font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif!important;color:#D9D0C2!important;text-align:left}
+#screen-purchase.own-unlocked.own-bv .pass-play{flex:none;display:flex!important;align-items:center;justify-content:center;width:56px!important;height:56px!important;padding:0 0 0 3px!important;border-radius:50%!important;border:0;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8)!important;color:#17130B!important;box-shadow:0 10px 24px rgba(184,150,79,.3)}
+#screen-purchase.own-unlocked.own-bv .pass-play .oc-pl{width:24px;height:24px}
+.ob-sec{margin:0 4px 8px;font:500 15px/1.4 -apple-system,"PingFang TC",sans-serif;letter-spacing:.06em;color:#E6CB95;text-align:left}
+#screen-purchase.own-unlocked.own-bv #own-b-l2{display:none!important}
+#screen-purchase.own-unlocked.own-bv #own-b-l3{margin-top:22px}
+/* V2-34：三大塊。主畫面＝專輯＋我的專輯＋「設定與說明」一列；設定內容在點進去的那一層 */
+#own-set-head{display:none}
+#screen-purchase.own-unlocked.own-bv:not(.own-set-on) #own-menu,#screen-purchase.own-unlocked.own-bv:not(.own-set-on) #own-after,#screen-purchase.own-unlocked.own-bv:not(.own-set-on) .legal-foot{display:none!important}
+#screen-purchase.own-unlocked.own-bv:not(.own-set-on) #unlock-done-view{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#screen-purchase.own-unlocked.own-bv.own-set-on .own-b-hero,#screen-purchase.own-unlocked.own-bv.own-set-on #unlock-done-view{display:none!important}
+#screen-purchase.own-unlocked.own-bv.own-set-on #own-set-head{display:block;padding:calc(52px + env(safe-area-inset-top)) 20px 14px}
+#own-set-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 10px 0 0;border:0;background:none;color:#E6CB95;font:600 17px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+#own-set-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#own-set-title{margin:6px 4px 0;font:600 30px/1.25 "Noto Serif TC","Songti TC",Georgia,serif;color:#fff;text-align:left}
+#screen-purchase.own-unlocked.own-bv.own-set-on #own-set-head,#screen-purchase.own-unlocked.own-bv.own-set-on #own-menu,#screen-purchase.own-unlocked.own-bv.own-set-on .legal-foot{animation:ownSetIn .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ownSetIn{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#screen-purchase.own-unlocked.own-bv.own-set-on #own-set-head,#screen-purchase.own-unlocked.own-bv.own-set-on #own-menu,#screen-purchase.own-unlocked.own-bv.own-set-on .legal-foot{animation:none}}
+/* 玻璃清單（兩組共用）：Blender 的玻璃板當表面 */
+#screen-purchase.own-unlocked.own-bv .ob-list,#screen-purchase.own-unlocked.own-bv #own-menu{position:relative;border:0!important;border-radius:24px!important;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30))!important;-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 18px 44px rgba(0,0,0,.45);overflow:hidden}
+#screen-purchase.own-unlocked.own-bv .ob-list::before,#screen-purchase.own-unlocked.own-bv #own-menu::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:2}   /* V2-33：四邊一樣粗細的玻璃邊（原本用拉長的玻璃板，上邊的亮線只到一半，看起來歪） */
+#screen-purchase.own-unlocked.own-bv .ob-list > *,#screen-purchase.own-unlocked.own-bv #own-menu > *{position:relative;z-index:1}
+#screen-purchase.own-unlocked.own-bv #own-menu{margin:0 20px!important}
+/* 「我的專輯」的列 */
+#screen-purchase.own-unlocked.own-bv .ob-list > button{display:flex!important;align-items:center;gap:14px;width:100%;box-sizing:border-box;height:58px;min-height:0;margin:0!important;padding:0 14px 0 18px!important;border:0!important;border-radius:0!important;background:none!important;color:#F4EDE0!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;text-align:left;box-shadow:none}
+#screen-purchase.own-unlocked.own-bv .ob-list > button.hidden{display:none!important}
+#screen-purchase.own-unlocked.own-bv .ob-list > button:not(.hidden) ~ button:not(.hidden){border-top:1px solid rgba(255,255,255,.1)!important}
+#screen-purchase.own-unlocked.own-bv .ob-list > button:active{background:rgba(255,255,255,.06)!important;transform:none}
+.ob-list .oc-ic{flex:none;width:24px;height:24px;color:#E6CB95}.ob-list .oc-l{flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px}
+#screen-purchase.own-unlocked.own-bv .oc-ch{flex:none;width:11px!important;height:15px!important;color:#A99F8F!important;stroke:#A99F8F!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ch{flex:none;display:inline-flex;align-items:center;width:11px!important;height:15px!important;transform:none}
+.ob-list .beta-b{margin-left:0;font-size:15px;padding:0 9px;background:rgba(230,203,149,.16);border:1px solid rgba(230,203,149,.7);color:#E6CB95}
+#screen-purchase.own-unlocked.own-bv .ob-list .pass-unlock .ou-l{flex:1;font-size:17px;color:#F4EDE0}#screen-purchase.own-unlocked.own-bv .ob-list .pass-unlock .ou-r{font-size:16px}
+#screen-purchase.own-unlocked.own-bv .pass-xfer-note:not(.hidden){margin:12px 4px 0;font-size:15px;line-height:1.5;color:#D9D0C2}
+/* 「設定」的列（原本的清單，整組打開） */
+#screen-purchase.own-unlocked.own-bv #own-menu #om-more,#screen-purchase.own-unlocked.own-bv #own-menu #om-wallet{display:none!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-more-box{display:block!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .own-language summary{box-sizing:border-box;width:100%;height:58px!important;min-height:0!important;margin:0!important;padding:0 14px 0 18px!important;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#F4EDE0!important;background:none!important;text-decoration:none!important;border-radius:0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row .om-t,#screen-purchase.own-unlocked.own-bv #own-menu .om-row span{text-decoration:none!important}
+/* 「通知」那一列（別的程式放進來的）排成跟其他列一樣 */
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push{justify-content:space-between}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .a2-ol{display:flex;align-items:center;gap:14px;font:500 17px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#F4EDE0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .om-bell{display:inline-flex;flex:none;width:24px!important;height:24px!important;margin:0!important;color:#E6CB95!important}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .om-bell svg{width:24px!important;height:24px!important;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#screen-purchase.own-unlocked.own-bv #own-menu #a2-push .a2-or{display:flex;align-items:center;gap:8px;font:400 16px/1.3 -apple-system,"PingFang TC",sans-serif!important;letter-spacing:0!important;color:#A99F8F!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .own-language-value{margin-right:8px}
+#screen-purchase.own-unlocked.own-bv #own-menu .fl-redeem.hidden{display:none!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .fl-redeem:not(.hidden){display:flex!important;justify-content:flex-start!important;text-align:left!important;width:100%!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row .om-l{flex:1 1 auto!important;min-width:0}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .own-language summary{display:flex!important;align-items:center}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic{display:inline-flex;align-items:center;flex:none;width:24px!important;height:24px!important;margin:0 14px 0 0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic svg{width:24px!important;height:24px!important;stroke-width:1.7}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ch svg{width:11px!important;height:15px!important;color:#A99F8F!important;stroke:#A99F8F!important;stroke-width:1.6}
+#screen-purchase.own-unlocked.own-bv #own-menu .own-language-value{color:#A99F8F;font-size:16px}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic{margin-right:14px}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ic svg{width:24px;height:24px;color:#E6CB95}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row .om-l{flex:1;text-align:left}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-ch .oc-ch{width:18px;height:18px;color:#A99F8F}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-row,#screen-purchase.own-unlocked.own-bv #own-menu .lang-row{border-top:1px solid rgba(255,255,255,.1)!important}
+#screen-purchase.own-unlocked.own-bv #own-menu > :first-child{border-top:0!important}
+#screen-purchase.own-unlocked.own-bv #own-menu .om-more-box > :first-child{border-top:1px solid rgba(255,255,255,.1)!important}
+
+#screen-purchase.own-unlocked.own-bv .legal-foot{border-top:0!important;margin-top:8px!important}
+#screen-purchase.own-unlocked.own-bv .legal-foot .lf-links,#screen-purchase.own-unlocked.own-bv .legal-foot .own-service summary{display:none}
+#screen-purchase.own-unlocked.own-bv .legal-foot .own-service .lf-info{display:block;font-size:15px;line-height:1.6;color:#8E8576}
+/* V2-35：「設定與說明」那一層照 CÉON 給的參考圖（黑底、深灰卡片、細框、每列標題＋一行說明） */
+#own-set-view,#own-prof-view{display:none}
+/* V2-37（CÉON 12/01「我一點進去，應該是黑色這個新的頁面」）：已擁有專輯的 OWN 外層＝黑色這一頁；舊的照片頂部、玻璃清單、設定清單都不顯示（還在頁面裡，按鈕照舊被這一頁按） */
+#screen-purchase.own-unlocked.own-bv{background:#0A0A0A!important}
+#screen-purchase.own-unlocked.own-bv::before{display:none}
+.os-cam .os-ic{width:16px;height:16px;color:#111}
+#screen-purchase.own-unlocked.own-bv .own-b-hero,#screen-purchase.own-unlocked.own-bv .page-titles,#screen-purchase.own-unlocked.own-bv #unlock-done-view,#screen-purchase.own-unlocked.own-bv #own-set-head,#screen-purchase.own-unlocked.own-bv #own-menu,#screen-purchase.own-unlocked.own-bv #own-after,#screen-purchase.own-unlocked.own-bv #lang-row,#screen-purchase.own-unlocked.own-bv .legal-foot{display:none!important}
+#screen-purchase.own-unlocked.own-bv:not(.own-prof-on) #own-set-view,#screen-purchase.own-unlocked.own-bv.own-prof-on #own-prof-view{display:flex;flex-direction:column;gap:14px;padding:calc(50px + env(safe-area-inset-top)) 20px calc(150px + env(safe-area-inset-bottom))}
+#screen-purchase.own-unlocked.own-bv.own-prof-on #own-prof-view{animation:ownSetIn .3s cubic-bezier(.2,.8,.2,1) both}
+.os-cover img{width:100%;height:100%;border-radius:15px;object-fit:cover;display:block}
+.os-cam.os-play{width:32px;height:32px;right:-7px;bottom:-7px;background:#E6CB95}
+.os-cam.os-play .os-ic{width:15px;height:15px;margin-left:2px}
+.os-sec{margin:8px 2px -4px;font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;letter-spacing:.06em;text-align:left}
+.os-note{margin:-4px 4px 0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#CFCFCF;text-align:left}
+.os-note[hidden]{display:none}
+.os-tx b .os-beta{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid #5A5A5A;border-radius:999px;font:500 15px/1.4 -apple-system,sans-serif;color:#CFCFCF;vertical-align:1px}
+.os-round{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #262626;background:#141414;color:#F5F5F5;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-round svg{width:21px;height:21px}
+.os-h1{margin:10px 0 0;font:700 32px/1.3 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#F5F5F5;letter-spacing:.01em;text-align:left}
+.os-h2{margin:-8px 0 4px;font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+.os-card{display:flex;flex-direction:column;border-radius:18px;border:1px solid #262626;background:#141414;overflow:hidden}
+.os-acc{flex-direction:row;align-items:center;gap:14px;width:100%;padding:20px;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-acc:active,.os-row:active{background:#1C1C1C}
+.os-acc-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.os-acc-tx small{font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;letter-spacing:.04em}
+.os-acc-tx b{font:700 26px/1.35 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5;white-space:normal;overflow-wrap:anywhere}
+.os-acc-tx span{font:400 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#CFCFCF;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-av{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:16px;border:1px solid #262626;background:#1F1F1F}
+.os-av img{width:100%;height:100%;border-radius:15px;object-fit:cover;display:block}
+.os-ini{font:700 28px/1 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.os-cam{position:absolute;right:-6px;bottom:-6px;display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#F5F5F5;color:#111;border:2px solid #0A0A0A}
+.os-cam svg{width:16px;height:16px;stroke-width:1.8}
+.os-av-big{width:112px;height:112px;border-radius:22px}.os-av-big img{border-radius:21px}.os-av-big .os-ini{font-size:44px}
+.os-row{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:12px 16px 12px 18px;border:0;border-top:1px solid #242424;background:none;color:#F5F5F5;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.os-card > .os-row:first-child,.os-card > .os-row[hidden] + .os-row{border-top:0}
+.os-row[hidden]{display:none}
+.os-ic{flex:none;width:24px;height:24px;color:#F5F5F5}
+.os-ch{flex:none;width:18px;height:18px;color:#6A6A6A}
+.os-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.os-tx b{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.os-tx small{font:400 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E}
+.os-tx small:empty{display:none}
+.os-seg{display:flex;gap:6px;margin:0 16px 14px 56px;padding:4px;border-radius:12px;background:#0D0D0D;border:1px solid #2A2A2A}
+.os-seg[hidden]{display:none}
+.os-seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:#A5A5A5;font:500 16px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+.os-seg button[aria-checked="true"]{background:#F5F5F5;color:#111}
+.os-out{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;min-height:58px;margin:0;padding:0 18px;border-radius:16px;border:1.2px solid rgba(229,83,75,.9);background:rgba(229,83,75,.06);color:#E5534B;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .2s}
+.os-out svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.os-out b{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif}
+.os-out.os-sure{background:#E5534B;color:#fff}
+.os-out.os-in{border-color:#3A3A3A;background:#141414;color:#F5F5F5}
+.op-card{align-items:stretch;gap:14px;padding:24px 20px 22px}
+.op-pick{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.op-pick input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:200px}   /* 整塊（頭像＋更換照片）都是選照片的按鈕：手指直接點在檔案欄位上，iPhone 才一定會跳出選照片 */
+.op-pick-t{font:500 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F5F5F5}
+.op-nl{font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+#op-nick{width:100%;box-sizing:border-box;min-height:54px;margin-top:-6px;padding:0 16px;border-radius:14px;border:1px solid #3A3A3A;background:#0D0D0D;color:#F5F5F5;font:400 18px -apple-system,"PingFang TC",sans-serif;outline:none}
+#op-nick:focus{border-color:#8E8E8E}
+.op-note{margin:0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+.op-save{min-height:56px;border:0;border-radius:14px;background:#F5F5F5;color:#111;font:700 18px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+.op-save:active{transform:scale(.98)}
+/* V2-32：OWN 裡面打開的頁面（登入、Wallet 專輯卡、轉讓、分享、兌換碼…）同一套設計：模糊照片的背景＋一張玻璃卡 */
+#a2unlock.a2pg{background:#060504}
+#a2unlock.a2pg::before{content:"";position:fixed;left:-8%;right:-8%;top:0;bottom:0;background:url(assets/images/sky/own-hero-b.webp) center 18%/cover no-repeat;filter:blur(22px) brightness(.5);opacity:.9;pointer-events:none;z-index:0}
+#a2unlock.a2pg::after{content:"";position:fixed;inset:0;background:radial-gradient(280px 280px at 6% 30%,rgba(214,182,111,.20),transparent 70%),radial-gradient(260px 260px at 96% 72%,rgba(214,182,111,.15),transparent 70%);pointer-events:none;z-index:0}
+#a2unlock.a2pg > *{position:relative;z-index:1}
+#a2unlock.a2pg .pg-top{position:sticky;z-index:3;background:rgba(8,7,5,.5);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border-bottom:1px solid rgba(230,203,149,.22)}
+#a2unlock.a2pg .m-card{position:relative;padding:28px 24px 26px;border-radius:30px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(20,16,11,.34));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 22px 56px rgba(0,0,0,.5);overflow:hidden}
+#a2unlock.a2pg .m-card::before{content:"";position:absolute;inset:0;border:38px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 38px stretch;pointer-events:none;z-index:0}
+#a2unlock.a2pg .m-card > *{position:relative;z-index:1}
+#a2unlock.a2pg .m-t{font-size:28px;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+#a2unlock.a2pg .pg-sub{font-size:17px}
+#a2unlock.a2pg .m-f input{background:rgba(8,7,5,.55)}
+#a2unlock.a2pg .acb-ol{padding-left:22px}
+#a2unlock.a2pg .m-b button,#a2unlock.a2pg .m-b a.ac-link{padding:10px 16px;line-height:1.35}
+.skyA{z-index:116500}   /* V2-25：通知要蓋在全頁子頁（115010）上面；原本加卡失敗的通知被整頁蓋住，看起來像沒反應 */
+</style>
+<style>
+/* B595（CÉON 12/02「把 Apple 的合約照樣放進去，更新的時候它要滑下來，或是它不滑沒關係……這樣子才不會有爭議，不要點進去變成第二個步驟」）
+   條款更新：新版第一次打開時，整份條款直接攤在畫面上（可以滑、不滑也行），最下面一顆「同意並更新」。字都 ≥15px。 */
+#skyAgree{position:fixed;inset:0;z-index:116800;display:flex;flex-direction:column;background:#0b0a09;color:#EFE8DC;opacity:0;transition:opacity .25s}
+#skyAgree.in{opacity:1}
+#skyAgree .ag-top{flex:none;padding:calc(18px + env(safe-area-inset-top)) 22px 14px;border-bottom:1px solid rgba(255,236,200,.14)}
+#skyAgree .ag-top h2{margin:0;font:700 26px/1.3 -apple-system,"PingFang TC",sans-serif;color:#fff}
+#skyAgree .ag-top p{margin:6px 0 0;font:500 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#C9BFAF}
+#skyAgree .ag-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 24px;font:400 17px/1.7 -apple-system,"PingFang TC",sans-serif}
+#skyAgree .ag-new{margin:0 0 22px;padding:16px 18px;border:1px solid rgba(230,203,149,.4);border-radius:16px;background:rgba(230,203,149,.07)}
+#skyAgree .ag-new b{display:block;margin-bottom:6px;font-size:18px;color:#F0DCA8}
+#skyAgree .ag-new ul{margin:0;padding-left:22px}#skyAgree .ag-new li{margin:4px 0}
+#skyAgree .ag-doc{margin:0 0 26px}
+#skyAgree .ag-doc > h3.ag-h{margin:0 0 10px;padding-top:6px;font:700 21px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F0DCA8}
+#skyAgree .ag-doc h3{font-size:18px;margin:18px 0 6px;color:#fff}
+#skyAgree .ag-doc p,#skyAgree .ag-doc li{font-size:16px;line-height:1.7;color:#DDD4C6}
+#skyAgree .ag-doc .tm-kv{display:flex;gap:10px;font-size:16px;margin:4px 0}#skyAgree .ag-doc .tm-kv span:first-child{flex:none;min-width:4em;color:#bfa978}
+#skyAgree .ag-doc .tm-meta{margin-top:12px;font-size:15px;color:#a99f90}
+#skyAgree .ag-doc .tm-link{font-weight:600;color:#E6CB95}
+#skyAgree .ag-bar{flex:none;padding:14px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,236,200,.14);background:#0b0a09}
+#skyAgree .ag-bar p{margin:0 0 10px;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#C9BFAF;text-align:center}
+#skyAgree .ag-go{display:block;width:100%;min-height:56px;border:0;border-radius:999px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B;font:700 18px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+#skyAgree .ag-go:disabled{opacity:.6}
+body.sky-agree-on{overflow:hidden}
+</style>
+<script>
+(function () {
+  var V = "2026-12-02", KEY = "sky:agree", API = "https://the-sky-ost-api.anthonywen0693.workers.dev", SK = "tk:session";
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  if (/[?&]agree=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }   /* 測試：?agree=1 再看一次 */
+  if (get(KEY) === V) { resend(); return; }
+  function dev() { var d = get("sky:device"); if (!d) { d = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); set("sky:device", d); } return d; }
+  function build() { var b = document.getElementById("__build"); return b ? (b.textContent || "").trim().slice(0, 20) : ""; }
+  /* 同意紀錄送到後台：時間、條款版本、App 版本、語言、裝置代號（有用 Email 登入就記 Email）。送不出去就下次打開再送 */
+  function send() {
+    var body = { v: V, dev: dev(), app: build(), lang: window.SKY_LANG === "en" ? "en" : "zh", session: get(SK) || "" };
+    return fetch(API + "/account/agree", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body), cache: "no-store", credentials: "omit" })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) set(KEY + ":sent", V); }).catch(function () {});
+  }
+  function resend() { if (get(KEY) === V && get(KEY + ":sent") !== V) setTimeout(send, 4000); }
+  function busy() { return !!(document.getElementById("sky-splash") || document.getElementById("a2ok") || document.querySelector("#a2unlock")); }
+  function show() {
+    if (document.getElementById("skyAgree")) return;
+    if (busy()) { setTimeout(show, 1200); return; }
+    var D = window.__skyDocs; if (!D) { setTimeout(show, 800); return; }
+    var EN = D.en;
+    var el = document.createElement("div"); el.id = "skyAgree"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("data-no-translate", "");
+    el.innerHTML =
+      '<div class="ag-top"><h2>' + (EN ? "Terms update" : "條款更新") + '</h2><p>' + (EN ? "Updated December 2, 2026. Please read and agree to keep using THE SKY." : "2026 年 12 月 2 日更新。請閱讀並同意，就能繼續使用 THE SKY。") + '</p></div>' +
+      '<div class="ag-body" tabindex="0">' +
+        '<div class="ag-new"><b>' + (EN ? "What's new" : "這次更新了什麼") + '</b><ul>' +
+          (EN ? '<li>Sign in with the email you bought with (we email you a 6-digit code). Your album comes back on any phone.</li><li>A new OWN page: your photo, nickname and sign out.</li><li>A new LIVE tab.</li>'
+              : '<li>可以用購買時的 Email 收 6 位數驗證碼登入，換手機也找得回專輯。</li><li>OWN 新頁：可以放自己的頭像、取暱稱、登出。</li><li>新的 LIVE 分頁。</li>') +
+        '</ul></div>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "App Rules" : "App 使用規則") + '</h3>' + D.rules + '</section>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "Purchase Terms" : "購買須知") + '</h3>' + D.terms + '</section>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "Privacy Policy" : "隱私權政策") + '</h3>' + D.privacy + '</section>' +
+      '</div>' +
+      '<div class="ag-bar"><p>' + (EN ? "By tapping Agree and update, you agree to the App Rules, Purchase Terms and Privacy Policy above." : "按「同意並更新」，即表示你同意以上的 App 使用規則、購買須知與隱私權政策。") + '</p>' +
+      '<button type="button" class="ag-go">' + (EN ? "Agree and update" : "同意並更新") + '</button></div>';
+    document.body.appendChild(el); document.body.classList.add("sky-agree-on");
+    requestAnimationFrame(function () { el.classList.add("in"); });
+    el.querySelector(".ag-body").addEventListener("click", function (e) { var l = e.target.closest("[data-open-terms]"); if (l) { e.preventDefault(); e.stopPropagation(); } }, true);   /* 文中的連結不再開另一層 */
+    el.querySelector(".ag-go").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      set(KEY, V); set(KEY + ":at", String(Date.now()));
+      send();
+      el.classList.remove("in"); setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260);
+      try { if (window.skyBanner) window.skyBanner({ id: "skyAgreeOk", ms: 3000, title: EN ? "Updated" : "更新完成", body: EN ? "Thanks — enjoy THE SKY." : "謝謝你，繼續收聽 THE SKY。" }); } catch (e) {}
+    });
+  }
+  if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
 })();
 </script>
 </body>
