@@ -345,6 +345,9 @@ window.skyBanner = function (o) {
 var TEST = /[?&]api=test(&|$)/.test(location.search);
 var API = (TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev") + "/feed";
 var LSK = TEST ? "chance-feed:key:test" : "chance-feed:key";
+/* 影片上限跟後台一致，選檔時就擋，不會傳了很久才被退（CÉON 12/01「只放大到 100MB」）：
+   測試後台 m109 起收 100MB；正式後台（m81p）還只收 30MB，轉正換後台時這裡一起改成 100。 */
+var VIDEO_MAX_MB = TEST ? 100 : 30;
 if (TEST){ document.getElementById("testbar").textContent = "測試後台"; document.title = "【測試後台】" + document.title; }
 else document.getElementById("testbar").style.background = "#2A2A33";
 var S = { key:"", role:"", posts:[], filter:"live", tier:"public", att:null, settings:{requireReview:false}, replies:null };
@@ -678,7 +681,7 @@ $("btn-video").onclick = function(){ $("f-video").click(); };
 $("f-video").onchange = async function(){
   var f = this.files[0]; this.value = "";
   if (!f) return;
-  if (f.size > 80*1024*1024) return toast("這支影片太大了（超過 80MB）。剪短或壓一下再傳，建議用 Wi-Fi。");
+  if (f.size > VIDEO_MAX_MB*1024*1024) return toast("這支影片太大了（超過 " + VIDEO_MAX_MB + "MB）。剪短或壓一下再傳，建議用 Wi-Fi。");
   var ext = (f.name.split(".").pop()||"mp4").toLowerCase();
   if (["mp4","mov","m4v","webm"].indexOf(ext) < 0) ext = "mp4";
   var blob = f;
