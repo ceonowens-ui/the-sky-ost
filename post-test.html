@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#B9C4F3">
+<title>發文台 · CHANCE（新版測試）</title>
+<!-- 發文台新版（CÉON 12/01 選樣本 A「格子首頁」，跟 Chance 票務中心同一套 Liquid Glass）。
+     測試頁，正式的 post.html 沒動；功能、後台呼叫全部照 post.html。 -->
+<style>
+:root{--ink:#16161A;--mute:#4A4853;--bad:#C4302B;--signal:#5B33B8;--line:rgba(255,255,255,.6)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#CCBDF2}
+html,body{margin:0;min-height:100%;color:var(--ink);
+  font:17px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-font-smoothing:antialiased}
+.wall{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(135deg,#A3C2F5 0%,#CCBDF2 50%,#FADBB8 100%)}
+.wall i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
+.wall i:nth-child(1){width:340px;height:340px;background:#7FA6F0;left:-140px;bottom:-80px}
+.wall i:nth-child(2){width:340px;height:340px;background:#F3B78A;right:-140px;top:-100px}
+.wall i:nth-child(3){width:280px;height:280px;background:#B49AEE;left:40%;bottom:-160px}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px calc(40px + env(safe-area-inset-bottom))}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #16161A;outline-offset:2px}
+button[disabled]{opacity:.45;cursor:default}
+
+/* 玻璃 */
+.glass{background:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);
+  border:1px solid rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 30px rgba(40,30,90,.13)}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.glass{background:rgba(255,255,255,.72)}}
+
+.testbar{background:#B42323;color:#fff;font-size:17px;font-weight:700;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;text-align:center}
+.hd{display:flex;align-items:center;gap:12px;padding:calc(18px + env(safe-area-inset-top)) 0 4px;position:relative}
+.testbar:not(.hide) + .wrap .hd, .testbar:not(.hide) ~ .wrap .hd{padding-top:18px}
+.hd h1{font-size:34px;font-weight:800;margin:0;letter-spacing:.01em;flex:1}
+.cap{border-radius:999px;padding:9px 16px;font-size:17px;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.chev{width:10px;height:10px;border-right:2.5px solid currentColor;border-top:2.5px solid currentColor;transform:rotate(45deg);opacity:.55;flex:none}
+.chev.down{transform:rotate(135deg);width:8px;height:8px;margin-top:-4px}
+.menu{position:absolute;right:0;top:calc(100% + 6px);border-radius:20px;padding:6px;z-index:20;min-width:180px;background:rgba(255,255,255,.75)}
+.menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:13px 14px;font-size:18px;border-radius:14px;min-height:48px}
+.menu button.red{color:var(--bad);font-weight:600}
+
+.btn-ink{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:58px;border:0;border-radius:999px;
+  background:#16161A;color:#fff;font-size:19px;font-weight:700;box-shadow:0 10px 24px rgba(20,20,40,.22)}
+.btn-ink.sig{background:linear-gradient(180deg,#7E55E0,#5B33B8)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.tile{border-radius:24px;padding:16px 18px;text-align:left;min-height:118px;display:flex;flex-direction:column}
+.tile .tl{font-size:17px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.tile .n{font-size:44px;font-weight:800;line-height:1.05;margin-top:6px}
+.tile .n small{font-size:18px;font-weight:700;margin-left:4px}
+.tile .sub{font-size:15px;color:var(--mute);margin-top:2px}
+.tile.later{outline:2px dashed rgba(22,22,26,.3);outline-offset:-7px}
+.rdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#FF3B30}
+.list{border-radius:24px;padding:2px 18px;margin-top:14px}
+.li{display:flex;align-items:center;gap:12px;width:100%;padding:15px 0;border:0;border-bottom:1px solid var(--line);background:transparent;font-size:18px;text-align:left;min-height:56px}
+.list > .li:last-child{border-bottom:0}
+.li .sp{flex:1}
+.li .v{color:var(--mute)}
+.li.info{font-size:17px;color:var(--mute)}
+.tog{width:52px;height:32px;border-radius:999px;background:rgba(120,120,128,.32);position:relative;flex:none;border:0;padding:0;transition:background .2s}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:left .2s}
+.tog[aria-checked=true]{background:#34C759}.tog[aria-checked=true]::after{left:22px}
+
+/* 內頁 */
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 0}
+.testbar:not(.hide) ~ .wrap .top{padding-top:14px}
+.back{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;font-size:18px;font-weight:600;padding:8px 4px;min-height:44px}
+.back i{width:11px;height:11px;border-left:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);display:inline-block}
+.t-big{font-size:32px;font-weight:800;margin:6px 0 2px}
+textarea,input[type=text],input[type=password]{width:100%;font:inherit;font-size:18px;color:var(--ink);border-radius:22px;padding:15px 16px;
+  background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.7);-webkit-appearance:none;appearance:none}
+textarea{min-height:150px;resize:vertical;line-height:1.5}
+textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1px}
+::placeholder{color:#6A6774}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.tool{border-radius:20px;height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600}
+.tool svg{width:24px;height:24px}
+.lb{font-size:17px;font-weight:700;margin:20px 4px 8px}
+.seg{display:flex;border-radius:999px;padding:4px}
+.seg button{flex:1;border:0;background:transparent;font-size:17px;font-weight:600;padding:11px 6px;border-radius:999px;min-height:46px;white-space:nowrap;color:var(--mute)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 2px 8px rgba(40,30,90,.15)}
+.seg button[aria-pressed=true][data-t=signal]{color:var(--signal)}
+.row{display:flex;align-items:center;gap:12px}
+.rowcard{border-radius:22px;padding:12px 18px;margin-top:12px;font-size:18px;min-height:58px}
+.hint{font-size:16px;color:var(--mute);margin:8px 4px 0}
+#send-hint{font-size:17px;color:var(--ink);font-weight:600}
+.err{color:var(--bad)}
+.sendbar{position:sticky;bottom:0;padding:14px 0 calc(14px + env(safe-area-inset-bottom));margin-top:10px}
+
+/* 泡泡（預覽、貼文） */
+.bubble{border-radius:22px 22px 22px 8px;padding:14px 15px;font-size:17px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.bubble img{max-width:100%;border-radius:14px;display:block;margin-top:10px}
+.bubble audio,.bubble video{width:100%;margin-top:10px;border-radius:14px}
+.meta{font-size:16px;color:var(--mute);margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;white-space:normal}
+.tag{font-size:15px;font-weight:600;border-radius:999px;padding:3px 10px;background:rgba(22,22,26,.08);color:#36343C}
+.tag.signal{background:rgba(167,123,255,.22);color:var(--signal)}
+.tag.pending{background:rgba(232,160,40,.24);color:#8A5600}
+.tag.deleted{background:rgba(196,48,43,.14);color:var(--bad)}
+.item{border-radius:24px;padding:14px 16px;margin-top:12px}
+.item .bubble{padding:0;border-radius:0;background:none;border:0;box-shadow:none}
+.item.gone{opacity:.6}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts button{flex:1;min-width:84px;border-radius:999px;border:0;padding:10px 12px;font-size:16px;font-weight:600;min-height:44px;background:rgba(255,255,255,.6)}
+.acts button.primary{background:#16161A;color:#fff}
+.acts button.danger{color:var(--bad)}
+.acts .hint{margin:0}
+.empty{font-size:18px;color:var(--mute);text-align:center;padding:40px 10px}
+.thumb{position:relative;margin-top:12px;display:inline-block}
+.thumb img{max-width:170px;border-radius:16px;display:block}
+.thumb .x{position:absolute;top:-10px;right:-10px;width:36px;height:36px;border-radius:50%;border:0;background:#16161A;color:#fff;font-size:17px;line-height:36px;padding:0}
+.attbox{border-radius:20px;padding:12px;margin-top:12px}
+.attbox audio,.attbox video{width:100%;display:block;border-radius:12px}
+.attbox video{max-height:40vh;background:#000}
+.attbox .rm{margin-top:10px;width:100%;border:0;border-radius:999px;background:rgba(255,255,255,.6);color:var(--bad);font-size:16px;font-weight:600;min-height:44px}
+.rec{display:flex;align-items:center;gap:12px;margin-top:12px;font-size:18px;border-radius:20px;padding:10px 14px}
+.rec .dot{width:12px;height:12px;border-radius:50%;background:#FF3B30;animation:p 1s infinite}
+.rec button{margin-left:auto;border:0;border-radius:999px;background:#16161A;color:#fff;font-size:16px;font-weight:600;padding:9px 18px;min-height:44px}
+@keyframes p{50%{opacity:.25}}
+.rvoice{display:flex;align-items:center;gap:12px;margin-top:10px}
+.rv-play{width:44px;height:44px;border-radius:50%;border:none;background:#16161A;color:#fff;font-size:16px;flex:none}
+.rv-dur,.rv-state{font-size:16px;color:var(--mute)}
+.lockcard{border-radius:28px;padding:22px 18px;margin-top:22px}
+.lockcard .btn-ink{margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.skyA{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:100002;display:flex;align-items:center;gap:12px;
+  padding:13px 14px;border-radius:24px;background:rgba(245,242,238,.84);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:0 10px 30px rgba(0,0,0,.28),inset 0 0 0 .5px rgba(255,255,255,.6);font-family:-apple-system,'PingFang TC',sans-serif;text-align:left;color:#111;
+  -webkit-tap-highlight-color:transparent;cursor:pointer;transform:translateY(calc(-100% - 20px - env(safe-area-inset-top)));transition:transform .5s cubic-bezier(.2,.9,.25,1.08)}
+.skyA.in{transform:translateY(0)}
+.skyA.out{transform:translateY(calc(-100% - 20px - env(safe-area-inset-top)));transition-duration:.32s;transition-timing-function:cubic-bezier(.4,0,1,1)}
+.skyA-ic{width:40px;height:40px;border-radius:10px;flex:none;object-fit:cover}
+.skyA-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.skyA-r1{display:flex;justify-content:space-between;gap:8px;font-size:15px;line-height:1.25;color:#6e6760}
+.skyA-r1 b{color:#3c3630;font-weight:600;letter-spacing:.02em}
+.skyA-t{font-size:17px;line-height:1.3;font-weight:600;color:#111}
+.skyA-b{font-size:16px;line-height:1.3;color:#3c3630}
+.skyA-sp{width:22px;height:22px;flex:none;border-radius:50%;border:3px solid rgba(0,0,0,.14);border-top-color:#8a6a2e;animation:skyAspin .8s linear infinite}
+@keyframes skyAspin{to{transform:rotate(360deg)}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.skyA{background:rgba(245,242,238,.97)}}
+@media (prefers-reduced-motion:reduce){.skyA,.skyA.out{transition:none}.skyA-sp{animation-duration:2s}}
+</style>
+</head>
+<body>
+<div class="wall" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="testbar" id="testbar">新版測試頁：連正式資料，發出去粉絲看得到</div>
+
+<!-- 鎖定畫面 -->
+<div id="lock" class="wrap hide">
+  <div class="hd"><h1>發文台</h1></div>
+  <div class="lockcard glass">
+    <input id="key" type="password" autocomplete="current-password" placeholder="貼上你的金鑰" aria-label="金鑰">
+    <button class="btn-ink" id="btn-login">進入</button>
+    <p class="hint">金鑰只留在這支手機上，換手機要重新輸入。</p>
+    <p class="hint err" id="lock-err"></p>
+  </div>
+</div>
+
+<!-- ① 首頁 -->
+<div id="v-home" class="wrap hide">
+  <div class="hd">
+    <h1>發文台</h1>
+    <button class="cap glass" id="role-pill" aria-haspopup="true" aria-expanded="false"><span id="role-name">—</span><span class="chev down"></span></button>
+    <div class="menu glass hide" id="role-menu"><button class="red" id="btn-out">登出</button></div>
+  </div>
+  <button class="btn-ink" style="margin-top:18px" data-go="compose">＋ 寫新貼文</button>
+  <div class="tiles">
+    <button class="tile glass" data-go="list-live"><span class="tl">已發布</span><span class="n"><b id="n-live">–</b><small>則</small></span></button>
+    <button class="tile glass" data-go="list-pending"><span class="tl">待審核 <span class="rdot hide" id="dot-pending"></span></span><span class="n"><b id="n-pending">–</b><small>則</small></span></button>
+    <button class="tile glass" data-go="list-replies"><span class="tl">粉絲回覆</span><span class="n"><b id="n-replies">–</b><small>則</small></span></button>
+    <button class="tile glass later" id="tile-mail"><span class="tl">信箱</span><span class="n">—</span><span class="sub">還沒開放</span></button>
+  </div>
+  <div class="list glass">
+    <button class="li" data-go="list-hidden">已隱藏<span class="sp"></span><span class="v"><span id="n-hidden">–</span> 則</span><span class="chev"></span></button>
+    <button class="li hide" id="li-deleted" data-go="list-deleted">已刪除<span class="sp"></span><span class="v"><span id="n-deleted">–</span> 則</span><span class="chev"></span></button>
+    <div class="li hide" id="li-review"><span>藝人貼文先給我審核</span><span class="sp"></span><button class="tog" id="btn-review" role="switch" aria-checked="false" aria-label="藝人貼文先給我審核"></button></div>
+    <div class="li info" id="push-hint">推播：讀取中…</div>
+  </div>
+</div>
+
+<!-- ② 寫新貼文 -->
+<div id="v-compose" class="wrap hide">
+  <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
+  <textarea id="text" class="glass" style="margin-top:10px" placeholder="今天在錄音室…" aria-label="貼文內容"></textarea>
+  <div class="tools">
+    <button class="tool glass" id="btn-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>照片</button>
+    <button class="tool glass" id="btn-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>語音檔</button>
+    <button class="tool glass" id="btn-rec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#FF3B30"/></svg>錄音</button>
+    <button class="tool glass" id="btn-video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/></svg>影片</button>
+  </div>
+  <input id="f-photo" type="file" accept="image/*" class="hide">
+  <input id="f-voice" type="file" accept="audio/*" class="hide">
+  <input id="f-video" type="file" accept="video/*" class="hide">
+  <div id="rec-ui" class="rec glass hide"><span class="dot"></span><span id="rec-t">00:00</span><button id="btn-stop">停止</button></div>
+  <div id="att" class="hide"></div>
+
+  <div class="lb">誰看得到</div>
+  <div class="seg glass" id="seg-tier">
+    <button data-t="public" aria-pressed="true">所有人</button>
+    <button data-t="signal" aria-pressed="false">SIGNAL 付費會員</button>
+  </div>
+
+  <div class="row rowcard glass" id="push-row"><span>同時推播通知</span><span style="flex:1"></span><button class="tog" id="btn-push" role="switch" aria-checked="false" aria-label="同時推播通知"></button></div>
+  <div id="push-box" class="hide">
+    <input type="text" id="push-text" maxlength="60" value="CHANCE 發了新動態" aria-label="通知文字" style="margin-top:10px">
+    <p class="hint">這行字會出現在粉絲的鎖定畫面，不要放付費內容。</p>
+  </div>
+  <p class="hint hide" id="push-off">測試後台：推播關閉（推播只有正式一套，會推到真的粉絲）</p>
+
+  <div class="lb">粉絲會看到</div>
+  <div class="bubble glass" id="prev"></div>
+
+  <div class="sendbar">
+    <p class="hint" id="send-hint" style="margin:0 4px 10px"></p>
+    <button class="btn-ink" id="btn-send">發布給所有人</button>
+  </div>
+</div>
+
+<!-- ③ 清單（已發布／待審核／已隱藏／已刪除／粉絲回覆） -->
+<div id="v-list" class="wrap hide">
+  <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
+  <div class="t-big" id="list-title">已發布</div>
+  <div id="list"><p class="empty">載入中…</p></div>
+</div>
+
+<script>
+/* B582T（CÉON 11/15 選 A，之後的提示都用這個）：iOS 通知橫幅。
+   window.skyBanner({ id, title, body, ms(自動收回，0＝不收), onTap })，回傳 { el, set(title, body, busy), hide() } */
+window.skyBanner = function (o) {
+  o = o || {};
+  var old = o.id && document.getElementById(o.id); if (old) return old.__api || null;
+  var b = document.createElement("div"); if (o.id) b.id = o.id; b.className = "skyA"; b.setAttribute("role", "status");
+  var ic = document.createElement("img"); ic.className = "skyA-ic"; ic.src = "assets/images/icon-180.png"; ic.alt = "";
+  var tx = document.createElement("div"); tx.className = "skyA-tx";
+  var r1 = document.createElement("div"); r1.className = "skyA-r1";
+  var nm = document.createElement("b"); nm.textContent = "CHANCE"; var tm = document.createElement("span"); tm.textContent = "現在";
+  r1.appendChild(nm); r1.appendChild(tm);
+  var t = document.createElement("div"); t.className = "skyA-t";
+  var bd = document.createElement("div"); bd.className = "skyA-b";
+  tx.appendChild(r1); tx.appendChild(t); tx.appendChild(bd);
+  b.appendChild(ic); b.appendChild(tx);
+  var sp = null, timer = null, gone = false;
+  function set(title, body, busy) {
+    t.textContent = title || ""; bd.textContent = body || ""; bd.style.display = body ? "" : "none";
+    if (busy && !sp) { sp = document.createElement("span"); sp.className = "skyA-sp"; sp.setAttribute("aria-hidden", "true"); b.appendChild(sp); }
+    if (!busy && sp) { sp.remove(); sp = null; }
+  }
+  function hide() {
+    if (gone) return; gone = true; clearTimeout(timer);
+    b.classList.remove("in"); b.classList.add("out");
+    setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 360);
+  }
+  function arm(ms) { clearTimeout(timer); if (ms) timer = setTimeout(hide, ms); }
+  set(o.title, o.body, false);
+  var y0 = null, moved = false;   // 往上滑收掉（跟 iPhone 通知一樣）
+  b.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; moved = false; clearTimeout(timer); }, { passive: true });
+  b.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy < -6) { moved = true; b.style.transition = "none"; b.style.transform = "translateY(" + dy + "px)"; } }, { passive: true });
+  b.addEventListener("touchend", function (e) {
+    if (y0 == null) return; var dy = (e.changedTouches[0] || {}).clientY - y0; y0 = null; b.style.transition = ""; b.style.transform = "";
+    if (moved && dy < -30) { hide(); return; } if (!gone) arm(o.ms);
+  });
+  b.addEventListener("click", function () { if (moved) return; if (o.onTap) o.onTap(api); else hide(); });
+  document.body.appendChild(b);
+  requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add("in"); }); });
+  arm(o.ms);
+  var api = { el: b, set: set, hide: hide, arm: arm }; b.__api = api;
+  return api;
+};
+</script>
+<script>
+"use strict";
+/* 跟 post.html 一樣：預設正式後台；?api=test → 測試後台（金鑰分開存、頂端紅條、不推播） */
+var TEST = /[?&]api=test(&|$)/.test(location.search);
+var API = (TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev") + "/feed";
+var LSK = TEST ? "chance-feed:key:test" : "chance-feed:key";
+if (TEST){ document.getElementById("testbar").textContent = "測試後台"; document.title = "【測試後台】" + document.title; }
+else document.getElementById("testbar").style.background = "#16161A";
+var S = { key:"", role:"", posts:[], filter:"live", tier:"public", att:null, settings:{requireReview:false}, replies:null };
+
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+/* 提示一律用 App 的 iOS 通知橫幅；新的一則出來就把上一則收掉 */
+var lastBanner = null;
+function toast(msg){
+  if (lastBanner) lastBanner.hide();
+  lastBanner = window.skyBanner({ title: msg, ms: 3200 });
+}
+function when(ts){
+  var d=new Date(ts), n=new Date(), p=function(x){return x<10?"0"+x:""+x;};
+  var hm=p(d.getHours())+":"+p(d.getMinutes());
+  if(d.toDateString()===n.toDateString()) return "今天 "+hm;
+  return (d.getMonth()+1)+"/"+d.getDate()+" "+hm;
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  var h = Object.assign({ "X-Feed-Key": S.key }, opts.headers || {});
+  if (opts.json !== undefined){ h["Content-Type"]="application/json"; opts.body=JSON.stringify(opts.json); }
+  var r = await fetch(API + path, { method: opts.method || "GET", headers: h, body: opts.body });
+  var data;
+  try { data = await r.json(); } catch(e){ data = { ok:false, error:"回應格式錯誤 ("+r.status+")" }; }
+  if (!r.ok && !data.error) data.error = "HTTP " + r.status;
+  return data;
+}
+
+/* ---------- 畫面切換（用網址 # 記住在哪一頁，iPhone 往右滑也能回上一頁） ---------- */
+var TITLES = { live:"已發布", pending:"待審核", hidden:"已隱藏", deleted:"已刪除", replies:"粉絲回覆" };
+function go(v){
+  if (v === "home"){ if (location.hash && history.length > 1 && S.cameFromHome) history.back(); else location.hash = ""; return; }
+  S.cameFromHome = true;
+  location.hash = v;
+}
+function show(){
+  var h = location.hash.replace(/^#/, "") || "home";
+  if (!S.key){ ["v-home","v-compose","v-list"].forEach(function(id){ $(id).classList.add("hide"); }); $("lock").classList.remove("hide"); return; }
+  $("lock").classList.add("hide");
+  var m = /^list-(live|pending|hidden|deleted|replies)$/.exec(h);
+  if (m && m[1] === "deleted" && S.role !== "owner") m = null;
+  var view = h === "compose" ? "v-compose" : m ? "v-list" : "v-home";
+  ["v-home","v-compose","v-list"].forEach(function(id){ $(id).classList.toggle("hide", id !== view); });
+  $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false");
+  if (view === "v-list"){
+    S.filter = m[1];
+    $("list-title").textContent = TITLES[S.filter];
+    if (S.filter === "replies"){ $("list").innerHTML = '<p class="empty">載入中…</p>'; loadReplies(); }
+    else render();
+  }
+  if (view === "v-home") counts();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", show);
+Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
+  b.addEventListener("click", function(){ go(b.dataset.go); });
+});
+$("tile-mail").onclick = function(){ toast("信箱還沒開放，等 CÉON 決定"); };
+
+/* ---------- 登入 ---------- */
+async function login(key){
+  S.key = key;
+  var d = await api("/auth");
+  if (!d.ok){ $("lock-err").textContent = d.error==="unauthorized" ? "金鑰不對" : ("連不上：" + d.error); S.key=""; show(); return; }
+  localStorage.setItem(LSK, key);
+  S.role = d.role; S.settings = d.settings || S.settings;
+  $("role-name").textContent = S.role==="owner" ? "站主" : "藝人";
+  if (S.role==="owner"){
+    $("li-deleted").classList.remove("hide");
+    $("li-review").classList.remove("hide");
+    syncReviewBtn();
+  }
+  show();
+  load();
+  loadReplies(true);
+  pushStats();
+}
+$("btn-login").onclick = function(){
+  var k = $("key").value.trim();
+  if (!k) return;
+  $("lock-err").textContent = "";
+  login(k);
+};
+$("key").addEventListener("keydown", function(e){ if(e.key==="Enter") $("btn-login").click(); });
+$("role-pill").onclick = function(e){
+  e.stopPropagation();
+  var open = $("role-menu").classList.toggle("hide") === false;
+  this.setAttribute("aria-expanded", open ? "true" : "false");
+};
+document.addEventListener("click", function(){ $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false"); });
+$("btn-out").onclick = function(){
+  localStorage.removeItem(LSK); location.hash = ""; location.reload();
+};
+
+/* ---------- 審核開關 ---------- */
+function syncReviewBtn(){
+  $("btn-review").setAttribute("aria-checked", S.settings.requireReview ? "true" : "false");
+}
+$("btn-review").onclick = async function(){
+  var b = this; if (b.disabled) return;
+  var next = !S.settings.requireReview;
+  b.disabled = true;
+  var d = await api("/settings", { method:"POST", json:{ requireReview: next } });
+  b.disabled = false;
+  if (!d.ok) return toast(d.error);
+  S.settings = d.settings; syncReviewBtn();
+  toast(next ? "他的貼文會先等你審核" : "他的貼文會直接發布");
+};
+
+/* ---------- 同時推播（獨立後台 the-sky-push；用同一把發文金鑰，由主後台判斷身分） ---------- */
+var PUSH = "https://the-sky-push.anthonywen0693.workers.dev";
+S.push = false;
+function syncPush(){
+  $("btn-push").setAttribute("aria-checked", S.push ? "true" : "false");
+  $("push-box").classList.toggle("hide", !S.push);
+}
+$("btn-push").onclick = function(){ S.push = !S.push; syncPush(); };
+/* 推播後台只有正式一套，測試後台模式不推，免得推到真的粉絲 */
+if (TEST){ $("push-row").classList.add("hide"); $("push-box").classList.add("hide"); $("push-off").classList.remove("hide"); }
+async function pushStats(){
+  if (TEST){ $("push-hint").textContent = "測試後台：推播關閉"; return; }
+  try {
+    var r = await fetch(PUSH + "/stats", { headers:{ "X-Feed-Key": S.key } });
+    var d = await r.json();
+    $("push-hint").textContent = d.ok ? ("推播：" + d.count + " 人開了通知" + (d.last ? "，上次 " + when(d.last.at) : "")) : "推播：讀不到";
+  } catch(e){ $("push-hint").textContent = "推播後台暫時連不上"; }
+}
+/* 推播分批（照 post.html B564T）：/send 回 {ok, job, total, sent, gone, failed, done, next}；done 是 false 就一直打 /send-more {job} */
+function pushPost(path, payload){
+  return fetch(PUSH + path, { method:"POST", headers:{ "X-Feed-Key": S.key, "Content-Type":"application/json" }, body: JSON.stringify(payload) })
+    .then(function(r){ return r.json().catch(function(){ return { ok:false, err:"HTTP " + r.status }; }); });
+}
+function pushWait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
+async function pushSend(onProg){
+  var body = $("push-text").value.trim() || "CHANCE 發了新動態", d;
+  try { d = await pushPost("/send", { title:"THE SKY", body: body }); }
+  catch(e){ return { ok:false, err:"net" }; }
+  if (!d || !d.ok) return d || { ok:false };
+  var rounds = 0;
+  while (d.job && !d.done){
+    if (onProg) onProg(d);
+    if (++rounds > 1000) return Object.assign({}, d, { ok:false, err:"too_many", partial:true });
+    var nd = null, tries = 0;
+    for (;;){
+      try { nd = await pushPost("/send-more", { job: d.job }); break; }
+      catch(e){ if (++tries > 3) return Object.assign({}, d, { ok:false, err:"net", partial:true }); await pushWait(1500); }
+    }
+    if (!nd || !nd.ok) return Object.assign({}, d, { ok:false, err:(nd && (nd.err || nd.error)) || "stop", partial:true });
+    if (!nd.job) nd.job = d.job;
+    d = nd;
+  }
+  return d;
+}
+
+/* ---------- 對象切換 ---------- */
+Array.prototype.forEach.call($("seg-tier").children, function(b){
+  b.onclick = function(){
+    S.tier = b.dataset.t;
+    Array.prototype.forEach.call($("seg-tier").children, function(x){
+      x.setAttribute("aria-pressed", x===b ? "true" : "false"); });
+    preview();
+  };
+});
+
+/* ---------- 附件 ---------- */
+function clearAtt(){ S.att=null; $("att").className="hide"; $("att").innerHTML=""; preview(); }
+function showPhoto(blob){
+  var url = URL.createObjectURL(blob);
+  S.att = { kind:"photo", blob:blob, ext:"jpg", url:url, dur:"" };
+  $("att").className = "thumb";
+  $("att").innerHTML = '<img alt="已選照片"><button class="x" id="att-x" aria-label="移除照片">✕</button>';
+  $("att").querySelector("img").src = url;
+  $("att-x").onclick = clearAtt;
+  preview();
+}
+function showAudio(blob, ext){
+  var url = URL.createObjectURL(blob);
+  var a = new Audio(); a.preload="metadata"; a.src=url;
+  a.onloadedmetadata = function(){
+    var s = Math.round(a.duration||0);
+    if (isFinite(s) && s>0){
+      S.att.dur = (s<600?"0":"") + Math.floor(s/60) + ":" + (s%60<10?"0":"") + (s%60);
+      preview();
+    }
+  };
+  S.att = { kind:"voice", blob:blob, ext:ext, url:url, dur:"" };
+  $("att").className = "attbox glass";
+  $("att").innerHTML = '<audio controls></audio><button class="rm" id="att-x">移除語音</button>';
+  $("att").querySelector("audio").src = url;
+  $("att-x").onclick = clearAtt;
+  preview();
+}
+function compress(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
+      if (Math.max(w,h) > max){ var k = max/Math.max(w,h); w = Math.round(w*k); h = Math.round(h*k); }
+      var c = document.createElement("canvas"); c.width=w; c.height=h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      c.toBlob(function(b){ URL.revokeObjectURL(url); b ? res(b) : rej(new Error("轉檔失敗")); },
+               "image/jpeg", 0.82);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error("這張照片讀不出來，換一張試試")); };
+    img.src = url;
+  });
+}
+function showVideo(blob, ext){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("video"); a.preload="metadata"; a.src=url;
+  a.onloadedmetadata = function(){
+    var mbps = blob.size * 8 / (a.duration || 0) / 1e6;   /* B249：畫質太高粉絲 4G 會卡 → 只提醒，不擋 */
+    if (isFinite(mbps) && mbps > 10) toast("這支影片約 " + Math.round(mbps) + " Mbps，粉絲用 4G 可能要等一下。下次可把 iPhone 錄影改成 1080p 30fps");
+    var s = Math.round(a.duration||0);
+    if (isFinite(s) && s>0){
+      S.att.dur = (s<600?"0":"") + Math.floor(s/60) + ":" + (s%60<10?"0":"") + (s%60);
+      preview();
+    }
+  };
+  S.att = { kind:"video", blob:blob, ext:ext, url:url, dur:"" };
+  $("att").className = "attbox glass";
+  $("att").innerHTML = '<video controls playsinline webkit-playsinline></video><button class="rm" id="att-x">移除影片</button>';
+  $("att").querySelector("video").src = url;
+  $("att-x").onclick = clearAtt;
+  preview();
+}
+$("btn-photo").onclick = function(){ $("f-photo").click(); };
+$("f-photo").onchange = async function(){
+  var f = this.files[0]; this.value = "";
+  if (!f) return;
+  toast("處理照片中…");
+  try { showPhoto(await compress(f)); toast("照片好了"); }
+  catch(e){ toast(e.message); }
+};
+$("btn-voice").onclick = function(){ $("f-voice").click(); };
+$("f-voice").onchange = function(){
+  var f = this.files[0]; this.value = "";
+  if (!f) return;
+  if (f.size > 11*1024*1024) return toast("這個檔太大了（超過 11MB）");
+  var ext = (f.name.split(".").pop()||"m4a").toLowerCase();
+  if (["m4a","mp3","mp4","wav","webm"].indexOf(ext) < 0) ext = "m4a";
+  showAudio(f, ext);
+};
+/* ---------- B249：影片「快速開播」整理 ----------
+ * iPhone 原檔把影片的目錄（moov）放在檔案最後面，粉絲點播放時，手機要先跑到檔尾讀目錄才能開始播。
+ * 上傳前在這支手機上把 moov 搬到最前面：只搬位置、改索引數字，不重新壓縮，畫質與檔案大小不變。
+ * 任何一步看不懂（不是 MP4/MOV、壓縮目錄、檔案太特殊）就原檔照傳，絕不卡住發文。 */
+function fsBytes(blob, a, b){ return blob.slice(a, b).arrayBuffer().then(function(x){ return new Uint8Array(x); }); }
+function fsType(u, p){ return String.fromCharCode(u[p], u[p+1], u[p+2], u[p+3]); }
+async function fsTopAtoms(file){
+  var atoms = [], off = 0, size = file.size;
+  while (off < size){
+    if (off + 8 > size || atoms.length > 200) throw new Error("not mp4");
+    var h = await fsBytes(file, off, Math.min(off + 16, size)), dv = new DataView(h.buffer);
+    var sz = dv.getUint32(0), hdr = 8, type = fsType(h, 4);
+    if (sz === 1){ if (h.length < 16) throw new Error("bad atom"); sz = dv.getUint32(8) * 4294967296 + dv.getUint32(12); hdr = 16; }
+    else if (sz === 0) sz = size - off;
+    if (sz < hdr || off + sz > size || !/^[\x20-\x7e]{4}$/.test(type)) throw new Error("bad atom");
+    atoms.push({ type: type, off: off, size: sz });
+    off += sz;
+  }
+  return atoms;
+}
+function fsPatchOffsets(moov, map){
+  var dv = new DataView(moov.buffer, moov.byteOffset, moov.byteLength), touched = 0;
+  var GO = { moov: 1, trak: 1, mdia: 1, minf: 1, stbl: 1, edts: 1 };
+  function walk(a, b){
+    var p = a;
+    while (p + 8 <= b){
+      var sz = dv.getUint32(p), hdr = 8, type = fsType(moov, p + 4);
+      if (sz === 1){ sz = dv.getUint32(p + 8) * 4294967296 + dv.getUint32(p + 12); hdr = 16; }
+      else if (sz === 0) sz = b - p;
+      if (sz < hdr || p + sz > b) throw new Error("bad moov");
+      if (type === "cmov") throw new Error("compressed moov");
+      if (type === "stco"){
+        var n = dv.getUint32(p + hdr + 4);
+        if (p + hdr + 8 + n * 4 > p + sz) throw new Error("bad stco");
+        for (var i = 0; i < n; i++){ var q = p + hdr + 8 + i * 4, v = map(dv.getUint32(q)); if (v > 0xFFFFFFFF) throw new Error("need co64"); dv.setUint32(q, v); }
+        touched++;
+      } else if (type === "co64"){
+        var m = dv.getUint32(p + hdr + 4);
+        if (p + hdr + 8 + m * 8 > p + sz) throw new Error("bad co64");
+        for (var j = 0; j < m; j++){ var r = p + hdr + 8 + j * 8, old = dv.getUint32(r) * 4294967296 + dv.getUint32(r + 4), nv = map(old);
+          dv.setUint32(r, Math.floor(nv / 4294967296)); dv.setUint32(r + 4, nv % 4294967296); }
+        touched++;
+      } else if (GO[type]) walk(p + hdr, p + sz);
+      p += sz;
+    }
+  }
+  var top = dv.getUint32(0) === 1 ? 16 : 8;
+  walk(top, moov.length);
+  if (!touched) throw new Error("no chunk table");
+}
+async function fastStart(file){
+  var atoms = await fsTopAtoms(file);
+  var moovs = atoms.filter(function(a){ return a.type === "moov"; });
+  var mdatI = atoms.findIndex(function(a){ return a.type === "mdat"; });
+  if (moovs.length !== 1 || mdatI < 0) return { blob: file, changed: false, why: "no moov/mdat" };
+  var moovA = moovs[0], moovI = atoms.indexOf(moovA);
+  if (moovI < mdatI) return { blob: file, changed: false, why: "already fast" };
+  if (moovA.size > 48 * 1024 * 1024) return { blob: file, changed: false, why: "moov too big" };
+  var moov = await fsBytes(file, moovA.off, moovA.off + moovA.size);
+  var order = [];
+  atoms.forEach(function(a, i){ if (i < mdatI && a !== moovA) order.push(a); });
+  order.push(moovA);
+  atoms.forEach(function(a, i){ if (i >= mdatI && a !== moovA) order.push(a); });
+  var pos = 0; order.forEach(function(a){ a.newOff = pos; pos += a.size; });
+  fsPatchOffsets(moov, function(old){
+    for (var k = 0; k < atoms.length; k++){ var a = atoms[k];
+      if (a !== moovA && old >= a.off && old < a.off + a.size) return old - a.off + a.newOff; }
+    throw new Error("offset outside file");
+  });
+  var parts = order.map(function(a){ return a === moovA ? moov : file.slice(a.off, a.off + a.size); });
+  var out = new Blob(parts, { type: file.type || "video/quicktime" });
+  if (out.size !== file.size) throw new Error("size changed");
+  return { blob: out, changed: true };
+}
+$("btn-video").onclick = function(){ $("f-video").click(); };
+$("f-video").onchange = async function(){
+  var f = this.files[0]; this.value = "";
+  if (!f) return;
+  if (f.size > 80*1024*1024) return toast("這支影片太大了（超過 80MB）。剪短或壓一下再傳，建議用 Wi-Fi。");
+  var ext = (f.name.split(".").pop()||"mp4").toLowerCase();
+  if (["mp4","mov","m4v","webm"].indexOf(ext) < 0) ext = "mp4";
+  var blob = f;
+  if (ext !== "webm"){
+    try { var r = await fastStart(f); blob = r.blob; S.fastStart = r.changed ? "moved" : (r.why || "kept"); }
+    catch(e){ blob = f; S.fastStart = "fallback:" + (e && e.message || e); }   /* 看不懂就原檔照傳 */
+  }
+  showVideo(blob, ext);
+};
+
+/* ---------- 錄音 ---------- */
+var rec = null, recTimer = null, recChunks = [];
+$("btn-rec").onclick = async function(){
+  if (!navigator.mediaDevices || !window.MediaRecorder) return toast("這支瀏覽器不支援錄音，改用「語音檔」");
+  try {
+    var stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    recChunks = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = function(e){ if (e.data.size) recChunks.push(e.data); };
+    rec.onstop = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      clearInterval(recTimer); $("rec-ui").classList.add("hide");
+      var type = (rec.mimeType||"").indexOf("webm")>=0 ? "webm" : "m4a";
+      showAudio(new Blob(recChunks, { type: rec.mimeType || "audio/mp4" }), type);
+    };
+    rec.start();
+    var t0 = Date.now();
+    $("rec-t").textContent = "00:00";
+    $("rec-ui").classList.remove("hide");
+    recTimer = setInterval(function(){
+      var s = Math.floor((Date.now()-t0)/1000);
+      $("rec-t").textContent = (s<600?"0":"")+Math.floor(s/60)+":"+(s%60<10?"0":"")+(s%60);
+      if (s >= 300) $("btn-stop").click();
+    }, 250);
+  } catch(e){ toast("拿不到麥克風權限"); }
+};
+$("btn-stop").onclick = function(){ if (rec && rec.state !== "inactive") rec.stop(); };
+
+/* ---------- 預覽＋發布鈕上的對象 ---------- */
+function sendLabel(){ return S.tier === "signal" ? "發布給 SIGNAL 付費會員" : "發布給所有人"; }
+function preview(){
+  var t = $("text").value.trim();
+  var body = t ? esc(t) : '<span style="color:var(--mute)">寫點什麼，這裡會照粉絲看到的樣子出現</span>';
+  if (S.att && S.att.kind === "photo") body += '<img src="'+S.att.url+'" alt="預覽">';
+  if (S.att && S.att.kind === "voice") body += '<audio controls src="'+S.att.url+'"></audio>';
+  if (S.att && S.att.kind === "video") body += '<video controls playsinline src="'+S.att.url+'"></video>';
+  var tag = S.tier === "signal" ? '<span class="tag signal">SIGNAL 付費會員</span>' : '<span class="tag">所有人</span>';
+  $("prev").innerHTML = body + '<div class="meta">'+tag+'<span>'+when(Date.now())+'</span></div>';
+  if (!S.sending){ $("btn-send").textContent = sendLabel(); $("btn-send").classList.toggle("sig", S.tier === "signal"); }
+}
+$("text").addEventListener("input", preview);
+preview();
+
+/* ---------- 發布 ---------- */
+$("btn-send").onclick = async function(){
+  if (S.sending) return;   /* 上一次還在送，第二下什麼都不做（避免重複貼文） */
+  var text = $("text").value.trim();
+  if (!text && !S.att) return toast("先寫點字或加個檔案");
+  /* 給所有人看的貼文，發布前再問一次；按取消什麼都不送 */
+  if (S.tier !== "signal" && !confirm("這則會給所有人看（不是只給 SIGNAL 付費會員）。確定發布？")) return;
+  S.sending = true; var postSent = false;
+  var btn = this; btn.disabled = true; btn.textContent = "發布中…";
+  try {
+    var mediaKey = "";
+    if (S.att){
+      $("send-hint").textContent = "上傳檔案中…";
+      var up = await fetch(API + "/upload?ext=" + S.att.ext, {
+        method:"PUT",
+        headers:{ "X-Feed-Key": S.key, "Content-Type": S.att.blob.type || "application/octet-stream" },
+        body: S.att.blob });
+      var ud = await up.json();
+      if (!ud.ok) throw new Error(ud.error || "上傳失敗");
+      mediaKey = ud.key;
+    }
+    $("send-hint").textContent = "";
+    postSent = true;   /* 從這裡開始，連線斷了不代表沒發出去 */
+    var d = await api("/post", { method:"POST", json:{
+      type: S.att ? S.att.kind : "text",
+      text: text, media: mediaKey, dur: S.att ? S.att.dur : "", tier: S.tier } });
+    if (!d.ok){ postSent = false; throw new Error(d.error); }   /* 後台明確說失敗 → 沒發出去 */
+    postSent = false;
+    $("text").value = ""; clearAtt();
+    var msg = d.post.status === "pending" ? "已送出，等站主審核" : "發布了";
+    if (S.push && !TEST) {   /* 推播失敗不影響已發布的貼文 */
+      if (d.post.status === "pending") msg += " · 等審核的貼文不會推播";
+      else {
+        $("send-hint").textContent = "推播中…";
+        var pr = await pushSend(function(x){
+          $("send-hint").textContent = "推播中… 已送 " + (x.sent || 0) + " / 共 " + (x.total || 0) + " 人";
+        });
+        var miss = Number(pr.failed) > 0 ? "（" + pr.failed + " 人沒送到）" : "";
+        msg += pr.ok ? " · 已推播給 " + (pr.sent || 0) + " 人" + miss
+             : pr.err === "too_soon" ? " · 推播太頻繁，" + pr.wait + " 秒後再試"
+             : pr.partial ? " · 推播中途停了" + (pr.err === "net" ? "（連線斷了）" : "") + "：已推播給 " + (pr.sent || 0) + " / 共 " + (pr.total || 0) + " 人" + miss
+             : " · 推播沒送出";
+        $("send-hint").textContent = "";
+        if (!pr.ok && pr.partial) $("send-hint").textContent = msg.replace(/^.* · 推播/, "推播");   /* 中途停下來的結果留在畫面上 */
+      }
+      S.push = false; syncPush(); pushStats();
+    }
+    toast(msg);
+    await load();
+    location.replace("#" + (d.post.status === "pending" ? "list-pending" : "list-live"));   /* 取代「寫貼文」這一頁，按返回直接回首頁 */
+  } catch(e){
+    $("send-hint").textContent = "";
+    if (postSent){   /* 貼文已經送出去但連線斷了 → 可能其實發成功了，先重讀列表，不叫人直接再發 */
+      $("send-hint").textContent = "連線斷了，不確定有沒有發出去。先回發文台看「已發布」，已經有了就不要再發。";
+      load();
+    } else toast(e.message || "發布失敗，再試一次");
+  } finally {
+    S.sending = false;
+    btn.disabled = false; btn.textContent = sendLabel();
+  }
+};
+
+/* ---------- 數字、清單 ---------- */
+function counts(){
+  var c = { live:0, pending:0, hidden:0, deleted:0 };
+  S.posts.forEach(function(p){ if (c[p.status] !== undefined) c[p.status]++; });
+  var loaded = S.loaded;
+  $("n-live").textContent = loaded ? c.live : "–";
+  $("n-pending").textContent = loaded ? c.pending : "–";
+  $("n-hidden").textContent = loaded ? c.hidden : "–";
+  $("n-deleted").textContent = loaded ? c.deleted : "–";
+  $("dot-pending").classList.toggle("hide", !(loaded && c.pending > 0));
+  $("n-replies").textContent = S.replies ? S.replies.length : "–";
+}
+async function loadReplies(quiet){
+  var d = await api("/replies");
+  if (!d.ok){
+    if (!quiet || S.filter === "replies") $("list").innerHTML = '<p class="empty">讀不到回覆：'+esc(d.error||"")+'</p>';
+    return;
+  }
+  S.replies = d.replies || [];
+  counts();
+  if (!quiet || (S.filter === "replies" && !$("v-list").classList.contains("hide"))) renderReplies();
+}
+function fmtWhen(iso){
+  try{
+    var d = new Date(iso), n = new Date();
+    var pad = function(x){ return x<10?"0"+x:""+x; };
+    var hm = pad(d.getHours())+":"+pad(d.getMinutes());
+    if (d.toDateString() === n.toDateString()) return "今天 "+hm;
+    var y = new Date(n.getTime()-86400000);
+    if (d.toDateString() === y.toDateString()) return "昨天 "+hm;
+    return (d.getMonth()+1)+"/"+d.getDate()+" "+hm;
+  }catch(e){ return ""; }
+}
+function maskEmail(e){
+  if (!e) return "粉絲";
+  var i = e.indexOf("@"); if (i < 1) return "粉絲";
+  var n = e.slice(0,i), dm = e.slice(i);
+  return (n.length<=2 ? n[0]+"*" : n.slice(0,2)+"***") + dm;
+}
+function renderReplies(){
+  var list = S.replies || [];
+  if (!list.length){ $("list").innerHTML = '<p class="empty">還沒有粉絲回覆。<br>回覆功能目前關閉中，開放後粉絲寫的話跟語音會出現在這裡。</p>'; return; }
+  $("list").innerHTML = list.map(function(r, i){
+    var body;
+    if (r.kind === "voice" && r.media){
+      body = '<div class="rvoice"><button class="rv-play" data-rv="'+i+'" aria-label="播放">▶</button>'+
+             '<span class="rv-dur">'+(r.dur? (r.dur+'"') : '語音')+'</span>'+
+             '<span class="rv-state" id="rvs-'+i+'"></span></div>';
+    } else {
+      body = '<div class="bubble" style="margin-top:8px">'+esc(r.text||"")+'</div>';
+    }
+    return '<div class="item glass">'+
+      '<div class="meta" style="margin-top:0"><span class="tag">'+esc(maskEmail(r.email))+'</span>'+
+      '<span>'+esc(fmtWhen(r.ts))+'</span>'+
+      (r.kind === "voice" ? '<span class="tag signal">語音</span>' : '')+'</div>'+
+      body+
+    '</div>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".rv-play"), function(b){
+    b.onclick = async function(){
+      var idx = +b.dataset.rv, r = S.replies[idx];
+      var st = document.getElementById("rvs-"+idx);
+      if (b.__au){ if (b.__au.paused){ b.__au.play(); b.textContent="❚❚"; } else { b.__au.pause(); b.textContent="▶"; } return; }
+      b.disabled = true; st.textContent = "載入中…";
+      try{
+        var res = await fetch(API+"/reply-media?key="+encodeURIComponent(r.media), { headers:{ "X-Feed-Key": S.key } });
+        if (!res.ok) throw new Error("讀不到");
+        var blob = await res.blob();
+        var au = new Audio(URL.createObjectURL(blob));
+        b.__au = au; st.textContent = "";
+        au.onended = function(){ b.textContent = "▶"; };
+        au.play(); b.textContent = "❚❚";
+      }catch(e){ st.textContent = "播不出來"; }
+      b.disabled = false;
+    };
+  });
+}
+async function load(){
+  var d = await api("/list");
+  if (!d.ok){
+    if (!$("v-list").classList.contains("hide") && S.filter !== "replies") $("list").innerHTML = '<p class="empty">讀不到貼文：'+esc(d.error)+'</p>';
+    else toast("讀不到貼文：" + d.error);
+    return;
+  }
+  S.posts = d.posts || []; S.loaded = true;
+  if (d.settings){ S.settings = d.settings; if (S.role==="owner") syncReviewBtn(); }
+  counts();
+  if (!$("v-list").classList.contains("hide") && S.filter !== "replies") render();
+}
+
+function mediaURL(key){ return API + "/media?key=" + encodeURIComponent(key) + "&_k=" + Date.now(); }
+
+function render(){
+  if (S.filter === "replies") return renderReplies();
+  if (!S.loaded){ $("list").innerHTML = '<p class="empty">載入中…</p>'; return; }
+  var list = S.posts.filter(function(p){ return p.status === S.filter; });
+  if (!list.length){
+    var empty = { live:"還沒有發布中的貼文。", pending:"沒有待審核的貼文。",
+                  hidden:"沒有隱藏中的貼文。", deleted:"沒有刪掉的貼文。" }[S.filter];
+    $("list").innerHTML = '<p class="empty">'+empty+'</p>'; return;
+  }
+  $("list").innerHTML = list.map(function(p){
+    var body = p.text ? esc(p.text) : "";
+    if (p.type === "photo" && p.media) body += '<img loading="lazy" alt="" src="'+mediaURL(p.media)+'">';
+    if (p.type === "voice" && p.media) body += '<audio controls preload="none" src="'+mediaURL(p.media)+'"></audio>';
+    if (!body) body = '<span style="color:var(--mute)">（空白）</span>';
+
+    var tags = p.tier === "signal" ? '<span class="tag signal">SIGNAL 付費會員</span>' : '<span class="tag">所有人</span>';
+    if (p.status === "pending") tags += '<span class="tag pending">待審核</span>';
+    if (p.status === "hidden")  tags += '<span class="tag">已隱藏</span>';
+    if (p.status === "deleted") tags += '<span class="tag deleted">已刪除</span>';
+    if (p.author === "owner")   tags += '<span class="tag">站主發布</span>';
+    if (p.editedAt)             tags += '<span class="tag">已編輯</span>';
+
+    var mine = !(S.role === "artist" && p.author === "owner");
+    var acts = "";
+    if (p.status === "deleted"){
+      if (S.role === "owner")
+        acts = '<button data-a="restore" data-id="'+p.id+'">復原</button>' +
+               '<button class="danger" data-a="purge" data-id="'+p.id+'">永久刪除</button>';
+    } else if (mine){
+      if (p.status === "pending" && S.role === "owner")
+        acts += '<button class="primary" data-a="approve" data-id="'+p.id+'">發布</button>';
+      acts += '<button data-a="edit" data-id="'+p.id+'">編輯</button>';
+      if (p.status === "live")
+        acts += '<button data-a="hide" data-id="'+p.id+'">隱藏</button>';
+      if (p.status === "hidden")
+        acts += '<button data-a="show" data-id="'+p.id+'">重新發布</button>';
+      acts += '<button class="danger" data-a="del" data-id="'+p.id+'">刪除</button>';
+    } else {
+      acts = '<p class="hint">這則是站主發的，藝人端改不了。</p>';
+    }
+
+    return '<div class="item glass'+(p.status==="deleted"?" gone":"")+'" id="i-'+p.id+'">' +
+             '<div class="bubble">'+body+'</div>' +
+             '<div class="meta">'+tags+'<span>'+when(p.ts)+'</span></div>' +
+             '<div class="acts">'+acts+'</div></div>';
+  }).join("");
+
+  Array.prototype.forEach.call($("list").querySelectorAll("button[data-a]"), function(b){
+    b.onclick = function(){ act(b.dataset.a, b.dataset.id, b); };
+  });
+}
+
+async function act(a, id, btn){
+  var p = S.posts.filter(function(x){ return x.id === id; })[0];
+  if (!p) return;
+
+  if (a === "edit"){
+    var box = $("i-" + id);
+    if (box.querySelector("textarea")) return;
+    var ed = document.createElement("div");
+    ed.style.marginTop = "12px";
+    ed.innerHTML = '<textarea aria-label="改貼文內容"></textarea>' +
+      '<div class="seg glass" style="margin-top:10px">' +
+        '<button data-t="public" aria-pressed="'+(p.tier!=="signal")+'">所有人</button>' +
+        '<button data-t="signal" aria-pressed="'+(p.tier==="signal")+'">SIGNAL 付費會員</button></div>' +
+      '<div class="acts"><button class="primary">儲存</button><button>取消</button></div>';
+    ed.querySelector("textarea").value = p.text || "";
+    var tier = p.tier;
+    Array.prototype.forEach.call(ed.querySelectorAll(".seg button"), function(x){
+      x.onclick = function(){
+        tier = x.dataset.t;
+        Array.prototype.forEach.call(ed.querySelectorAll(".seg button"), function(y){
+          y.setAttribute("aria-pressed", y===x ? "true" : "false"); });
+      };
+    });
+    var btns = ed.querySelectorAll(".acts button");
+    btns[1].onclick = function(){ ed.remove(); };
+    btns[0].onclick = async function(){
+      btns[0].disabled = true;
+      var d = await api("/edit", { method:"POST",
+        json:{ id:id, text: ed.querySelector("textarea").value, tier: tier } });
+      if (!d.ok){ btns[0].disabled=false; return toast(d.error); }
+      toast("改好了"); load();
+    };
+    box.appendChild(ed);
+    ed.querySelector("textarea").focus();
+    return;
+  }
+
+  if (a === "del"){
+    var what = (p.text || "").slice(0, 24) || ({photo:"這張照片", voice:"這段語音"}[p.type] || "這則貼文");
+    if (!confirm("要刪掉「" + what + "」嗎？\n粉絲會馬上看不到。站主可以在「已刪除」裡復原。")) return;
+    var d = await api("/delete", { method:"POST", json:{ id:id } });
+    if (!d.ok) return toast(d.error);
+    toast("刪掉了"); return load();
+  }
+  if (a === "purge"){
+    if (!confirm("永久刪除，連檔案一起清掉，救不回來。確定？")) return;
+    var d2 = await api("/delete", { method:"POST", json:{ id:id, purge:true } });
+    if (!d2.ok) return toast(d2.error);
+    toast("永久刪除了"); return load();
+  }
+
+  var map = { hide:"hidden", show:"live", approve:"live" };
+  if (map[a]){
+    if (btn) btn.disabled = true;
+    var d3 = await api("/edit", { method:"POST", json:{ id:id, status: map[a] } });
+    if (!d3.ok){ if (btn) btn.disabled=false; return toast(d3.error); }
+    toast({ hide:"已隱藏", show:"重新發布了", approve:"發布了" }[a]);
+    return load();
+  }
+  if (a === "restore"){
+    var d4 = await api("/restore", { method:"POST", json:{ id:id } });
+    if (!d4.ok) return toast(d4.error);
+    toast("復原了"); return load();
+  }
+}
+
+/* ---------- 啟動 ---------- */
+(function(){
+  var saved = localStorage.getItem(LSK);
+  if (saved) login(saved); else { show(); $("key").focus(); }
+})();
+</script>
+</body></html>
