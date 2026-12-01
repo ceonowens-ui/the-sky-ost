@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#08080B">
 <title>Chance App 發文台</title>
-<!-- Chance App 發文台新版（CÉON 12/01 選樣本 A「格子首頁」→ 加 Chance 照片、信箱 → 全部黑色；12/01 CÉON 說「轉正」）。
-     功能、後台呼叫照舊版 post.html；舊版在 git 紀錄裡（退回方法見 commit 說明）。測試頁 post-test.html 是同一份，只多一條「新版測試頁」字樣。 -->
+<!-- Chance App 發文台新版（CÉON 12/01 選樣本 A → 加照片、信箱 → 全部黑色 → 轉正；同日修返回、看信免密碼、流程檢查，CÉON 說「前端和後台都轉正」）。
+     正式後台 m81p-post 起：Chance 的發文金鑰直接開信箱；影片上限 100MB。測試頁 post-test.html 是同一份，只多一條測試字樣。 -->
 <style>
 :root{--ink:#F5F3F8;--mute:rgba(245,243,248,.62);--bad:#FF6B61;--signal:#C3A8FF;--line:rgba(255,255,255,.1);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -283,6 +283,7 @@ textarea:focus,input:focus{outline:3px solid rgba(255,255,255,.55);outline-offse
   <div id="mail-lock" class="lockcard glass hide" style="margin-top:14px">
     <input id="mail-key" type="password" autocomplete="off" placeholder="輸入 Chance 專屬信箱密碼" aria-label="信箱密碼">
     <button class="btn-ink" id="btn-mail-login">打開信箱</button>
+    <p class="hint" id="mail-lock-note"></p>
     <p class="hint">只要輸入一次，這支手機會記住。</p>
     <p class="hint err" id="mail-err"></p>
   </div>
@@ -345,9 +346,8 @@ window.skyBanner = function (o) {
 var TEST = /[?&]api=test(&|$)/.test(location.search);
 var API = (TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev") + "/feed";
 var LSK = TEST ? "chance-feed:key:test" : "chance-feed:key";
-/* 影片上限跟後台一致，選檔時就擋，不會傳了很久才被退（CÉON 12/01「只放大到 100MB」）：
-   測試後台 m109 起收 100MB；正式後台（m81p）還只收 30MB，轉正換後台時這裡一起改成 100。 */
-var VIDEO_MAX_MB = TEST ? 100 : 30;
+/* 影片上限跟後台一致，選檔時就擋（CÉON 12/01「只放大到 100MB」）：測試後台 m109、正式後台 m81p-post 起都收 100MB。 */
+var VIDEO_MAX_MB = 100;
 if (TEST){ document.getElementById("testbar").classList.remove("hide"); document.title = "【測試後台】" + document.title; }
 var S = { key:"", role:"", posts:[], filter:"live", tier:"public", att:null, settings:{requireReview:false}, replies:null };
 
@@ -371,7 +371,9 @@ async function api(path, opts){
   opts = opts || {};
   var h = Object.assign({ "X-Feed-Key": S.key }, opts.headers || {});
   if (opts.json !== undefined){ h["Content-Type"]="application/json"; opts.body=JSON.stringify(opts.json); }
-  var r = await fetch(API + path, { method: opts.method || "GET", headers: h, body: opts.body });
+  var r;
+  try { r = await fetch(API + path, { method: opts.method || "GET", headers: h, body: opts.body }); }
+  catch(e){ return { ok:false, error:"連不上，檢查一下網路" }; }   /* 檢查 #4/#6：連線失敗不丟錯，畫面不會黑掉、按鈕不會卡住 */
   var data;
   try { data = await r.json(); } catch(e){ data = { ok:false, error:"回應格式錯誤 ("+r.status+")" }; }
   if (!r.ok && !data.error) data.error = "HTTP " + r.status;
@@ -383,10 +385,24 @@ var LETTER_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 var LIST_ICO = { live:["c-live",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>'], pending:["c-pending",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'], replies:["c-replies",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg>'], hidden:["c-hidden",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg>'], deleted:["c-deleted",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'] };
 var VIEWS = ["v-home","v-compose","v-list","v-mail","v-letter"];
 var TITLES = { live:"已發布", pending:"待審核", hidden:"已隱藏", deleted:"已刪除", replies:"粉絲回覆" };
-function go(v){
-  if (v === "home"){ if (location.hash && history.length > 1 && S.cameFromHome) history.back(); else location.hash = ""; return; }
-  S.cameFromHome = true;
-  location.hash = v;
+/* 返回（12/01 修「進去退不出來」）：自己記住走過的頁（NAV）。
+   往前＝加一頁；按「‹」或 iPhone 往右滑＝回上一頁；上一頁不是要去的那頁，就把這頁換掉，不再多疊一層。
+   以前從信按「‹ 信箱」會多疊一層信箱，信箱再按返回又回到那封信，永遠回不到首頁。 */
+function curRoute(){ return location.hash.replace(/^#/, "") || "home"; }
+var NAV = [curRoute()];
+function hashOf(v){ return v === "home" ? "#" : "#" + v; }
+function go(v){ if (v !== curRoute()) location.hash = v === "home" ? "" : v; }
+function goReplace(v){ if (v === curRoute()) return show(); S.replacing = true; location.replace(hashOf(v)); }
+function goBack(v){
+  if (NAV.length > 1 && NAV[NAV.length - 2] === v) history.back();
+  else goReplace(v);
+}
+function onHash(){
+  var r = curRoute();
+  if (S.replacing){ S.replacing = false; NAV[NAV.length - 1] = r; }
+  else if (NAV.length > 1 && NAV[NAV.length - 2] === r) NAV.pop();
+  else NAV.push(r);
+  show();
 }
 function show(){
   var h = location.hash.replace(/^#/, "") || "home";
@@ -405,21 +421,30 @@ function show(){
     if (S.filter === "replies"){ $("list").innerHTML = '<p class="empty">載入中…</p>'; loadReplies(); }
     else render();
   }
-  if (view === "v-home") counts();
+  if (view === "v-home"){ counts(); refreshHome(); }
+  if (view !== "v-compose") stopRec();
   if (view === "v-mail") showMail();
   if (view === "v-letter") showLetter(decodeURIComponent(lm[1]));
   window.scrollTo(0, 0);
 }
-window.addEventListener("hashchange", show);
+window.addEventListener("hashchange", onHash);
+/* 檢查 #8：回到首頁、或 App 從背景回來，就重新讀數字（新的待審核、回覆、信） */
+var lastRefresh = 0;
+function refreshHome(){
+  if (!S.key || Date.now() - lastRefresh < 15000) return;
+  lastRefresh = Date.now();
+  load(); loadReplies(true); loadMail(true);
+}
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && curRoute() === "home") refreshHome(); });
 Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
-  b.addEventListener("click", function(){ go(b.dataset.go); });
+  b.addEventListener("click", function(){ if (b.classList.contains("back")) goBack(b.dataset.go); else go(b.dataset.go); });
 });
 
 /* ---------- 登入 ---------- */
 async function login(key){
   S.key = key;
   var d = await api("/auth");
-  if (!d.ok){ $("lock-err").textContent = d.error==="unauthorized" ? "金鑰不對" : ("連不上：" + d.error); S.key=""; show(); return; }
+  if (!d.ok){ $("lock-err").textContent = d.error==="unauthorized" ? "金鑰不對" : /^連不上/.test(d.error) ? d.error + "，再按一次「進入」" : ("連不上：" + d.error); S.key=""; show(); return; }
   localStorage.setItem(LSK, key);
   S.role = d.role; S.settings = d.settings || S.settings;
   $("role-name").textContent = S.role==="owner" ? "站主 CÉON" : "Chance 本人";
@@ -433,10 +458,11 @@ async function login(key){
   load();
   loadReplies(true);
   pushStats();
-  if (M.key) loadMail(true);
+  loadMail(true);
+  lastRefresh = Date.now();
 }
 $("btn-login").onclick = function(){
-  var k = $("key").value.trim();
+  var k = $("key").value.trim() || localStorage.getItem(LSK) || "";   /* 剛剛連不上：不用重貼金鑰，直接再按「進入」 */
   if (!k) return;
   $("lock-err").textContent = "";
   login(k);
@@ -447,9 +473,11 @@ $("role-pill").onclick = function(e){
   var open = $("role-menu").classList.toggle("hide") === false;
   this.setAttribute("aria-expanded", open ? "true" : "false");
 };
-document.addEventListener("click", function(){ $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false"); });
+function closeMenu(e){ if (e && e.target && e.target.closest && e.target.closest("#role-pill,#role-menu")) return; $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false"); }
+document.addEventListener("click", closeMenu);
+document.addEventListener("touchstart", closeMenu, { passive: true });   /* iPhone 點照片也會收起選單 */
 $("btn-out").onclick = function(){
-  localStorage.removeItem(LSK); localStorage.removeItem(MLK); location.hash = ""; location.reload();
+  localStorage.removeItem(LSK); localStorage.removeItem(MLK); location.replace(location.pathname + location.search);
 };
 
 /* ---------- 審核開關 ---------- */
@@ -693,7 +721,9 @@ $("f-video").onchange = async function(){
 
 /* ---------- 錄音 ---------- */
 var rec = null, recTimer = null, recChunks = [];
+function stopRec(){ if (rec && rec.state !== "inactive") rec.stop(); }   /* 檢查 #9：離開寫貼文就停止錄音、關麥克風 */
 $("btn-rec").onclick = async function(){
+  if (rec && rec.state === "recording") return;   /* 檢查 #9：錄音中再按一次不會開第二支麥克風 */
   if (!navigator.mediaDevices || !window.MediaRecorder) return toast("這支瀏覽器不支援錄音，改用「語音檔」");
   try {
     var stream = await navigator.mediaDevices.getUserMedia({ audio:true });
@@ -782,8 +812,9 @@ $("btn-send").onclick = async function(){
       S.push = false; syncPush(); pushStats();
     }
     toast(msg);
-    await load();
-    location.replace("#" + (d.post.status === "pending" ? "list-pending" : "list-live"));   /* 取代「寫貼文」這一頁，按返回直接回首頁 */
+    load().catch(function(){});   /* 檢查 #5：發完之後讀列表失敗，不蓋掉「發布了」 */
+    if (curRoute() === "compose") goReplace(d.post.status === "pending" ? "list-pending" : "list-live");   /* 檢查 #3：發布中已經離開寫貼文，就不搶畫面 */
+    else { S.filter = d.post.status === "pending" ? "pending" : "live"; }   /* 取代「寫貼文」這一頁，按返回直接回首頁 */
   } catch(e){
     $("send-hint").textContent = "";
     if (postSent){   /* 貼文已經送出去但連線斷了 → 可能其實發成功了，先重讀列表，不叫人直接再發 */
@@ -817,7 +848,7 @@ async function loadReplies(quiet){
   }
   S.replies = d.replies || [];
   counts();
-  if (!quiet || (S.filter === "replies" && !$("v-list").classList.contains("hide"))) renderReplies();
+  if (S.filter === "replies" && !$("v-list").classList.contains("hide")) renderReplies();   /* 檢查 #7：只在「粉絲回覆」那頁才畫 */
 }
 function fmtWhen(iso){
   try{
@@ -902,6 +933,7 @@ function render(){
     var body = p.text ? esc(p.text) : "";
     if (p.type === "photo" && p.media) body += '<img loading="lazy" alt="" src="'+mediaURL(p.media)+'">';
     if (p.type === "voice" && p.media) body += '<audio controls preload="none" src="'+mediaURL(p.media)+'"></audio>';
+    if (p.type === "video" && p.media) body += '<video controls playsinline preload="metadata" src="'+mediaURL(p.media)+'"></video>';   /* 檢查 #11：影片貼文以前在清單裡是空白 */
     if (!body) body = '<span style="color:var(--mute)">（空白）</span>';
 
     var tags = p.tier === "signal" ? '<span class="tag signal">SIGNAL 付費會員</span>' : '<span class="tag">所有人</span>';
@@ -1015,38 +1047,54 @@ async function act(a, id, btn){
    CÉON 12/01 選：信箱密碼輸入一次，記在這支手機（跟發文金鑰一樣）。 */
 var LAPI = (TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev") + "/letters";
 var MLK = TEST ? "chance-letter:key:test" : "chance-letter:key";
-var M = { key: localStorage.getItem(MLK) || "", letters: null, busy: false };
+/* 12/01 CÉON「發文台進去之後，看信不需要密碼」：先直接用發文金鑰開信箱。
+   Chance（藝人金鑰）→ 後台 m110 起直接算 Chance 本人，讀信、讀完、回信都不用另外輸入。
+   站主 CÉON（站主金鑰）→ 只看得到幾封、讀了沒（信箋頁承諾只有 Chance 本人看得到內容）；要看內容才輸入 Chance 專屬信箱密碼。
+   後台還沒換新版時，發文金鑰開不了 → 才出現密碼框（跟之前一樣）。 */
+var M = { key: localStorage.getItem(MLK) || "", letters: null, isChance: false, needPw: false, busy: false };
+function mkey(){ return M.key || S.key; }
 function lpost(path, body){
-  return fetch(LAPI + path, { method:"POST", headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(Object.assign({ key: M.key }, body || {})) })
+  return fetch(LAPI + path, { method:"POST", headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(Object.assign({ key: mkey() }, body || {})) })
     .then(function(r){ return r.json().catch(function(){ return { err:"HTTP " + r.status }; }); })
     .catch(function(){ return { err:"net" }; });
 }
-function mailWho(L){ var s = String(L.sig || "").trim(); return s || maskEmail(L.userId); }
+function mailWho(L){ var s = String(L.sig || "").trim(); return s || (L.userId ? maskEmail(L.userId) : "粉絲"); }
 function mailDay(ts){ var d = new Date(ts); return (d.getMonth()+1) + "/" + d.getDate(); }
 function mailCounts(){
   var w = $("n-mail-wrap"), sub = $("mail-sub"), dot = $("dot-mail");
-  if (!M.key || !M.letters){ w.textContent = "—"; sub.textContent = M.key ? "讀取中…" : "點一下輸入信箱密碼"; dot.classList.add("hide"); return; }
+  if (!M.letters){ w.textContent = "—"; sub.textContent = M.needPw ? "點一下輸入信箱密碼" : "讀取中…"; dot.classList.add("hide"); return; }
   var unread = M.letters.filter(function(L){ return !L.readAt; }).length;
   w.innerHTML = unread + "<small>封沒讀</small>";
   sub.textContent = "一共 " + M.letters.length + " 封";
   dot.classList.toggle("hide", unread === 0);
 }
 async function loadMail(quiet){
+  var typed = !!M.key;
   var r = await lpost("/inbox");
-  if (r && r.err === "forbidden" || (r && r.letters && !r.isChance)){
-    M.key = ""; M.letters = null; localStorage.removeItem(MLK);
-    $("mail-err").textContent = r.letters ? "這組是團隊密碼，看不到信的內容。請用 Chance 專屬信箱密碼。" : "信箱密碼不對";
-    mailCounts(); if (!quiet) showMail(); return false;
+  if (r && r.err === "forbidden"){
+    if (typed){ M.key = ""; localStorage.removeItem(MLK); $("mail-err").textContent = "信箱密碼不對"; return loadMail(quiet); }
+    M.letters = null; M.needPw = true; mailCounts(); if (!quiet) showMail(); return false;
   }
-  if (!r || !r.letters){ if (!quiet) toast("信箱讀不到：" + ((r && r.err) || "")); return false; }
-  M.letters = r.letters; mailCounts();
-  if (!$("v-mail").classList.contains("hide")) renderMail();
+  if (!r || !r.letters){
+    if (typed && !localStorage.getItem(MLK)) M.key = "";   /* 檢查 #12：剛輸入的密碼連不上就不留著，數字不會一直「讀取中」 */
+    if (!M.letters){ M.needPw = M.needPw || !S.key; mailCounts(); $("mail-sub").textContent = "連不上，點一下再試"; }
+    if (!quiet) toast("信箱讀不到：" + (r && r.err === "net" ? "連不上，檢查一下網路" : ((r && r.err) || "")));
+    return false;
+  }
+  if (typed && !r.isChance){   /* 輸入的是團隊密碼 → 不留，改回用發文金鑰 */
+    M.key = ""; localStorage.removeItem(MLK);
+    $("mail-err").textContent = "這組是團隊密碼，看不到信的內容。請用 Chance 專屬信箱密碼。";
+  }
+  M.letters = r.letters; M.isChance = !!r.isChance; M.needPw = !M.isChance; mailCounts();
+  if (!$("v-mail").classList.contains("hide")) showMail();
   return true;
 }
 function showMail(){
-  $("mail-lock").classList.toggle("hide", !!M.key);
-  if (!M.key){ $("mail-list").innerHTML = ""; return; }
-  if (M.letters) renderMail(); else { $("mail-list").innerHTML = '<p class="empty">載入中…</p>'; loadMail(); }
+  $("mail-lock").classList.toggle("hide", !M.needPw);
+  $("mail-lock-note").textContent = M.letters ? "要看信的內容，請輸入 Chance 專屬信箱密碼（只有 Chance 本人看得到信）。" : "";
+  if (M.letters) renderMail();
+  else if (M.needPw) $("mail-list").innerHTML = "";
+  else { $("mail-list").innerHTML = '<p class="empty">載入中…</p>'; loadMail(); }
 }
 function renderMail(){
   var list = M.letters || [];
@@ -1054,13 +1102,13 @@ function renderMail(){
   $("mail-list").innerHTML = list.map(function(L){
     var tag = !L.readAt ? '<span class="tag unread">還沒讀</span>' : L.reply ? '<span class="tag ok">已回信</span>' : '<span class="tag">已讀完</span>';
     var due = !L.readAt && L.readBy ? '<div class="due">請在 ' + mailDay(L.readBy) + ' 前讀完</div>' : "";
-    var first = String(L.body || "").split("\n").filter(function(x){ return x.trim(); })[0] || "";
+    var first = M.isChance ? (String(L.body || "").split("\n").filter(function(x){ return x.trim(); })[0] || "") : "只有 Chance 本人看得到內容";
     return '<button class="mrow glass' + (L.readAt ? " done" : "") + '" data-mail="' + esc(L.id) + '">' +
       '<div class="row"><span class="who">' + esc(mailWho(L)) + '</span><span style="flex:1"></span>' + tag + '<span class="hint" style="margin:0">' + mailDay(L.sentAt) + '</span></div>' +
       '<div class="pv">' + esc(first) + '</div>' + due + '</button>';
   }).join("");
   Array.prototype.forEach.call($("mail-list").querySelectorAll("[data-mail]"), function(b){
-    b.onclick = function(){ location.hash = "mail-" + encodeURIComponent(b.dataset.mail); };
+    b.onclick = function(){ go("mail-" + encodeURIComponent(b.dataset.mail)); };
   });
 }
 $("btn-mail-login").onclick = async function(){
@@ -1068,15 +1116,20 @@ $("btn-mail-login").onclick = async function(){
   $("mail-err").textContent = ""; M.key = k; this.disabled = true;
   var ok = await loadMail();
   this.disabled = false;
-  if (ok){ localStorage.setItem(MLK, k); $("mail-key").value = ""; showMail(); }
+  if (ok && M.isChance){ localStorage.setItem(MLK, k); $("mail-key").value = ""; showMail(); }
 };
 $("mail-key").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btn-mail-login").click(); });
 
 async function showLetter(id){
-  if (!M.key){ location.replace("#mail"); return; }
-  if (!M.letters){ $("letter").innerHTML = '<p class="empty">載入中…</p>'; if (!(await loadMail())) return; }
+  if (!M.letters){ $("letter").innerHTML = '<p class="empty">載入中…</p>'; if (!(await loadMail(true))) { goReplace("mail"); return; } }
   var L = (M.letters || []).filter(function(x){ return x.id === id; })[0];
   if (!L){ $("letter").innerHTML = '<p class="empty">找不到這封信。</p>'; return; }
+  if (!M.isChance){
+    $("letter").innerHTML = '<div class="ph"><span class="ico c-mail">' + LETTER_ICO + '</span><div><div class="t-big" style="font-size:28px;margin:0">' + esc(mailWho(L)) + '</div>' +
+      '<div class="who-line">' + when(L.sentAt) + ' 寄來</div></div></div>' +
+      '<div class="paper glass" style="color:var(--mute)">這封信只有 Chance 本人看得到。\n' + (!L.readAt ? "Chance 還沒讀。" : L.reply ? "Chance 讀完了，也回信了。" : "Chance 讀完了。") + '</div>';
+    return;
+  }
   var h = '<div class="ph"><span class="ico c-mail">' + LETTER_ICO + '</span><div><div class="t-big" style="font-size:28px;margin:0">' + esc(mailWho(L)) + '</div>' +
     '<div class="who-line">' + when(L.sentAt) + ' 寄來</div></div></div>' +
     '<div class="paper glass">' + esc(L.body || "") + (L.sig ? '<div class="sig">— ' + esc(L.sig) + '</div>' : '') + '</div>';
