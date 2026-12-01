@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#B9C4F3">
-<title>發文台 · CHANCE（新版測試）</title>
+<title>Chance App 發文台（新版測試）</title>
 <!-- 發文台新版（CÉON 12/01 選樣本 A「格子首頁」，跟 Chance 票務中心同一套 Liquid Glass）。
      測試頁，正式的 post.html 沒動；功能、後台呼叫全部照 post.html。 -->
 <style>
@@ -62,6 +62,25 @@ button[disabled]{opacity:.45;cursor:default}
 .tog::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:left .2s}
 .tog[aria-checked=true]{background:#34C759}.tog[aria-checked=true]::after{left:22px}
 
+
+/* 首頁上方：Chance 照片＋玻璃名牌（Pinterest 參考：照片上的玻璃個人卡） */
+.hero{position:relative;margin-top:calc(14px + env(safe-area-inset-top));border-radius:32px;overflow:hidden;height:360px;box-shadow:0 18px 40px rgba(30,20,60,.25)}
+.testbar:not(.hide) ~ .wrap .hero{margin-top:14px}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.35) 100%)}
+.hero .onphoto{position:absolute;top:14px;right:14px;z-index:3;color:#fff;background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.45)}
+.hero .menu{top:66px;right:14px;z-index:4}
+.plate{position:absolute;left:14px;right:14px;bottom:14px;z-index:2;border-radius:24px;padding:14px 18px;color:#fff;
+  background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.4)}
+.plate .app{font-size:18px;font-weight:600;letter-spacing:.04em;opacity:.92}
+.plate h1{font-size:36px;font-weight:800;margin:0;line-height:1.15;letter-spacing:.02em}
+.ico{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;margin-bottom:10px;box-shadow:0 6px 14px rgba(30,20,60,.18)}
+.ico svg{width:24px;height:24px}
+.c-live{background:linear-gradient(160deg,#5AA2FF,#2F6BE0)}
+.c-pending{background:linear-gradient(160deg,#FFC15A,#E58A1F)}
+.c-replies{background:linear-gradient(160deg,#FF7FA8,#E0457A)}
+.c-mail{background:linear-gradient(160deg,#A98BFF,#6B45D9)}
+.tile{min-height:150px}
 /* 內頁 */
 .top{padding:calc(14px + env(safe-area-inset-top)) 0 0}
 .testbar:not(.hide) ~ .wrap .top{padding-top:14px}
@@ -121,6 +140,20 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
 .rv-play{width:44px;height:44px;border-radius:50%;border:none;background:#16161A;color:#fff;font-size:16px;flex:none}
 .rv-dur,.rv-state{font-size:16px;color:var(--mute)}
 .lockcard{border-radius:28px;padding:22px 18px;margin-top:22px}
+/* 信箱 */
+.mrow{display:block;width:100%;text-align:left;border-radius:22px;padding:15px 18px;margin-top:12px}
+.mrow .who{font-size:19px;font-weight:700}
+.mrow .pv{font-size:17px;margin-top:6px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow.done .pv{color:var(--mute)}
+.mrow .due{font-size:15px;color:#8A5600;margin-top:4px}
+.tag.unread{background:rgba(255,59,48,.14);color:#B3261E}
+.tag.ok{background:rgba(52,199,89,.18);color:#1E6B34}
+.paper{border-radius:26px;padding:20px 18px;margin-top:12px;font-size:19px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.paper .sig{text-align:right;font-weight:700;margin-top:14px}
+.myreply{border-radius:22px 22px 8px 22px;padding:15px 16px;margin-top:14px;background:rgba(22,22,26,.85);color:#fff;font-size:18px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.myreply .when{font-size:15px;opacity:.75;margin-top:8px}
+.cnt{font-size:16px;color:var(--mute);text-align:right;margin:6px 6px 0}
+.cnt.over{color:var(--bad);font-weight:700}
 .lockcard .btn-ink{margin-top:14px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .skyA{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:100002;display:flex;align-items:center;gap:12px;
@@ -147,7 +180,10 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
 
 <!-- 鎖定畫面 -->
 <div id="lock" class="wrap hide">
-  <div class="hd"><h1>發文台</h1></div>
+  <div class="hero" style="height:300px">
+    <img src="shop-assets/portrait.jpg" alt="Chance">
+    <div class="plate glass"><div class="app">Chance App</div><h1>發文台</h1></div>
+  </div>
   <div class="lockcard glass">
     <input id="key" type="password" autocomplete="current-password" placeholder="貼上你的金鑰" aria-label="金鑰">
     <button class="btn-ink" id="btn-login">進入</button>
@@ -158,22 +194,26 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
 
 <!-- ① 首頁 -->
 <div id="v-home" class="wrap hide">
-  <div class="hd">
-    <h1>發文台</h1>
-    <button class="cap glass" id="role-pill" aria-haspopup="true" aria-expanded="false"><span id="role-name">—</span><span class="chev down"></span></button>
+  <div class="hero">
+    <img src="shop-assets/portrait.jpg" alt="Chance">
+    <button class="cap glass onphoto" id="role-pill" aria-haspopup="true" aria-expanded="false"><span id="role-name">—</span><span class="chev down"></span></button>
     <div class="menu glass hide" id="role-menu"><button class="red" id="btn-out">登出</button></div>
+    <div class="plate glass">
+      <div class="app">Chance App</div>
+      <h1>發文台</h1>
+    </div>
   </div>
-  <button class="btn-ink" style="margin-top:18px" data-go="compose">＋ 寫新貼文</button>
+  <button class="btn-ink" style="margin-top:16px" data-go="compose">＋ 寫新貼文</button>
   <div class="tiles">
-    <button class="tile glass" data-go="list-live"><span class="tl">已發布</span><span class="n"><b id="n-live">–</b><small>則</small></span></button>
-    <button class="tile glass" data-go="list-pending"><span class="tl">待審核 <span class="rdot hide" id="dot-pending"></span></span><span class="n"><b id="n-pending">–</b><small>則</small></span></button>
-    <button class="tile glass" data-go="list-replies"><span class="tl">粉絲回覆</span><span class="n"><b id="n-replies">–</b><small>則</small></span></button>
-    <button class="tile glass later" id="tile-mail"><span class="tl">信箱</span><span class="n">—</span><span class="sub">還沒開放</span></button>
+    <button class="tile glass" data-go="list-live"><span class="ico c-live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><span class="tl">已發布</span><span class="n"><b id="n-live">–</b><small>則</small></span></button>
+    <button class="tile glass" data-go="list-pending"><span class="ico c-pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="tl">待審核 <span class="rdot hide" id="dot-pending"></span></span><span class="n"><b id="n-pending">–</b><small>則</small></span></button>
+    <button class="tile glass" data-go="list-replies"><span class="ico c-replies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span class="tl">粉絲回覆</span><span class="n"><b id="n-replies">–</b><small>則</small></span></button>
+    <button class="tile glass" data-go="mail"><span class="ico c-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg></span><span class="tl">信箱 <span class="rdot hide" id="dot-mail"></span></span><span class="n" id="n-mail-wrap">—</span><span class="sub" id="mail-sub">點一下輸入信箱密碼</span></button>
   </div>
   <div class="list glass">
     <button class="li" data-go="list-hidden">已隱藏<span class="sp"></span><span class="v"><span id="n-hidden">–</span> 則</span><span class="chev"></span></button>
     <button class="li hide" id="li-deleted" data-go="list-deleted">已刪除<span class="sp"></span><span class="v"><span id="n-deleted">–</span> 則</span><span class="chev"></span></button>
-    <div class="li hide" id="li-review"><span>藝人貼文先給我審核</span><span class="sp"></span><button class="tog" id="btn-review" role="switch" aria-checked="false" aria-label="藝人貼文先給我審核"></button></div>
+    <div class="li hide" id="li-review"><span>Chance 的貼文先給我審核</span><span class="sp"></span><button class="tog" id="btn-review" role="switch" aria-checked="false" aria-label="Chance 的貼文先給我審核"></button></div>
     <div class="li info" id="push-hint">推播：讀取中…</div>
   </div>
 </div>
@@ -221,6 +261,26 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
   <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
   <div class="t-big" id="list-title">已發布</div>
   <div id="list"><p class="empty">載入中…</p></div>
+</div>
+
+<!-- ④ 信箱（寫給 Chance 的信；用 Chance 專屬信箱密碼，輸入一次記在這支手機） -->
+<div id="v-mail" class="wrap hide">
+  <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
+  <div class="t-big">信箱</div>
+  <p class="hint" style="margin-top:0">寫給 Chance 的信，只有 Chance 本人看得到</p>
+  <div id="mail-lock" class="lockcard glass hide" style="margin-top:14px">
+    <input id="mail-key" type="password" autocomplete="off" placeholder="輸入 Chance 專屬信箱密碼" aria-label="信箱密碼">
+    <button class="btn-ink" id="btn-mail-login">打開信箱</button>
+    <p class="hint">只要輸入一次，這支手機會記住。</p>
+    <p class="hint err" id="mail-err"></p>
+  </div>
+  <div id="mail-list"></div>
+</div>
+
+<!-- ⑤ 一封信 -->
+<div id="v-letter" class="wrap hide">
+  <div class="top"><button class="back" data-go="mail"><i></i>信箱</button></div>
+  <div id="letter"></div>
 </div>
 
 <script>
@@ -305,6 +365,7 @@ async function api(path, opts){
 }
 
 /* ---------- 畫面切換（用網址 # 記住在哪一頁，iPhone 往右滑也能回上一頁） ---------- */
+var VIEWS = ["v-home","v-compose","v-list","v-mail","v-letter"];
 var TITLES = { live:"已發布", pending:"待審核", hidden:"已隱藏", deleted:"已刪除", replies:"粉絲回覆" };
 function go(v){
   if (v === "home"){ if (location.hash && history.length > 1 && S.cameFromHome) history.back(); else location.hash = ""; return; }
@@ -313,12 +374,13 @@ function go(v){
 }
 function show(){
   var h = location.hash.replace(/^#/, "") || "home";
-  if (!S.key){ ["v-home","v-compose","v-list"].forEach(function(id){ $(id).classList.add("hide"); }); $("lock").classList.remove("hide"); return; }
+  if (!S.key){ VIEWS.forEach(function(id){ $(id).classList.add("hide"); }); $("lock").classList.remove("hide"); return; }
   $("lock").classList.add("hide");
   var m = /^list-(live|pending|hidden|deleted|replies)$/.exec(h);
   if (m && m[1] === "deleted" && S.role !== "owner") m = null;
-  var view = h === "compose" ? "v-compose" : m ? "v-list" : "v-home";
-  ["v-home","v-compose","v-list"].forEach(function(id){ $(id).classList.toggle("hide", id !== view); });
+  var lm = /^mail-(.+)$/.exec(h);
+  var view = h === "compose" ? "v-compose" : m ? "v-list" : h === "mail" ? "v-mail" : lm ? "v-letter" : "v-home";
+  VIEWS.forEach(function(id){ $(id).classList.toggle("hide", id !== view); });
   $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false");
   if (view === "v-list"){
     S.filter = m[1];
@@ -327,13 +389,14 @@ function show(){
     else render();
   }
   if (view === "v-home") counts();
+  if (view === "v-mail") showMail();
+  if (view === "v-letter") showLetter(decodeURIComponent(lm[1]));
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", show);
 Array.prototype.forEach.call(document.querySelectorAll("[data-go]"), function(b){
   b.addEventListener("click", function(){ go(b.dataset.go); });
 });
-$("tile-mail").onclick = function(){ toast("信箱還沒開放，等 CÉON 決定"); };
 
 /* ---------- 登入 ---------- */
 async function login(key){
@@ -342,7 +405,7 @@ async function login(key){
   if (!d.ok){ $("lock-err").textContent = d.error==="unauthorized" ? "金鑰不對" : ("連不上：" + d.error); S.key=""; show(); return; }
   localStorage.setItem(LSK, key);
   S.role = d.role; S.settings = d.settings || S.settings;
-  $("role-name").textContent = S.role==="owner" ? "站主" : "藝人";
+  $("role-name").textContent = S.role==="owner" ? "站主 CÉON" : "Chance 本人";
   if (S.role==="owner"){
     $("li-deleted").classList.remove("hide");
     $("li-review").classList.remove("hide");
@@ -352,6 +415,7 @@ async function login(key){
   load();
   loadReplies(true);
   pushStats();
+  if (M.key) loadMail(true);
 }
 $("btn-login").onclick = function(){
   var k = $("key").value.trim();
@@ -367,7 +431,7 @@ $("role-pill").onclick = function(e){
 };
 document.addEventListener("click", function(){ $("role-menu").classList.add("hide"); $("role-pill").setAttribute("aria-expanded","false"); });
 $("btn-out").onclick = function(){
-  localStorage.removeItem(LSK); location.hash = ""; location.reload();
+  localStorage.removeItem(LSK); localStorage.removeItem(MLK); location.hash = ""; location.reload();
 };
 
 /* ---------- 審核開關 ---------- */
@@ -725,6 +789,7 @@ function counts(){
   $("n-deleted").textContent = loaded ? c.deleted : "–";
   $("dot-pending").classList.toggle("hide", !(loaded && c.pending > 0));
   $("n-replies").textContent = S.replies ? S.replies.length : "–";
+  mailCounts();
 }
 async function loadReplies(quiet){
   var d = await api("/replies");
@@ -825,7 +890,7 @@ function render(){
     if (p.status === "pending") tags += '<span class="tag pending">待審核</span>';
     if (p.status === "hidden")  tags += '<span class="tag">已隱藏</span>';
     if (p.status === "deleted") tags += '<span class="tag deleted">已刪除</span>';
-    if (p.author === "owner")   tags += '<span class="tag">站主發布</span>';
+    tags += p.author === "owner" ? '<span class="tag">站主 CÉON 發的</span>' : '<span class="tag">Chance 發的</span>';
     if (p.editedAt)             tags += '<span class="tag">已編輯</span>';
 
     var mine = !(S.role === "artist" && p.author === "owner");
@@ -844,7 +909,7 @@ function render(){
         acts += '<button data-a="show" data-id="'+p.id+'">重新發布</button>';
       acts += '<button class="danger" data-a="del" data-id="'+p.id+'">刪除</button>';
     } else {
-      acts = '<p class="hint">這則是站主發的，藝人端改不了。</p>';
+      acts = '<p class="hint">這則是站主 CÉON 發的，Chance 這邊改不了。</p>';
     }
 
     return '<div class="item glass'+(p.status==="deleted"?" gone":"")+'" id="i-'+p.id+'">' +
@@ -922,6 +987,125 @@ async function act(a, id, btn){
     if (!d4.ok) return toast(d4.error);
     toast("復原了"); return load();
   }
+}
+
+
+/* ---------- 信箱（寫給 Chance 的信）----------
+   後台 /letters/inbox、/letters/read、/letters/reply（m64～m73，CÉON 11/11 定的規則）：
+   只有 Chance 專屬信箱密碼看得到信的內容；按「我讀完了」→ 粉絲收到 Email「Chance 讀了你的信」；
+   讀完才能回信，每封只能回一次、最多 500 字 → 粉絲收到 Email，App「我的信件」也看得到。
+   CÉON 12/01 選：信箱密碼輸入一次，記在這支手機（跟發文金鑰一樣）。 */
+var LAPI = (TEST ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev") + "/letters";
+var MLK = TEST ? "chance-letter:key:test" : "chance-letter:key";
+var M = { key: localStorage.getItem(MLK) || "", letters: null, busy: false };
+function lpost(path, body){
+  return fetch(LAPI + path, { method:"POST", headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(Object.assign({ key: M.key }, body || {})) })
+    .then(function(r){ return r.json().catch(function(){ return { err:"HTTP " + r.status }; }); })
+    .catch(function(){ return { err:"net" }; });
+}
+function mailWho(L){ var s = String(L.sig || "").trim(); return s || maskEmail(L.userId); }
+function mailDay(ts){ var d = new Date(ts); return (d.getMonth()+1) + "/" + d.getDate(); }
+function mailCounts(){
+  var w = $("n-mail-wrap"), sub = $("mail-sub"), dot = $("dot-mail");
+  if (!M.key || !M.letters){ w.textContent = "—"; sub.textContent = M.key ? "讀取中…" : "點一下輸入信箱密碼"; dot.classList.add("hide"); return; }
+  var unread = M.letters.filter(function(L){ return !L.readAt; }).length;
+  w.innerHTML = unread + "<small>封沒讀</small>";
+  sub.textContent = "一共 " + M.letters.length + " 封";
+  dot.classList.toggle("hide", unread === 0);
+}
+async function loadMail(quiet){
+  var r = await lpost("/inbox");
+  if (r && r.err === "forbidden" || (r && r.letters && !r.isChance)){
+    M.key = ""; M.letters = null; localStorage.removeItem(MLK);
+    $("mail-err").textContent = r.letters ? "這組是團隊密碼，看不到信的內容。請用 Chance 專屬信箱密碼。" : "信箱密碼不對";
+    mailCounts(); if (!quiet) showMail(); return false;
+  }
+  if (!r || !r.letters){ if (!quiet) toast("信箱讀不到：" + ((r && r.err) || "")); return false; }
+  M.letters = r.letters; mailCounts();
+  if (!$("v-mail").classList.contains("hide")) renderMail();
+  return true;
+}
+function showMail(){
+  $("mail-lock").classList.toggle("hide", !!M.key);
+  if (!M.key){ $("mail-list").innerHTML = ""; return; }
+  if (M.letters) renderMail(); else { $("mail-list").innerHTML = '<p class="empty">載入中…</p>'; loadMail(); }
+}
+function renderMail(){
+  var list = M.letters || [];
+  if (!list.length){ $("mail-list").innerHTML = '<p class="empty">還沒有信。</p>'; return; }
+  $("mail-list").innerHTML = list.map(function(L){
+    var tag = !L.readAt ? '<span class="tag unread">還沒讀</span>' : L.reply ? '<span class="tag ok">已回信</span>' : '<span class="tag">已讀完</span>';
+    var due = !L.readAt && L.readBy ? '<div class="due">請在 ' + mailDay(L.readBy) + ' 前讀完</div>' : "";
+    var first = String(L.body || "").split("\n").filter(function(x){ return x.trim(); })[0] || "";
+    return '<button class="mrow glass' + (L.readAt ? " done" : "") + '" data-mail="' + esc(L.id) + '">' +
+      '<div class="row"><span class="who">' + esc(mailWho(L)) + '</span><span style="flex:1"></span>' + tag + '<span class="hint" style="margin:0">' + mailDay(L.sentAt) + '</span></div>' +
+      '<div class="pv">' + esc(first) + '</div>' + due + '</button>';
+  }).join("");
+  Array.prototype.forEach.call($("mail-list").querySelectorAll("[data-mail]"), function(b){
+    b.onclick = function(){ location.hash = "mail-" + encodeURIComponent(b.dataset.mail); };
+  });
+}
+$("btn-mail-login").onclick = async function(){
+  var k = $("mail-key").value.trim(); if (!k) return;
+  $("mail-err").textContent = ""; M.key = k; this.disabled = true;
+  var ok = await loadMail();
+  this.disabled = false;
+  if (ok){ localStorage.setItem(MLK, k); $("mail-key").value = ""; showMail(); }
+};
+$("mail-key").addEventListener("keydown", function(e){ if (e.key === "Enter") $("btn-mail-login").click(); });
+
+async function showLetter(id){
+  if (!M.key){ location.replace("#mail"); return; }
+  if (!M.letters){ $("letter").innerHTML = '<p class="empty">載入中…</p>'; if (!(await loadMail())) return; }
+  var L = (M.letters || []).filter(function(x){ return x.id === id; })[0];
+  if (!L){ $("letter").innerHTML = '<p class="empty">找不到這封信。</p>'; return; }
+  var h = '<div class="t-big" style="font-size:28px">' + esc(mailWho(L)) + '</div>' +
+    '<p class="hint" style="margin-top:2px">' + when(L.sentAt) + ' 寄來</p>' +
+    '<div class="paper glass">' + esc(L.body || "") + (L.sig ? '<div class="sig">— ' + esc(L.sig) + '</div>' : '') + '</div>';
+  if (!L.readAt){
+    h += '<div class="sendbar"><button class="btn-ink" id="btn-read">我讀完了</button></div>';
+  } else if (L.reply){
+    h += '<div class="lb">你的回信</div><div class="myreply">' + esc(L.reply.text) + '<div class="when">' + when(L.reply.at) + ' 寄出</div></div>';
+  } else {
+    h += '<div class="lb">回信給 ' + esc(mailWho(L)) + '</div><textarea id="reply-text" class="glass" placeholder="寫幾句話…" aria-label="回信內容"></textarea>' +
+      '<div class="cnt" id="reply-cnt">0 / 500</div>' +
+      '<div class="sendbar"><button class="btn-ink" id="btn-reply">寄出回信</button></div>';
+  }
+  $("letter").innerHTML = h;
+  if ($("btn-read")) $("btn-read").onclick = async function(){
+    if (M.busy) return;
+    if (!confirm("按下去，" + mailWho(L) + " 會收到通知：Chance 讀了你的信。")) return;
+    M.busy = true; this.disabled = true; this.textContent = "處理中…";
+    var r = await lpost("/read", { letterId: L.id });
+    M.busy = false;
+    if (!r || !r.letter){ this.disabled = false; this.textContent = "我讀完了"; return toast("沒有成功，再按一次：" + ((r && r.err) || "")); }
+    replaceLetter(r.letter); toast("已告訴 " + mailWho(L) + "：你讀完了"); showLetter(L.id);
+  };
+  if ($("reply-text")){
+    var ta = $("reply-text");
+    ta.addEventListener("input", function(){
+      var n = Array.from(ta.value.trim()).length;
+      $("reply-cnt").textContent = n + " / 500"; $("reply-cnt").classList.toggle("over", n > 500);
+    });
+    $("btn-reply").onclick = async function(){
+      if (M.busy) return;
+      var t = ta.value.trim();
+      if (!t) return toast("先寫幾句話");
+      if (Array.from(t).length > 500) return toast("回信最多 500 字");
+      if (!confirm("每封信只能回一次，寄出後不能改。確定寄給 " + mailWho(L) + "？")) return;
+      M.busy = true; this.disabled = true; this.textContent = "寄出中…";
+      var r = await lpost("/reply", { letterId: L.id, text: t });
+      M.busy = false;
+      if (!r || !r.letter || !r.letter.reply){
+        this.disabled = false; this.textContent = "寄出回信";
+        return toast(r && r.err === "too_long" ? "回信最多 500 字" : r && r.err === "notread" ? "要先按「我讀完了」" : "沒有寄出，再試一次");
+      }
+      replaceLetter(r.letter); toast("回信寄出了，" + mailWho(L) + " 會收到 Email"); showLetter(L.id);
+    };
+  }
+}
+function replaceLetter(nl){
+  M.letters = (M.letters || []).map(function(x){ return x.id === nl.id ? nl : x; }); mailCounts();
 }
 
 /* ---------- 啟動 ---------- */
