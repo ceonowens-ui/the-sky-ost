@@ -13948,6 +13948,7 @@ window.ALBUM_SWITCH = {
   function openTerms(which) { showDoc(which || "terms"); sheet.classList.remove("hidden"); try { window.SKY_BACK.push("terms", closeTerms); } catch (e) {} }
   function closeTerms() { sheet.classList.add("hidden"); try { window.SKY_BACK.done("terms"); } catch (e) {} }
   window.__openTerms = openTerms;
+  window.__skyDocs = { en: DOC_EN, terms: TERMS_HTML, privacy: PRIVACY_HTML, rules: RULES_HTML };   /* B595：條款更新畫面直接攤開全文 */
 
   sheet.addEventListener("click", function (e) {
     var t = e.target.closest(".tm-tab");
@@ -14909,5 +14910,80 @@ window.skyBanner = function (o) {
 #a2unlock.a2pg .m-b button,#a2unlock.a2pg .m-b a.ac-link{padding:10px 16px;line-height:1.35}
 .skyA{z-index:116500}   /* V2-25：通知要蓋在全頁子頁（115010）上面；原本加卡失敗的通知被整頁蓋住，看起來像沒反應 */
 </style>
+<style>
+/* B595（CÉON 12/02「把 Apple 的合約照樣放進去，更新的時候它要滑下來，或是它不滑沒關係……這樣子才不會有爭議，不要點進去變成第二個步驟」）
+   條款更新：新版第一次打開時，整份條款直接攤在畫面上（可以滑、不滑也行），最下面一顆「同意並更新」。字都 ≥15px。 */
+#skyAgree{position:fixed;inset:0;z-index:116800;display:flex;flex-direction:column;background:#0b0a09;color:#EFE8DC;opacity:0;transition:opacity .25s}
+#skyAgree.in{opacity:1}
+#skyAgree .ag-top{flex:none;padding:calc(18px + env(safe-area-inset-top)) 22px 14px;border-bottom:1px solid rgba(255,236,200,.14)}
+#skyAgree .ag-top h2{margin:0;font:700 26px/1.3 -apple-system,"PingFang TC",sans-serif;color:#fff}
+#skyAgree .ag-top p{margin:6px 0 0;font:500 16px/1.5 -apple-system,"PingFang TC",sans-serif;color:#C9BFAF}
+#skyAgree .ag-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 24px;font:400 17px/1.7 -apple-system,"PingFang TC",sans-serif}
+#skyAgree .ag-new{margin:0 0 22px;padding:16px 18px;border:1px solid rgba(230,203,149,.4);border-radius:16px;background:rgba(230,203,149,.07)}
+#skyAgree .ag-new b{display:block;margin-bottom:6px;font-size:18px;color:#F0DCA8}
+#skyAgree .ag-new ul{margin:0;padding-left:22px}#skyAgree .ag-new li{margin:4px 0}
+#skyAgree .ag-doc{margin:0 0 26px}
+#skyAgree .ag-doc > h3.ag-h{margin:0 0 10px;padding-top:6px;font:700 21px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F0DCA8}
+#skyAgree .ag-doc h3{font-size:18px;margin:18px 0 6px;color:#fff}
+#skyAgree .ag-doc p,#skyAgree .ag-doc li{font-size:16px;line-height:1.7;color:#DDD4C6}
+#skyAgree .ag-doc .tm-kv{display:flex;gap:10px;font-size:16px;margin:4px 0}#skyAgree .ag-doc .tm-kv span:first-child{flex:none;min-width:4em;color:#bfa978}
+#skyAgree .ag-doc .tm-meta{margin-top:12px;font-size:15px;color:#a99f90}
+#skyAgree .ag-doc .tm-link{font-weight:600;color:#E6CB95}
+#skyAgree .ag-bar{flex:none;padding:14px 22px calc(14px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,236,200,.14);background:#0b0a09}
+#skyAgree .ag-bar p{margin:0 0 10px;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#C9BFAF;text-align:center}
+#skyAgree .ag-go{display:block;width:100%;min-height:56px;border:0;border-radius:999px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B;font:700 18px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+#skyAgree .ag-go:disabled{opacity:.6}
+body.sky-agree-on{overflow:hidden}
+</style>
+<script>
+(function () {
+  var V = "2026-12-02", KEY = "sky:agree", API = "https://the-sky-ost-api-test.anthonywen0693.workers.dev", SK = "tk:session";
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  if (/[?&]agree=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }   /* 測試：?agree=1 再看一次 */
+  if (get(KEY) === V) { resend(); return; }
+  function dev() { var d = get("sky:device"); if (!d) { d = "d" + Math.random().toString(36).slice(2) + Date.now().toString(36); set("sky:device", d); } return d; }
+  function build() { var b = document.getElementById("__build"); return b ? (b.textContent || "").trim().slice(0, 20) : ""; }
+  /* 同意紀錄送到後台：時間、條款版本、App 版本、語言、裝置代號（有用 Email 登入就記 Email）。送不出去就下次打開再送 */
+  function send() {
+    var body = { v: V, dev: dev(), app: build(), lang: window.SKY_LANG === "en" ? "en" : "zh", session: get(SK) || "" };
+    return fetch(API + "/account/agree", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body), cache: "no-store", credentials: "omit" })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) set(KEY + ":sent", V); }).catch(function () {});
+  }
+  function resend() { if (get(KEY) === V && get(KEY + ":sent") !== V) setTimeout(send, 4000); }
+  function busy() { return !!(document.getElementById("sky-splash") || document.getElementById("a2ok") || document.querySelector("#a2unlock")); }
+  function show() {
+    if (document.getElementById("skyAgree")) return;
+    if (busy()) { setTimeout(show, 1200); return; }
+    var D = window.__skyDocs; if (!D) { setTimeout(show, 800); return; }
+    var EN = D.en;
+    var el = document.createElement("div"); el.id = "skyAgree"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("data-no-translate", "");
+    el.innerHTML =
+      '<div class="ag-top"><h2>' + (EN ? "Terms update" : "條款更新") + '</h2><p>' + (EN ? "Updated December 2, 2026. Please read and agree to keep using THE SKY." : "2026 年 12 月 2 日更新。請閱讀並同意，就能繼續使用 THE SKY。") + '</p></div>' +
+      '<div class="ag-body" tabindex="0">' +
+        '<div class="ag-new"><b>' + (EN ? "What's new" : "這次更新了什麼") + '</b><ul>' +
+          (EN ? '<li>Sign in with the email you bought with (we email you a 6-digit code). Your album comes back on any phone.</li><li>A new OWN page: your photo, nickname and sign out.</li><li>A new LIVE tab.</li>'
+              : '<li>可以用購買時的 Email 收 6 位數驗證碼登入，換手機也找得回專輯。</li><li>OWN 新頁：可以放自己的頭像、取暱稱、登出。</li><li>新的 LIVE 分頁。</li>') +
+        '</ul></div>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "App Rules" : "App 使用規則") + '</h3>' + D.rules + '</section>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "Purchase Terms" : "購買須知") + '</h3>' + D.terms + '</section>' +
+        '<section class="ag-doc"><h3 class="ag-h">' + (EN ? "Privacy Policy" : "隱私權政策") + '</h3>' + D.privacy + '</section>' +
+      '</div>' +
+      '<div class="ag-bar"><p>' + (EN ? "By tapping Agree and update, you agree to the App Rules, Purchase Terms and Privacy Policy above." : "按「同意並更新」，即表示你同意以上的 App 使用規則、購買須知與隱私權政策。") + '</p>' +
+      '<button type="button" class="ag-go">' + (EN ? "Agree and update" : "同意並更新") + '</button></div>';
+    document.body.appendChild(el); document.body.classList.add("sky-agree-on");
+    requestAnimationFrame(function () { el.classList.add("in"); });
+    el.querySelector(".ag-body").addEventListener("click", function (e) { var l = e.target.closest("[data-open-terms]"); if (l) { e.preventDefault(); e.stopPropagation(); } }, true);   /* 文中的連結不再開另一層 */
+    el.querySelector(".ag-go").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      set(KEY, V); set(KEY + ":at", String(Date.now()));
+      send();
+      el.classList.remove("in"); setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260);
+      try { if (window.skyBanner) window.skyBanner({ id: "skyAgreeOk", ms: 3000, title: EN ? "Updated" : "更新完成", body: EN ? "Thanks — enjoy THE SKY." : "謝謝你，繼續收聽 THE SKY。" }); } catch (e) {}
+    });
+  }
+  if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
+})();
+</script>
 </body>
 </html>
