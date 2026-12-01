@@ -81,6 +81,17 @@ button[disabled]{opacity:.45;cursor:default}
 .c-replies{background:linear-gradient(160deg,#FF7FA8,#E0457A)}
 .c-mail{background:linear-gradient(160deg,#A98BFF,#6B45D9)}
 .tile{min-height:150px}
+
+/* 每一頁的標題：跟首頁同一套顏色圖示 */
+.ph{display:flex;align-items:center;gap:14px;margin-top:6px}
+.ph .ico{margin:0;flex:none}
+.ava{width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 22%;border:2px solid rgba(255,255,255,.8);flex:none;box-shadow:0 6px 14px rgba(30,20,60,.2)}
+.who-line{font-size:16px;color:var(--mute);margin-top:2px}
+.c-hidden{background:linear-gradient(160deg,#9AA3B5,#646C80)}
+.c-deleted{background:linear-gradient(160deg,#FF8A80,#C4302B)}
+.pvhd{display:flex;align-items:center;gap:8px;margin-bottom:8px;white-space:normal}
+.pvhd img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.pvhd b{font-size:16px;letter-spacing:.04em}
 /* 內頁 */
 .top{padding:calc(14px + env(safe-area-inset-top)) 0 0}
 .testbar:not(.hide) ~ .wrap .top{padding-top:14px}
@@ -221,7 +232,8 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
 <!-- ② 寫新貼文 -->
 <div id="v-compose" class="wrap hide">
   <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
-  <textarea id="text" class="glass" style="margin-top:10px" placeholder="今天在錄音室…" aria-label="貼文內容"></textarea>
+  <div class="ph"><img class="ava" src="shop-assets/portrait.jpg" alt=""><div><div class="t-big" style="margin:0">寫新貼文</div><div class="who-line" id="as-who">—</div></div></div>
+  <textarea id="text" class="glass" style="margin-top:14px" placeholder="今天在錄音室…" aria-label="貼文內容"></textarea>
   <div class="tools">
     <button class="tool glass" id="btn-photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>照片</button>
     <button class="tool glass" id="btn-voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>語音檔</button>
@@ -259,14 +271,14 @@ textarea:focus,input:focus{outline:3px solid rgba(22,22,26,.55);outline-offset:1
 <!-- ③ 清單（已發布／待審核／已隱藏／已刪除／粉絲回覆） -->
 <div id="v-list" class="wrap hide">
   <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
-  <div class="t-big" id="list-title">已發布</div>
+  <div class="ph"><span class="ico" id="list-ico"></span><div class="t-big" id="list-title" style="margin:0">已發布</div></div>
   <div id="list"><p class="empty">載入中…</p></div>
 </div>
 
 <!-- ④ 信箱（寫給 Chance 的信；用 Chance 專屬信箱密碼，輸入一次記在這支手機） -->
 <div id="v-mail" class="wrap hide">
   <div class="top"><button class="back" data-go="home"><i></i>發文台</button></div>
-  <div class="t-big">信箱</div>
+  <div class="ph"><span class="ico c-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg></span><div class="t-big" style="margin:0">信箱</div></div>
   <p class="hint" style="margin-top:0">寫給 Chance 的信，只有 Chance 本人看得到</p>
   <div id="mail-lock" class="lockcard glass hide" style="margin-top:14px">
     <input id="mail-key" type="password" autocomplete="off" placeholder="輸入 Chance 專屬信箱密碼" aria-label="信箱密碼">
@@ -365,6 +377,8 @@ async function api(path, opts){
 }
 
 /* ---------- 畫面切換（用網址 # 記住在哪一頁，iPhone 往右滑也能回上一頁） ---------- */
+var LETTER_ICO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 7l9 6 9-6"/></svg>';
+var LIST_ICO = { live:["c-live",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>'], pending:["c-pending",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>'], replies:["c-replies",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg>'], hidden:["c-hidden",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/></svg>'], deleted:["c-deleted",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'] };
 var VIEWS = ["v-home","v-compose","v-list","v-mail","v-letter"];
 var TITLES = { live:"已發布", pending:"待審核", hidden:"已隱藏", deleted:"已刪除", replies:"粉絲回覆" };
 function go(v){
@@ -385,6 +399,7 @@ function show(){
   if (view === "v-list"){
     S.filter = m[1];
     $("list-title").textContent = TITLES[S.filter];
+    $("list-ico").className = "ico " + LIST_ICO[S.filter][0]; $("list-ico").innerHTML = LIST_ICO[S.filter][1];
     if (S.filter === "replies"){ $("list").innerHTML = '<p class="empty">載入中…</p>'; loadReplies(); }
     else render();
   }
@@ -406,6 +421,7 @@ async function login(key){
   localStorage.setItem(LSK, key);
   S.role = d.role; S.settings = d.settings || S.settings;
   $("role-name").textContent = S.role==="owner" ? "站主 CÉON" : "Chance 本人";
+  $("as-who").textContent = S.role==="owner" ? "你現在是站主 CÉON" : "你現在是 Chance 本人";
   if (S.role==="owner"){
     $("li-deleted").classList.remove("hide");
     $("li-review").classList.remove("hide");
@@ -710,7 +726,7 @@ function preview(){
   if (S.att && S.att.kind === "voice") body += '<audio controls src="'+S.att.url+'"></audio>';
   if (S.att && S.att.kind === "video") body += '<video controls playsinline src="'+S.att.url+'"></video>';
   var tag = S.tier === "signal" ? '<span class="tag signal">SIGNAL 付費會員</span>' : '<span class="tag">所有人</span>';
-  $("prev").innerHTML = body + '<div class="meta">'+tag+'<span>'+when(Date.now())+'</span></div>';
+  $("prev").innerHTML = '<div class="pvhd"><img src="assets/images/icon-180.png" alt=""><b>CHANCE</b></div>' + body + '<div class="meta">'+tag+'<span>'+when(Date.now())+'</span></div>';
   if (!S.sending){ $("btn-send").textContent = sendLabel(); $("btn-send").classList.toggle("sig", S.tier === "signal"); }
 }
 $("text").addEventListener("input", preview);
@@ -1059,8 +1075,8 @@ async function showLetter(id){
   if (!M.letters){ $("letter").innerHTML = '<p class="empty">載入中…</p>'; if (!(await loadMail())) return; }
   var L = (M.letters || []).filter(function(x){ return x.id === id; })[0];
   if (!L){ $("letter").innerHTML = '<p class="empty">找不到這封信。</p>'; return; }
-  var h = '<div class="t-big" style="font-size:28px">' + esc(mailWho(L)) + '</div>' +
-    '<p class="hint" style="margin-top:2px">' + when(L.sentAt) + ' 寄來</p>' +
+  var h = '<div class="ph"><span class="ico c-mail">' + LETTER_ICO + '</span><div><div class="t-big" style="font-size:28px;margin:0">' + esc(mailWho(L)) + '</div>' +
+    '<div class="who-line">' + when(L.sentAt) + ' 寄來</div></div></div>' +
     '<div class="paper glass">' + esc(L.body || "") + (L.sig ? '<div class="sig">— ' + esc(L.sig) + '</div>' : '') + '</div>';
   if (!L.readAt){
     h += '<div class="sendbar"><button class="btn-ink" id="btn-read">我讀完了</button></div>';
