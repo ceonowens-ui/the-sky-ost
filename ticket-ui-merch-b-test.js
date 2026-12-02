@@ -3349,7 +3349,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   }
   function asset(p) {
     /* 僅替換交接包中的兩張預設佔位圖；後台日後設定其他圖片時沿用新圖。 */
-    if (p === "shop-assets/merch-1227/a3-poster-set.jpg") p = "shop-assets/merch-1227/poster-concept-b.jpg";
+    if (p === "shop-assets/merch-1227/a3-poster-set.jpg") p = "shop-assets/merch-1227/poster-concept-b.jpg?v=2";
     if (p === "shop-assets/merch-1227/a3-set-no6-card.jpg") p = "shop-assets/merch-1227/poster-card-concept.jpg";
     return (C.base || "") + p;
   }
@@ -4000,7 +4000,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       var on = !own && !out && (k === "s" ? sm : (!!o["m" + k] && !sm));
       var sub = own ? "你已購買" : out ? "已售完" : (k !== "s" && sm) ? "已包含在雙件組" : k !== "s" ? mStockTx(it, sxEN()) : "";   // B437T：現場領取只在標題講一次；B481T：其他時候寫「限量 N 組・剩 M 組」
       var pic = it.img || "";
-      if ((ev.id === "meet-20261227" || ev.id === "meet-test") && k === "b" && (!pic || /(?:^|\/)a3-poster-set\.jpg(?:\?.*)?$/.test(pic))) pic = "shop-assets/merch-1227/poster-concept-b.jpg";
+      if ((ev.id === "meet-20261227" || ev.id === "meet-test") && k === "b" && (!pic || /(?:^|\/)a3-poster-set\.jpg(?:\?.*)?$/.test(pic))) pic = "shop-assets/merch-1227/poster-concept-b.jpg?v=2";
       if ((ev.id === "meet-20261227" || ev.id === "meet-test") && k === "h" && (!pic || /(?:^|\/)a3-set-no6-card\.jpg(?:\?.*)?$/.test(pic))) pic = "shop-assets/merch-1227/poster-card-concept.jpg";
       // B376T：跟周邊購買頁同一個版型（一件一張卡：圓點、圖、品名、價格另起一行、說明），顏色配票紙
       return '<button type="button" class="mxp-it' + (on ? " on" : "") + '" data-act="pre-m" data-k="' + k + '" aria-pressed="' + on + '"' + (own || out ? " disabled" : "") + '><i aria-hidden="true"></i>' +
