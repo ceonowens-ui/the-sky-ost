@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="icon" href="assets/images/icon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="THE SKY">
+<meta name="apple-mobile-web-app-title" content="SKY 測試">
 <!-- B481T：主畫面 App 的開機畫面（全黑，跟 C 開場影片第一格同色）。點圖示後 iPhone 先顯示這張，不會先白一下。每種 iPhone 尺寸一張；要刪掉主畫面圖示重新加入才會生效 -->
 <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/startup/launch-1320x2868.png?v=1">
 <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="assets/startup/launch-1290x2796.png?v=1">
@@ -40,7 +40,7 @@
 <meta name="twitter:description" content="這一次，我們見面吧。12.27（日）14:30，微風影城 8 樓 A 廳。線上購票、選位。">
 <meta name="twitter:image" content="https://chance1228.com/assets/images/og.jpg">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="assets/images/icon-180.png">
-<link rel="manifest" href="manifest-test.webmanifest"><!-- B325T：iPhone 主畫面 App 要有 manifest 才能收推播（只有 test.html 有；沒設 start_url，加入主畫面照舊用當下網址） -->
+<link rel="manifest" href="manifest-skytest.webmanifest"><!-- B325T：iPhone 主畫面 App 要有 manifest 才能收推播（只有 test.html 有；沒設 start_url，加入主畫面照舊用當下網址） -->
 <style>html{background:#08060C}</style><!-- B478T：整頁最早就是黑底；頁面很大，開場出來之前 Safari 不會先閃白 -->
 <script>/* CARD1（候選）：錢包卡連結 #skycard=<鑰匙>。整頁最早執行：讀進記憶體、立刻從網址拿掉（之後載入的統計程式、分享、加主畫面都看不到）；不寫進任何儲存。
    頁面已經開著、只換了 #（同一分頁再點一次卡）也要接得到：hashchange 時同樣先清網址，再通知 App（skycard 事件）。 */
@@ -14955,7 +14955,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
 </style>
 <script>
 (function () {
-  var V = "2026-12-02", KEY = "sky:agree", API = "https://the-sky-ost-api.anthonywen0693.workers.dev", SK = "tk:session";
+  var V = "2026-12-02", KEY = "sky:agree", API = "https://the-sky-ost-api-test.anthonywen0693.workers.dev", SK = "tk:session-test";   /* 測試頁：同意紀錄送測試後台 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   if (/[?&]agree=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY + ":later"); } catch (e) {} }   /* 測試：?agree=1 再看一次 */
