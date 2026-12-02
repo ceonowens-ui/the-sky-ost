@@ -9429,7 +9429,7 @@ window.ALBUM_SWITCH = {
     t("os-lang", L("語言", "Language"), EN ? "English" : "中文");
     var pb = $("a2-push"), pst = pb && pb.querySelector(".a2-or") ? pb.querySelector(".a2-or").textContent.trim() : "";
     var pr = $("os-push"), canHome = !!(A2 && A2.mobile && !A2.standalone);
-    pr.hidden = !pb && !canHome;
+    pr.hidden = !pb && !(canHome && window.SKY_PUSH_ON);   /* B599：推播還沒開就不顯示這一列（以前點了只會叫人加入主畫面，加了又消失） */
     t("os-push", L("通知", "Notifications"), pb ? (pst === "已開啟" || pst === "On" ? L("已開啟，有新動態會告訴你", "On. We'll tell you about updates") : pst === "已關閉" || pst === "Off" ? L("已關閉", "Off") : L("還沒開啟", "Not turned on yet")) : L("加入主畫面後就能開啟", "Add to Home Screen first"));
     t("os-rules", L("使用規則", "Rules & Policies"), L("專輯、票券與退費", "Album, tickets and refunds"));
     t("os-priv", L("隱私權政策", "Privacy Policy"), L("我們怎麼使用你的資料", "How we use your data"));
@@ -11126,31 +11126,45 @@ window.ALBUM_SWITCH = {
     try { body.scrollTop = 0; } catch (e) {}
     setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); try { hap(10); } catch (e) {} then(); }, 600);
   }
-  function feedNewsCheck() {
-    if (PLAYER_ONLY) return;                          /* player-only 專輯沒有 FEED 頁 */
-    if (sigBarBusy()) { if (!feedNewsCheck.__w) { feedNewsCheck.__w = 1; sigBarWhenFree(function () { feedNewsCheck.__w = 0; feedNewsCheck(); }); } return; }   /* B302T：不跟成功卡疊在一起 */
-    if (!feedUnlockedQ()) return;                     /* 只通知有購買的人 */
-    if (state.screen === "mood") { feedNewsSeen(); return; }   /* 正在看＝已讀 */
+  /* B599：有沒有新貼文只看「貼文編號」。前面那個內建訊息數量每張專輯不一樣（THE SKY／BEFORE THE SKY），
+     拿整串比會誤判；貼文被刪掉也不算新的。沒有後台的專輯才照舊比整串。 */
+  function feedIdsOf(fp) { var s = String(fp || ""), i = s.indexOf("|"); s = i < 0 ? "" : s.slice(i + 1); return s ? s.split(",") : []; }
+  function feedHasNew(fp, seen) {
+    var a = feedIdsOf(fp), b = feedIdsOf(seen);
+    if (!a.length) return !(CFG.api && CFG.api.workerBaseUrl) && String(fp || "") !== String(seen || "");
+    if (!b.length) return true;
+    var m = {}; b.forEach(function (x) { m[x] = 1; });
+    return a.some(function (x) { return !m[x]; });
+  }
+  /* B599：紅點照實際狀況算——每次資料有變就重算，該亮就亮、該滅就滅；最新貼文還沒載到就先不動（不用猜的）。
+     回傳 true＝現在確定有沒看過的新貼文 */
+  function feedDotSync() {
+    if (PLAYER_ONLY) return false;                    /* player-only 專輯沒有 FEED 頁 */
+    var d = document.getElementById("__navDot");
+    if (!feedUnlockedQ()) { if (d) d.remove(); return false; }   /* 只通知有購買的人 */
+    if (state.screen === "mood") { feedNewsSeen(); return false; }   /* 正在看＝已讀 */
+    if (CFG.api && CFG.api.workerBaseUrl && !feedLiveEver) return false;   /* 最新貼文還沒載到 */
     var fp = feedFingerprint();
-    if (fp === "0|") return;                          /* 內容還沒載入，不誤判 */
+    if (fp === "0|") return false;                    /* 內容還沒載入，不誤判 */
     var seen = "";
     try { seen = localStorage.getItem(FEEDSEEN_KEY) || ""; } catch (e) {}
-    if (fp === seen) return;
-    /* 紅點 */
+    if (!feedHasNew(fp, seen)) { if (d) d.remove(); return false; }
     var btn = document.querySelector('.navbtn[data-screen="mood"]');
-    if (btn && !document.getElementById("__navDot")) {
-      var d = document.createElement("span");
-      d.id = "__navDot"; d.className = "nav-dot";
-      btn.appendChild(d);
-    }
-    /* B149T：訊息橫幅 —— Liquid Glass 浮動膠囊；同一批新訊息只跳一次（一顯示就記進 localStorage，
-       下次開 App 不再跳）；紅點另外留到粉絲真的進 FEED 才消失 */
+    if (btn && !d) { d = document.createElement("span"); d.id = "__navDot"; d.className = "nav-dot"; btn.appendChild(d); }
+    return true;
+  }
+  function feedNewsCheck() {
+    if (!feedDotSync()) return;                       /* 紅點先照實況更新（不等別的卡片） */
+    /* B599：橫幅要等畫面上緣「連續空著 1.5 秒」才跳（更新卡、開場畫面、子頁都算，不靠名單） */
+    if (!feedNewsCheck.__ok) { if (!feedNewsCheck.__w) { feedNewsCheck.__w = 1; sigBarWhenFree(function () { feedNewsCheck.__w = 0; feedNewsCheck.__ok = 1; try { feedNewsCheck(); } finally { feedNewsCheck.__ok = 0; } }); } return; }
+    var fp = feedFingerprint();
+    /* B149T：訊息橫幅 —— 同一批新訊息只跳一次；紅點另外留到粉絲真的進 FEED 才消失
+       B599：改成「真的被看到 2.5 秒（或點了它）」才記成跳過；被蓋住、沒看到就下次再跳 */
     var shown = "";
     try { shown = localStorage.getItem(SIGSHOWN_KEY) || ""; } catch (e) {}
-    if (shown === fp) return;                                  /* 這批已通知過 → 不再跳橫幅（紅點保留） */
+    if (!feedHasNew(fp, shown)) return;                        /* 這批已通知過 → 不再跳橫幅（紅點保留） */
     if (window.__sigShown || document.getElementById("__sigBar")) return;
     window.__sigShown = true;
-    try { localStorage.setItem(SIGSHOWN_KEY, fp); } catch (e) {} /* 一顯示就記住 */
     var topOff = 0;
     var upd = document.getElementById("__updBar");
     if (upd) topOff = upd.offsetHeight + 8;                    /* 跟更新膠囊同時出現時往下疊、留 8px */
@@ -11174,11 +11188,11 @@ window.ALBUM_SWITCH = {
       else if (latest.type === "video") snip = "傳了一支影片給你";
     }
     if (!snip) snip = "你在嗎？";
-    sigBarShow(snip, topOff, function () { hap(10); go("mood"); });
+    sigBarShow(snip, topOff, function () { hap(10); go("mood"); }, function () { try { localStorage.setItem(SIGSHOWN_KEY, fp); } catch (e) {} });
   }
   /* B302T：SIGNAL 提示條改兩行——第一行固定「CHANCE 傳了新訊息給你」（剛買的人才知道是誰、是什麼），第二行才是他說的話。
      299 方案（沒有私訊頻道）解鎖後也跳一次，第二行「升級就能讀」→ OWN。 */
-  function sigBarShow(sub, topOff, onTap) {
+  function sigBarShow(sub, topOff, onTap, onSeen) {
     if (document.getElementById("__sigBar")) return;
     var b = document.createElement("button");
     b.id = "__sigBar"; b.className = "sigbar sigbar-2l";
@@ -11191,20 +11205,63 @@ window.ALBUM_SWITCH = {
     var ch = document.createElement("span"); ch.className = "sigbar-chev"; ch.setAttribute("aria-hidden", "true"); ch.textContent = "›";
     b.appendChild(ava); b.appendChild(txt); b.appendChild(ch);
     b.style.top = "calc(" + (topOff || 0) + "px + env(safe-area-inset-top) + 10px)";
-    b.addEventListener("click", function () { onTap(); });
+    var seenDone = false; function seenOnce() { if (seenDone) return; seenDone = true; if (onSeen) { try { onSeen(); } catch (e) {} } }
+    b.addEventListener("click", function () { seenOnce(); onTap(); });
     /* B335T（UI/UX P2-2）：加「✕」＋ 12 秒自動收起（分頁上的紅點照舊，不會漏看） */
     var x = document.createElement("span"); x.className = "sigbar-x"; x.setAttribute("role", "button"); x.setAttribute("aria-label", window.SKY_LANG === "en" ? "Dismiss" : "關閉"); x.textContent = "✕";
     function dismiss() { b.classList.remove("in"); setTimeout(function () { if (b.parentNode) b.remove(); }, 320); }
-    x.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); dismiss(); });
-    b.appendChild(x); setTimeout(dismiss, 12000);
+    x.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); seenOnce(); dismiss(); });
+    b.appendChild(x); window.skyVisTimer(b, 12000, dismiss, seenOnce, 2500);   /* B599：12 秒只算「看得到」的時間 */
     document.body.appendChild(b);
     requestAnimationFrame(function () { b.classList.add("in"); });
   }
   /* B302T：成功卡／兌換視窗／教學等彈窗還開著時先不跳，關掉後再等 1.2 秒 */
-  function sigBarBusy() { return !!document.querySelector("#a2ok, .a2m, .a2pg, #a2tip, #__nickWrap, #__langBar"); }   /* B307T：加主畫面提示／暱稱卡開著時也先等（原本會疊在一起） */
-  function sigBarWhenFree(fn) {
-    var waited = false;
-    (function tick() { if (sigBarBusy()) { waited = true; setTimeout(tick, 500); return; } setTimeout(fn, waited ? 1200 : 0); })();
+  /* B599：「真的被看到才算」——不靠手寫名單，直接問瀏覽器：這個位置最上面那一層是不是它自己 */
+  window.skyOnTop = function (el) {
+    try {
+      if (document.hidden || !el || !el.parentNode) return false;
+      var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+      var t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!t && (t === el || el.contains(t));
+    } catch (e) { return true; }
+  };
+  /* 倒數只算「看得到」的時間：被卡片蓋住、App 在背景時不扣秒。看滿 seenMs 叫 onSeen 一次；看滿 ms 叫 done。
+     保險：不管怎樣，超過 ms＋3 分鐘一定收掉 */
+  window.skyVisTimer = function (el, ms, done, onSeen, seenMs) {
+    var vis = 0, last = Date.now(), t0 = last, told = !onSeen, off = false;
+    var iv = setInterval(function () {
+      if (off) return;
+      var now = Date.now(), dt = Math.min(now - last, 600); last = now;
+      if (!el.parentNode) { off = true; clearInterval(iv); return; }
+      if (window.skyOnTop(el)) vis += dt;
+      if (!told && vis >= (seenMs || 2500)) { told = true; try { onSeen(); } catch (e) {} }
+      if (ms && (vis >= ms || now - t0 > ms + 180000)) { off = true; clearInterval(iv); done(); }
+    }, 250);
+    return { stop: function () { off = true; clearInterval(iv); } };
+  };
+  /* 畫面上緣中間（橫幅要出現的位置）現在有沒有被「固定在上層」的東西蓋住：開場畫面、更新卡、全頁子頁、別的通知… */
+  function sigSpotFree() {
+    try {
+      if (document.hidden) return false;
+      var t = document.elementFromPoint(Math.round(window.innerWidth / 2), 76);
+      for (var n = t; n && n.nodeType === 1 && n !== document.body; n = n.parentNode) {
+        if (n.id === "__sigBar") return true;
+        var cs = getComputedStyle(n);
+        if (cs.position === "fixed" && (parseInt(cs.zIndex, 10) || 0) >= 100000) return false;
+      }
+      return true;
+    } catch (e) { return true; }
+  }
+  /* B302T：成功卡／兌換視窗／教學等彈窗還開著時先不跳 */
+  function sigBarBusy() { return !!document.querySelector("#a2ok, .a2m, .a2pg, #a2tip, #__nickWrap, #__langBar, #skyAgree, #sky-splash") || !sigSpotFree(); }   /* B307T：加主畫面提示／暱稱卡開著時也先等；B599：再加「位置被蓋住」的通用檢查 */
+  function sigBarWhenFree(fn) {   /* B599：要連續空 1.5 秒才算（開場畫面剛收、更新卡正要出來的那一下不搶） */
+    var since = 0;
+    (function tick() {
+      if (sigBarBusy()) { since = 0; setTimeout(tick, 400); return; }
+      if (!since) since = Date.now();
+      if (Date.now() - since >= 1500) { fn(); return; }
+      setTimeout(tick, 300);
+    })();
   }
   function sigUpsellAfterUnlock() {
     if (PLAYER_ONLY || feedUnlockedQ() || !state.unlocked) return;
@@ -13966,7 +14023,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B597</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B599</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -14007,21 +14064,24 @@ window.skyBanner = function (o) {
   var bd = document.createElement("div"); bd.className = "skyA-b";
   tx.appendChild(r1); tx.appendChild(t); tx.appendChild(bd);
   b.appendChild(ic); b.appendChild(tx);
-  var sp = null, timer = null, gone = false;
+  var sp = null, timer = null, gone = false, vt = null;
   function set(title, body, busy) {
     t.textContent = title || ""; bd.textContent = body || ""; bd.style.display = body ? "" : "none";
     if (busy && !sp) { sp = document.createElement("span"); sp.className = "skyA-sp"; sp.setAttribute("aria-hidden", "true"); b.appendChild(sp); }
     if (!busy && sp) { sp.remove(); sp = null; }
   }
   function hide() {
-    if (gone) return; gone = true; clearTimeout(timer);
+    if (gone) return; gone = true; clearTimeout(timer); if (vt) { vt.stop(); vt = null; }
     b.classList.remove("in"); b.classList.add("out");
     setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 360);
   }
-  function arm(ms) { clearTimeout(timer); if (ms) timer = setTimeout(hide, ms); }
+  function arm(ms) {   /* B599：被別的卡片蓋住、App 在背景時不扣秒（以前會在看不到的地方自己收掉） */
+    clearTimeout(timer); if (vt) { vt.stop(); vt = null; } if (!ms) return;
+    if (window.skyVisTimer) vt = window.skyVisTimer(b, ms, hide); else timer = setTimeout(hide, ms);
+  }
   set(o.title, o.body, false);
   var y0 = null, moved = false;   // 往上滑收掉（跟 iPhone 通知一樣）
-  b.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; moved = false; clearTimeout(timer); }, { passive: true });
+  b.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; moved = false; clearTimeout(timer); if (vt) { vt.stop(); vt = null; } }, { passive: true });
   b.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy < -6) { moved = true; b.style.transition = "none"; b.style.transform = "translateY(" + dy + "px)"; } }, { passive: true });
   b.addEventListener("touchend", function (e) {
     if (y0 == null) return; var dy = (e.changedTouches[0] || {}).clientY - y0; y0 = null; b.style.transition = ""; b.style.transform = "";
@@ -14205,7 +14265,7 @@ window.skyBanner = function (o) {
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
   var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-shop-design-lock.js?v=a85b866c4d99";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-shop-design-lock.js?v=b599";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
