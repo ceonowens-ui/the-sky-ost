@@ -16176,6 +16176,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
     back: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
     play: '<path d="M4 2.5v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4l-9-5.5A.8.8 0 0 0 4 2.5z" fill="currentColor"/>',
     shuffle: '<path d="M1.5 4h2.6c1.3 0 2.5.6 3.2 1.7l2.4 4.6c.7 1.1 1.9 1.7 3.2 1.7h1.6M12.5 2l2 2-2 2M1.5 12h2.6c1.1 0 2.1-.5 2.8-1.3M9.6 5.3c.7-.8 1.7-1.3 2.8-1.3h2.1M12.5 10l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    pause: '<rect x="3.5" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="9.3" y="2.5" width="3.2" height="11" rx="1" fill="currentColor"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'
   };
 
@@ -16201,6 +16202,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
     var albumId = null;   // album currently shown
     var listEl = null;
     var flashTimer = 0;
+    var playBtn = null;   // 12/03：Play 鈕跟著狀態變 Play／Pause
 
     function getAlbum() {
       var d = SO.data() || {};
@@ -16216,8 +16218,16 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       return out;
     }
 
+    function currentOf(a) {
+      for (var k = 0; k < a.tracks.length; k++) if (a.tracks[k].current) return a.tracks[k];
+      return null;
+    }
+    // 12/03：這張專輯正在播 → 暫停；暫停中 → 從原本的地方繼續；沒在播這張 → 從第一首開始
     function onPlay() {
       var a = getAlbum(); if (!a || !a.tracks.length) return;
+      var cur = currentOf(a);
+      if (cur && cur.playing) { if (SO.pause) SO.pause(); return; }
+      if (cur && !cur.locked) { SO.play(a.id, cur.i); return; }
       var p = playable(a.tracks);
       var t = p.length ? p[0] : a.tracks[0];
       SO.play(a.id, t.i);
@@ -16250,7 +16260,12 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       b.appendChild(tx);
       b.appendChild(h("span", "so-a-end"));
       var albumKey = a.id, idx = t.i;
-      b.addEventListener("click", function () { SO.play(albumKey, idx); });
+      b.addEventListener("click", function () {   /* 12/03：點正在播的那首＝暫停，再點＝繼續 */
+        var aa = getAlbum(), tt = null;
+        if (aa) for (var q = 0; q < aa.tracks.length; q++) if (aa.tracks[q].i === idx) tt = aa.tracks[q];
+        if (tt && tt.playing && SO.pause) { SO.pause(); return; }
+        SO.play(albumKey, idx);
+      });
       li.appendChild(b);
       updateRow(b, a, t);
       return li;
@@ -16276,9 +16291,21 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       b.setAttribute("aria-label", t.title + (state === "locked" ? ", locked" : t.current ? ", now playing" : ""));
     }
 
+    function updatePlayBtn(a) {
+      if (!playBtn || !a) return;
+      var cur = currentOf(a), on = !!(cur && cur.playing);
+      if (playBtn.getAttribute("data-on") === String(on)) return;
+      playBtn.setAttribute("data-on", String(on));
+      playBtn.textContent = "";
+      playBtn.appendChild(icon(on ? "pause" : "play", "0 0 16 16"));
+      playBtn.appendChild(document.createTextNode(on ? "Pause" : "Play"));
+      playBtn.setAttribute("aria-label", on ? "Pause" : "Play");
+    }
+
     function renderRows() {
       var a = getAlbum();
       if (!listEl || !a) return;
+      updatePlayBtn(a);
       var rows = listEl.querySelectorAll(".so-a-row");
       var same = rows.length === a.tracks.length;
       for (var j = 0; same && j < rows.length; j++) if (rows[j].getAttribute("data-i") !== String(a.tracks[j].i)) same = false;
@@ -16323,9 +16350,8 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       var actions = h("div", "so-a-actions");
       var play = h("button", "so-a-btn so-a-pill so-a-play");
       play.type = "button";
-      play.appendChild(icon("play", "0 0 16 16"));
-      play.appendChild(document.createTextNode("Play"));
       play.addEventListener("click", onPlay);
+      playBtn = play;
       var shuf = h("button", "so-a-btn so-a-pill so-a-glass so-a-shuffle");
       shuf.type = "button";
       shuf.appendChild(icon("shuffle", "0 0 16 16"));
