@@ -4123,7 +4123,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 
 /* Press feedback */
 #so-root .so-b-tap { transition: transform .16s ease, opacity .16s ease; }
-#so-root .so-b-tap:active { transform: scale(.97); opacity: .75; }
+#so-root .so-b-tap:active { transform: scale(.97); opacity: .75; transition-duration: .06s; }   /* 按下立刻有反應，放開慢慢回來 */
+#so-root .so-b-item { margin: 0 -8px; padding: 0 8px; border-radius: 12px; transition: background-color .2s ease; }
+#so-root .so-b-item:active { transform: none; opacity: 1; background-color: rgba(255,255,255,.08); transition-duration: .06s; }   /* 列表整列亮一下 */
 
 /* Top row */
 #so-root .so-b-top {
@@ -4162,8 +4164,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 
 /* Chips */
 #so-root .so-b-chips {
-  display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
-  padding: 10px 20px 6px; scrollbar-width: none; -ms-overflow-style: none;
+  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden;
+  padding: 8px 20px 8px; scrollbar-width: none; -ms-overflow-style: none;
 }
 #so-root .so-b-chips::-webkit-scrollbar { display: none; }
 #so-root .so-b-chip {
@@ -4174,11 +4176,11 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-b-chip.so-b-on::before { display: none; }
 
 /* Sections */
-#so-root .so-b-sec { margin-top: 26px; }
+#so-root .so-b-sec { margin-top: 32px; }   /* 12/03 間距：區塊之間 32 */
 #so-root .so-b-sec[hidden] { display: none !important; }
 #so-root .so-b-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; min-height: 44px; margin-bottom: 8px;
+  padding: 0 20px; min-height: 44px; margin-bottom: 12px;
 }
 #so-root .so-b-more { height: 44px; display: inline-flex; align-items: center; }
 
@@ -4212,10 +4214,10 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none;
 }
 #so-root .so-b-row::-webkit-scrollbar { display: none; }
-#so-root .so-b-card { flex: 0 0 136px; width: 136px; scroll-snap-align: start; text-align: left; display: block; }
+#so-root .so-b-card { flex: 0 0 148px; width: 148px; scroll-snap-align: start; text-align: left; display: block; }
 #so-root .so-b-art-box { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: #16161a; }
 #so-root .so-b-art-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-#so-root .so-b-card .so-b-body { margin-top: 10px; }
+#so-root .so-b-card .so-b-body { margin-top: 8px; }
 #so-root .so-b-card .so-b-cap { margin-top: 2px; }
 /* New chip / See all: show every new release as a 2-column grid */
 #so-root .so-b-page.so-b-f-new .so-b-row {
@@ -4227,7 +4229,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 /* Popular list (also used by search results) */
 #so-root .so-b-list { padding: 0 20px; }
 #so-root .so-b-item {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; text-align: left;
+  display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 62px; text-align: left;
 }
 #so-root .so-b-num { width: 18px; flex: 0 0 18px; text-align: center; font-size: 15px; font-weight: 400; color: rgba(243,238,234,.6); font-variant-numeric: tabular-nums; }
 #so-root .so-b-item.so-b-cur .so-b-num { color: #E8C98A; }
@@ -4328,7 +4330,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   touch-action: manipulation;
   transition: transform .16s ease, opacity .16s ease;
 }
-#so-root .so-a-btn:active { transform: scale(.97); opacity: .75; }
+#so-root .so-a-btn:active { transform: scale(.97); opacity: .75; transition-duration: .06s; }   /* 按下立刻有反應 */
+#so-root .so-a-row { transition: background-color .2s ease; }
+#so-root .so-a-row:active { transform: none; opacity: 1; background-color: rgba(255,255,255,.08); transition-duration: .06s; }   /* 歌曲整列亮一下 */
 #so-root .so-a-btn:focus-visible { outline: 2px solid rgba(232,201,138,.8); outline-offset: 3px; }
 
 #so-root .so-a-back {
@@ -4339,7 +4343,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-a-back svg { width: 22px; height: 22px; display: block; }
 
 /* header */
-#so-root .so-a-head { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0; }
+#so-root .so-a-head { display: flex; flex-direction: column; align-items: center; padding: 12px 20px 0; }   /* 12/03 間距：左右統一 20 */
 #so-root .so-a-cover {
   width: 224px; height: 224px; border-radius: 20px;
   object-fit: cover; display: block;
@@ -4347,7 +4351,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   box-shadow: 0 22px 48px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.35);
 }
 #so-root .so-a-title {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
   font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em;
   text-align: center;
 }
@@ -4357,7 +4361,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   font-size: 15px; line-height: 1.3; font-weight: 400;
   color: rgba(243,238,234,.6);
 }
-#so-root .so-a-actions { display: flex; gap: 12px; margin: 20px 0 8px; }
+#so-root .so-a-actions { display: flex; gap: 12px; margin: 24px 0 16px; }
 #so-root .so-a-pill {
   min-width: 128px; height: 48px; padding: 0 24px;
   border-radius: 999px;
@@ -4369,7 +4373,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-a-shuffle { color: #F3EEEA; }
 
 /* track list */
-#so-root .so-a-list { list-style: none; margin: 12px 0 0; padding: 0 8px; }
+#so-root .so-a-list { list-style: none; margin: 8px 0 0; padding: 0 8px; }
 #so-root .so-a-row {
   width: 100%; min-height: 68px;
   display: flex; align-items: center; gap: 12px;
@@ -15811,6 +15815,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   })();
 })();
+/* iPhone Safari 要有 touchstart 監聽，按鈕的 :active（按下去的反饋）才會出現 */
+document.addEventListener("touchstart", function () {}, { passive: true });
 
 </script>
 <script id="so-js-browse">
