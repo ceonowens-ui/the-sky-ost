@@ -4084,6 +4084,10 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
 /* 12/04 CÉON「把 play 頁面上的 share 拿掉」 */
 #cp-share-quick { display: none !important; }
 
+/* 12/04 CÉON「不要很小的字」：PLAY 主畫面的按鈕字和曲序放大 */
+#screen-player.cp-ready .cp-caption { font-size: 13px !important; }
+#screen-player.cp-ready:not(.cp-immersive) .np-label { font-size: 13px !important; }
+
 /* ② OPEN browse page — Builder A. All rules scoped under #so-root, classes prefixed so-b-. */
 #so-root .so-b-page {
   position: relative;
@@ -4560,6 +4564,16 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
 @media (prefers-reduced-transparency: reduce) {
   #so-root .so-n .so-n-glass, #so-root .so-n-sheet { -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(40,36,44,.96); }
 }
+
+/* 12/04：試聽標示＋試聽結束提示 */
+#so-root .so-n-tag { font-size:14px; font-weight:600; letter-spacing:.02em; color:#F1DDB0; }
+#so-root .so-n-tag[hidden], #so-root .so-n-end[hidden] { display:none !important; }
+#so-root .so-n-end { flex:none; align-self:stretch; margin:12px 8px 0; min-height:56px; padding:6px 6px 6px 20px; border-radius:999px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:space-between; gap:12px; animation:so-n-end-in .35s cubic-bezier(.32,.72,0,1); }
+#so-root .so-n-end-t { font-size:16px; font-weight:500; color:rgba(243,238,234,.92); }
+#so-root .so-n-end-go { flex:none; height:44px; padding:0 18px; border-radius:999px; background:#F3EEEA !important; color:#141216 !important; font-size:15px; font-weight:600; }
+@keyframes so-n-end-in { from { opacity:0; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
+#so-root.so-reduced .so-n-end { animation:none; }
 
 </style>
 </head>
@@ -15972,10 +15986,16 @@ body.sky-agree-on #a2tip{visibility:hidden}
   window.addEventListener("popstate", function () {
     if (skipPops) { skipPops--; return; }
     if (deferPush) { deferPush = false; clearTimeout(deferTimer); if (stack.length) hpush(stack.length); return; }
+    if (layer && !hstate().sol) { var lf = layer; layer = null; try { lf(); } catch (e) {} }   /* 歌單／搜尋開著時的返回：只收那一層 */
     var target = hstate().so || 0;
     while (stack.length > target) popPage(!!afterClose);
     if (!stack.length && afterClose) { var f = afterClose; afterClose = null; clearTimeout(closeTimer); f(); }
   });
+  /* 12/04：頁面裡的一層（Up Next 歌單、搜尋）—— 開的時候多記一筆，返回只收這層 */
+  var layer = null;
+  function layerOpen(fn) { if (layer || !stack.length) return; layer = fn; try { history.pushState(Object.assign({}, hstate(), { so: stack.length, sol: 1 }), ""); } catch (e) {} }
+  function layerClose() { if (!layer) return; layer = null; if (hstate().sol) { skipPops++; try { history.back(); } catch (e) { skipPops--; } } }
+  function dropLayer() { var x = layer && hstate().sol ? 1 : 0; if (layer) { var f = layer; layer = null; try { f(); } catch (e) {} } return x; }
   function back() {
     if (!stack.length) return;
     if (ours()) { try { history.back(); return; } catch (e) {} }
@@ -15985,7 +16005,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (!stack.length) { if (then) then(); return; }
     if (ours()) {
       afterClose = then || null;
-      try { history.go(-stack.length); } catch (e) {}
+      try { history.go(-stack.length - dropLayer()); } catch (e) {}
       clearTimeout(closeTimer);
       closeTimer = setTimeout(function () {   /* 保險：popstate 沒來就直接收 */
         if (stack.length) { while (stack.length) popPage(true); }
@@ -15993,12 +16013,13 @@ body.sky-agree-on #a2tip{visibility:hidden}
       }, 700);
       return;
     }
+    dropLayer();
     while (stack.length) popPage(!!then);
     if (then) then();
   }
   function closeNow() {   /* 別的程式把畫面換走了：馬上收，history 能退就悄悄退 */
     if (!stack.length) return;
-    var n = stack.length, ok = ours();
+    var n = stack.length, ok = ours(); n += dropLayer();
     while (stack.length) popPage(true);
     if (ok) { skipPops++; try { history.go(-n); } catch (e) { skipPops--; } }
   }
@@ -16066,6 +16087,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       var m = window.__skyEngine; if (m && m.onTime) m.onTime(fn);
       if (guest && guest.onTime) guest.onTime(fn);
     },
+    layerOpen: layerOpen, layerClose: layerClose,   /* 頁面裡的一層（歌單、搜尋）：返回只收這層 */
     openBrowse: openBrowse,                         /* 額外：OPEN 按鈕用 */
     openNow: openNow,                               /* ④ 正在播放頁 */
     engine: function () { return eng(); },          /* ④ 用：時間、跳播、上下首、歌詞 */
@@ -16136,6 +16158,11 @@ body.sky-agree-on #a2tip{visibility:hidden}
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   })();
+})();
+/* 12/04：第一次碰螢幕如果是點 OPEN（只是想看歌單）→ 不要自動開始播 */
+(function () {
+  function f(ev) { var t = ev.target; if (t && t.closest && t.closest("#cp-open-queue")) window.__noAutoStart = true; }
+  window.addEventListener("touchend", f, true); window.addEventListener("click", f, true);
 })();
 /* iPhone Safari 要有 touchstart 監聽，按鈕的 :active（按下去的反饋）才會出現 */
 document.addEventListener("touchstart", function () {}, { passive: true });
@@ -16392,10 +16419,13 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       updatePlayState();
     }
     function openSearch() {
+      if (root.classList.contains("so-b-searching")) return;
       root.classList.add("so-b-searching");
+      if (SO.layerOpen) SO.layerOpen(function () { closeSearch(true); });   /* 12/04：按返回先關搜尋，不關整個 OPEN */
       try { inputEl.focus({ preventScroll: true }); } catch (e) { inputEl.focus(); }
     }
-    function closeSearch() {
+    function closeSearch(fromBack) {
+      if (fromBack !== true && root.classList.contains("so-b-searching") && SO.layerClose) SO.layerClose();
       inputEl.value = "";
       inputEl.blur();
       root.classList.remove("so-b-searching");
@@ -16598,7 +16628,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
     // state-only update (keeps the element, so a running focus flash survives onChange)
     function updateRow(b, a, t) {
       b.classList.toggle("so-a-current", !!t.current);
-      b.querySelector(".so-a-sub").textContent = t.playing ? "Now Playing" : (t.albumTitle || a.title);
+      b.querySelector(".so-a-sub").textContent = t.playing ? "Now Playing" : (t.locked && t.preview ? "Preview" : (t.albumTitle || a.title));   /* 12/04：鎖頭的歌標出可以試聽 */
       var end = b.querySelector(".so-a-end");
       var state = t.locked ? "locked" : (t.playing ? "playing" : "");
       if (end.getAttribute("data-state") !== state) {
@@ -16813,12 +16843,22 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       N.lyr.addEventListener("pointerdown", function (ev) { if (ev.pointerType === "mouse") hold(); });
       main.appendChild(N.lyr);
 
+      /* 12/04：30 秒試聽播完 → 說清楚＋一顆「Own This Album」 */
+      N.end = h("div", "so-n-end so-n-glass"); N.end.hidden = true; N.end.setAttribute("aria-live", "polite");
+      N.end.appendChild(h("span", "so-n-end-t", "Preview ended"));
+      var own = h("button", "so-n-end-go so-n-tap", "Own This Album"); own.type = "button";
+      own.addEventListener("click", function () { if (window.skyGo) window.skyGo("purchase"); });
+      N.end.appendChild(own);
+      main.appendChild(N.end);
+
       var prog = h("div", "so-n-prog");
       N.bar = h("div", "so-n-bar", "<i></i><b></b><s></s>");
       N.bar.setAttribute("role", "slider"); N.bar.setAttribute("aria-label", "Seek"); N.bar.tabIndex = 0;
       prog.appendChild(N.bar);
       var times = h("div", "so-n-times");
-      times.appendChild(N.t0 = h("span", null, "0:00")); times.appendChild(N.t1 = h("span", null, "0:00"));
+      times.appendChild(N.t0 = h("span", null, "0:00"));
+      times.appendChild(N.tag = h("span", "so-n-tag", "Preview")); N.tag.hidden = true;   /* 12/04：試聽時標出來 */
+      times.appendChild(N.t1 = h("span", null, "0:00"));
       prog.appendChild(times); main.appendChild(prog);
       seekable(N.bar);
 
@@ -16859,7 +16899,13 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       root.appendChild(el);
     }
 
-    function sheet(on) { if (!el) return; el.classList.toggle("so-n-sheet-on", !!on); if (on) renderList(); }
+    function sheet(on) {   /* 12/04：開著時按返回／滑回只收歌單，不關整頁 */
+      if (!el) return; on = !!on;
+      var was = el.classList.contains("so-n-sheet-on"), me = el;
+      el.classList.toggle("so-n-sheet-on", on);
+      if (on) { renderList(); if (!was && SO.layerOpen) SO.layerOpen(function () { me.classList.remove("so-n-sheet-on"); }); }
+      else if (was && SO.layerClose) SO.layerClose();
+    }
 
     /* ---- 手勢：主畫面往上滑＝打開歌單；歌單頂端往下滑＝收起 ---- */
     function swipeUp(node) {
@@ -16919,6 +16965,9 @@ document.addEventListener("touchstart", function () {}, { passive: true });
         N.t0.textContent = fmt(tm.t); N.t1.textContent = fmt(tm.d);
         N.bar.setAttribute("aria-valuetext", fmt(tm.t) + " of " + fmt(tm.d));
       }
+      var pv = !!tm.preview, ended = pv && tm.d > 0 && tm.t >= tm.d - 0.25 && !e.isPlaying();
+      if (N.tag.hidden === pv) N.tag.hidden = !pv;
+      if (N.end.hidden === ended) N.end.hidden = !ended;
       paintLyrics(tm.song);
     }
     function loop() {
@@ -17017,7 +17066,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
         var img = h("img"); img.alt = ""; img.loading = "lazy"; img.src = t.art || c.a.cover; b.appendChild(img);
         var tx = h("span", "so-n-rt");
         var nm = h("span", "so-n-rn"); nm.textContent = t.title; tx.appendChild(nm);
-        var sb = h("span", "so-n-rs"); sb.textContent = t.current ? (t.playing ? "Now Playing" : "Paused") : c.a.title; tx.appendChild(sb);
+        var sb = h("span", "so-n-rs"); sb.textContent = t.current ? (t.playing ? "Now Playing" : "Paused") : (t.locked && t.preview ? "Preview" : c.a.title); tx.appendChild(sb);
         b.appendChild(tx);
         if (t.current) b.appendChild(h("span", "so-n-ri", ICON.eq));
         else if (t.locked) b.appendChild(h("span", "so-n-ri", ICON.lock));
@@ -17043,7 +17092,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
           document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
         }
       },
-      render: function () { if (el) el.classList.remove("so-n-sheet-on"); render(); }
+      render: function () { if (el && el.classList.contains("so-n-sheet-on")) sheet(false); render(); }
     });
   }
 
