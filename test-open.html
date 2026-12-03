@@ -2880,6 +2880,15 @@ body.ptr-nav #screen-player.cp-ready button:focus-visible, body.ptr-nav #cm-shee
           mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 64px),transparent); }
 #screen-player.cp-lyr .cp-line { font:500 clamp(21px,5.9vw,25px)/1.5 Georgia,"Songti TC","Noto Serif TC",var(--font-serif-tc),serif; letter-spacing:.02em; margin:0 0 14px; }
 #screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { color:#F6F1E7; }
+/* test-open：歌詞頁＝底部面板。頂部小橫槓；正在唱的那句輕輕放大、彈一下 */
+#screen-player #cp-grab { display:none; }
+#screen-player.cp-lyr #cp-grab { display:block; position:absolute; z-index:3; top:calc(env(safe-area-inset-top,0px) + 5px); left:50%; width:40px; height:5px; margin-left:-20px; border-radius:3px; background:rgba(241,236,227,.4); pointer-events:none; }
+#screen-player.cp-sheeting #cp-panel { box-shadow:0 -12px 40px rgba(0,0,0,.45); overflow:hidden; }
+#screen-player.cp-immersive.cp-sheeting .player-fold, #screen-player.cp-immersive.cp-pulling .player-fold { visibility:visible; }   /* 滑動時後面露出 PLAY 主畫面 */
+#screen-player.cp-lyr #cp-lyrics { overflow-x:hidden; }
+#screen-player.cp-lyr #cp-lyrics .cp-line[data-time] { max-width:95%; transform-origin:0 50%; transition:opacity .5s ease, filter .5s ease, transform .6s cubic-bezier(.34,1.5,.64,1); }
+#screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { transform:scale(1.05); }
+@media (prefers-reduced-motion: reduce){ #screen-player.cp-lyr #cp-lyrics .cp-line[data-time] { transition:none; } #screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { transform:none; } }
 #screen-player.cp-lyr .cp-credits { font:12px/1.8 Georgia,"PingFang TC",serif; color:#8F8778; border-top-color:#29251F; }
 /* 進度條＋時間 */
 #screen-player.cp-lyr #prog { background:rgba(241,236,227,.16)!important; }
@@ -13406,9 +13415,9 @@ window.ALBUM_SWITCH = {
       if(enter) focus($("cp-close"));
       layout();
     }
-    function closePanel() { var back=mode==="queue"?queueFrom:mode==="lyrics"?lyricsFrom:"cover"; setMode(back,false,mode==="lyrics"&&back==="queue"); focus(back==="lyrics"?queueButton:lyricsButton); }   /* B328T：歌詞返回來源 */
+    function closePanel() { var back=mode==="queue"?queueFrom:mode==="lyrics"?lyricsFrom:"cover"; if(mode==="lyrics"&&back==="cover"&&window.__cpSheet){ window.__cpSheet.close(function(){ setMode("cover",false); focus(lyricsButton); }); return; } setMode(back,false,mode==="lyrics"&&back==="queue"); focus(back==="lyrics"?queueButton:lyricsButton); }   /* B328T：歌詞返回來源 */
     window.__cpHome=function(){ closeMenu(); if(mode!=="cover") setMode("cover",false); };   /* B300T：解鎖成功後回 PLAY 主畫面用 */
-    lyricsButton.addEventListener("click",function(){ if(mode==="lyrics") setMode("cover",false); else if(mode==="queue"&&queueFrom==="lyrics") closePanel(); else { lyricsFrom=mode; setMode("lyrics",true); } });   /* B328T */
+    lyricsButton.addEventListener("click",function(){ if(mode==="lyrics"){ if(window.__cpSheet) window.__cpSheet.close(function(){ setMode("cover",false); }); else setMode("cover",false); } else if(mode==="queue"&&queueFrom==="lyrics") closePanel(); else { lyricsFrom=mode; setMode("lyrics",true); if(lyricsFrom==="cover"&&window.__cpSheet) window.__cpSheet.open(); } });   /* B328T */
     queueButton.addEventListener("click",function(){ if(window.SkyOpen){ if(mode!=="cover") setMode("cover",false); window.SkyOpen.openBrowse(); return; } if(mode==="queue"||(mode==="lyrics"&&lyricsFrom==="queue")) closePanel(); else setMode("queue",true); });   /* B328T：從 TRACKS 來的歌詞，按 TRACKS 鈕＝返回 */
     $("cp-close").addEventListener("click",closePanel);
     // Keep the original swipe-up gesture routed to the new queue, without opening the old sheet.
@@ -13426,6 +13435,18 @@ window.ALBUM_SWITCH = {
         movers().forEach(function(el){el.style.transition=ms?"transform "+ms+"ms cubic-bezier(.2,.8,.2,1)":"none";el.style.transform=y?"translate3d(0,"+y+"px,0)":"";});
         panel.style.borderRadius=y>0?r+"px "+r+"px 0 0":"";screen.style.setProperty("--cp-pull",Math.min(1,Math.max(0,y/H)).toFixed(3));}
       function clear(){[panel,dock,follow].forEach(function(el){el.style.transition="";el.style.transform="";});panel.style.borderRadius="";screen.classList.remove("cp-pulling");screen.style.removeProperty("--cp-pull");}
+      /* test-open：歌詞頁像底部面板，打開從下面滑上來、收起往下滑走 */
+      var grab=document.createElement("div"); grab.id="cp-grab"; grab.setAttribute("aria-hidden","true"); panel.appendChild(grab);
+      var sheetBusy=0, sheetT=null;
+      function sheetDone(){ clearTimeout(sheetT); sheetT=null; clear(); screen.classList.remove("cp-sheeting"); sheetBusy=0; }
+      window.__cpSheet={
+        open:function(){ if(reduced||mode!=="lyrics")return; if(sheetT)sheetDone(); var H=screen.clientHeight||innerHeight; sheetBusy=1; screen.classList.add("cp-sheeting");
+          setY(H,0); panel.style.borderRadius="22px 22px 0 0"; void panel.offsetHeight;
+          requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(sheetBusy!==1)return; setY(0,480); panel.style.borderRadius="22px 22px 0 0"; sheetT=setTimeout(sheetDone,500); }); }); },
+        close:function(done){ if(reduced||P){done();return;} if(sheetBusy===2)return; if(sheetT)sheetDone(); var H=screen.clientHeight||innerHeight; sheetBusy=2; screen.classList.add("cp-sheeting");
+          movers().forEach(function(el){el.style.transition="transform 320ms cubic-bezier(.4,0,.9,.5)";el.style.transform="translate3d(0,"+H+"px,0)";}); panel.style.borderRadius="22px 22px 0 0";
+          sheetT=setTimeout(function(){ done(); sheetDone(); },330); }
+      };
       panel.addEventListener("touchstart",function(e){
         P=null; if(mode==="cover"||menuOpen||e.touches.length!==1)return;
         var t=e.target; if(!t.closest||t.closest("input,textarea,select,[contenteditable],#prog"))return;
