@@ -4081,6 +4081,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 body.so-mirror #cm-btn, body.so-mirror #cp-share-quick { visibility: hidden !important; }
 body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body.so-mirror #sky-preview-state { display: none !important; }
 
+/* 12/04 CÉON「把 play 頁面上的 share 拿掉」 */
+#cp-share-quick { display: none !important; }
+
 /* ② OPEN browse page — Builder A. All rules scoped under #so-root, classes prefixed so-b-. */
 #so-root .so-b-page {
   position: relative;
@@ -15853,19 +15856,23 @@ body.sky-agree-on #a2tip{visibility:hidden}
   timeFns.push(function () { if (mir.on) { mirProgress(); if (!mir.drag) mirPaint(); } });   /* 主畫面的計時器偶爾會改回標籤，跟著時間再蓋一次 */
   /* 按鈕：鏡像時攔下來交給第二個播放器（capture 階段，主畫面原本的動作不會跑） */
   document.addEventListener("click", function (ev) {
+    var lyr = ev.target && ev.target.closest && ev.target.closest("#cp-open-lyrics");
+    if (lyr) {   /* 12/04 CÉON「PLAY 頁面上 lyrics 和內頁的要一樣」：主畫面 LYRICS 一律打開 ④ 歌詞滿版（兩張專輯都一樣） */
+      ev.stopImmediatePropagation(); ev.preventDefault(); openNowFromMain(); return;
+    }
     if (!mir.on) return;
-    var b = ev.target && ev.target.closest && ev.target.closest("#btn-play, #btn-prev, #btn-next, #cp-open-lyrics");
+    var b = ev.target && ev.target.closest && ev.target.closest("#btn-play, #btn-prev, #btn-next");
     if (!b || !guest) return;
     ev.stopImmediatePropagation(); ev.preventDefault();
     if (b.id === "btn-play") { if (guest.isPlaying()) guest.pause(); else guest.play(guest.cur()); }
     else if (b.id === "btn-prev") guest.prev();
     else if (b.id === "btn-next") guest.next();
-    else if (b.id === "cp-open-lyrics") openNowFromMain();
     notify();
   }, true);
   function openNowFromMain() {   /* 主畫面的 LYRICS：打開 ④ 歌詞滿版（那首是 BEFORE THE SKY，主畫面自己的歌詞頁只有 THE SKY） */
     if (stack.length) { openNow(); return; }
-    openBrowse(); setTimeout(openNow, deferPush ? 560 : 0);
+    try { if (window.__cpHome) window.__cpHome(); } catch (e) {}
+    pushPage("now", {}); hpush(1);   /* 直接疊在主畫面上，返回就回到 PLAY */
   }
   function seekFrom(ev) {
     var p = $id("prog"); if (!p || !guest) return;
