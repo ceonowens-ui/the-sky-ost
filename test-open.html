@@ -4088,6 +4088,23 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
 #screen-player.cp-ready .cp-caption { font-size: 13px !important; }
 #screen-player.cp-ready:not(.cp-immersive) .np-label { font-size: 13px !important; }
 
+/* 12/04 CÉON 選「PLAY 主畫面改成跟歌詞頁同一套樣子」：實心播放鍵＋玻璃圓鈕＋白色進度 */
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls #btn-play {
+  width: 72px !important; height: 72px !important; background: #F3EEEA !important; border: 0 !important; box-shadow: 0 10px 26px rgba(0,0,0,.35) !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls #btn-play svg { width: 28px !important; height: 28px !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls #btn-play svg path { fill: #141216 !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls #btn-prev,
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls #btn-next {
+  width: 56px !important; height: 56px !important; min-width: 56px !important; margin: 0 6px !important; padding: 0 !important; border-radius: 50% !important;
+  display: grid !important; place-items: center !important; color: #F3EEEA !important;
+  background: rgba(255,255,255,.10) !important; -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.16) !important; border-top-color: rgba(255,255,255,.32) !important; border-left-color: rgba(255,255,255,.26) !important;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22) !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls :is(#btn-play, #btn-prev, #btn-next) { transition: transform .25s cubic-bezier(.34,1.4,.64,1), opacity .2s ease !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) .np-controls :is(#btn-play, #btn-prev, #btn-next):active { transform: scale(.94) !important; opacity: .8; transition-duration: .06s !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) #prog-fill { background: rgba(243,238,234,.95) !important; }
+#screen-player.cp-ready:not(.cp-immersive):not(.cp-lyr) #prog-dot { background: #fff !important; }
+
 /* ② OPEN browse page — Builder A. All rules scoped under #so-root, classes prefixed so-b-. */
 #so-root .so-b-page {
   position: relative;
@@ -4574,6 +4591,11 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
 #so-root .so-n-end-go { flex:none; height:44px; padding:0 18px; border-radius:999px; background:#F3EEEA !important; color:#141216 !important; font-size:15px; font-weight:600; }
 @keyframes so-n-end-in { from { opacity:0; transform:translate3d(0,8px,0); } to { opacity:1; transform:none; } }
 #so-root.so-reduced .so-n-end { animation:none; }
+
+/* 12/04：歌詞頁最上面＝小封面＋歌名 */
+#so-root .so-n-head { display:flex; align-items:center; gap:10px; text-align:left; }
+#so-root .so-n-himg { flex:none; width:40px; height:40px; border-radius:10px; object-fit:cover; box-shadow:0 4px 14px rgba(0,0,0,.35); background:rgba(255,255,255,.08); }
+#so-root .so-n-htx { min-width:0; }
 
 </style>
 </head>
@@ -16159,6 +16181,15 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   })();
 })();
+/* 12/04：PLAY 主畫面的上一首／下一首換成跟歌詞頁同一組圖示 */
+(function () {
+  var I = {
+    "btn-prev": '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="3" height="14" rx="1.5" fill="currentColor"/><path d="M20 5.8v12.4a.8.8 0 0 1-1.2.7L9.3 12.7a.8.8 0 0 1 0-1.4l9.5-6.2a.8.8 0 0 1 1.2.7z" fill="currentColor"/></svg>',
+    "btn-next": '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.8v12.4a.8.8 0 0 0 1.2.7l9.5-6.2a.8.8 0 0 0 0-1.4L5.2 5.1A.8.8 0 0 0 4 5.8z" fill="currentColor"/><rect x="17" y="5" width="3" height="14" rx="1.5" fill="currentColor"/></svg>'
+  };
+  function go() { Object.keys(I).forEach(function (id) { var b = document.getElementById(id); if (b && !b.getAttribute("data-so")) { b.innerHTML = I[id]; b.setAttribute("data-so", "1"); } }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
 /* 12/04：第一次碰螢幕如果是點 OPEN（只是想看歌單）→ 不要自動開始播 */
 (function () {
   function f(ev) { var t = ev.target; if (t && t.closest && t.closest("#cp-open-queue")) window.__noAutoStart = true; }
@@ -16828,8 +16859,11 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       back.addEventListener("click", function () { SO.back(); });
       top.appendChild(back);
       var head = h("div", "so-n-head");
-      head.appendChild(N.title = h("div", "so-n-title"));
-      head.appendChild(N.sub = h("div", "so-n-sub"));
+      head.appendChild(N.hImg = h("img", "so-n-himg")); N.hImg.alt = "";   /* 12/04：最上面小封面＋歌名，一眼知道在聽哪首 */
+      var htx = h("div", "so-n-htx");
+      htx.appendChild(N.title = h("div", "so-n-title"));
+      htx.appendChild(N.sub = h("div", "so-n-sub"));
+      head.appendChild(htx);
       top.appendChild(head);
       main.appendChild(top);
 
@@ -17044,7 +17078,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       N.title.textContent = c.t.title; N.mT.textContent = c.t.title;
       N.sub.textContent = "Chance · " + c.a.title;
       var art = c.t.art || c.a.cover;
-      if (artNow !== art) { artNow = art; N.mImg.src = art; N.bg.style.backgroundImage = 'url("' + String(art).replace(/"/g, "%22") + '")'; }
+      if (artNow !== art) { artNow = art; N.mImg.src = art; N.hImg.src = art; N.bg.style.backgroundImage = 'url("' + String(art).replace(/"/g, "%22") + '")'; }
       N.pp.innerHTML = playing ? ICON.pause : ICON.play;
       N.pp.setAttribute("aria-label", playing ? "Pause" : "Play");
       el.classList.toggle("so-n-paused", !playing);
