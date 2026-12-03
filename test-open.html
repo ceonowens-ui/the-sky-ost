@@ -6638,7 +6638,7 @@ var _active = "the-sky";
 try {
   var _q = new URLSearchParams(location.search).get("album");
   var _s = localStorage.getItem(ALBUM_CHOICE_KEY);
-  _active = (_q && ALBUM_LIBRARY[_q]) ? _q : (_s && ALBUM_LIBRARY[_s]) ? _s : "the-sky";
+  _active = "the-sky";   /* test-open: main player stays THE SKY; BEFORE THE SKY plays inside OPEN */
   localStorage.setItem(ALBUM_CHOICE_KEY, _active);
 } catch (e) {}
 
@@ -6949,6 +6949,7 @@ window.ALBUM_SWITCH = {
     var SW = window.ALBUM_SWITCH;
     var box = $("album-switch");
     if (!SW || !box || (SW.options || []).length < 2) return;
+    return;   /* test-open: both albums live in OPEN now, no swipe-to-switch */
 
     function switchTo(id, dir) {
       if (!id || id === SW.active) return;
@@ -7551,6 +7552,8 @@ window.ALBUM_SWITCH = {
       next: function () { next(); fire(); },
       prev: function () { prev(); fire(); },
       onTime: function (fn) { if (typeof fn === "function") audio.addEventListener("timeupdate", fn); },
+      split: cpSplitLyrics, validTimes: cpValidTimes,   /* 第二個播放器（BEFORE THE SKY）解析歌詞用 */
+      media: function () { try { updateMediaSession(); } catch (e) {} },   /* 主播放器重新出聲時把鎖定畫面拿回來 */
       lyrics: function (i, cb) {
         var t = TRACKS[i]; if (!t) { cb(null); return; }
         function done(raw) { var p = cpSplitLyrics(raw), lines = p.lines.filter(function (s) { return s.trim(); }); cb({ lines: lines, times: cpValidTimes(p.lines, t.lyricsTime) ? t.lyricsTime : null }); }
@@ -15653,8 +15656,81 @@ body.sky-agree-on #a2tip{visibility:hidden}
 
   function lib() { try { return ALBUM_LIBRARY; } catch (e) { return {}; } }          /* index.html 頂層 const */
   function order() { try { return ALBUM_ORDER.slice(); } catch (e) { return Object.keys(lib()); } }
-  function activeId() { return (window.ALBUM_SWITCH && window.ALBUM_SWITCH.active) || "the-sky"; }
-  function eng() { var e = window.__skyEngine; return e && e.album === activeId() ? e : null; }
+  function mainId() { return (window.ALBUM_SWITCH && window.ALBUM_SWITCH.active) || "the-sky"; }
+  function main() { var e = window.__skyEngine; return e && e.album === mainId() ? e : null; }
+
+  /* ---------- 第二個播放器（12/03 CÉON「兩張已經合在一起，不用再跳，直接停在這頁」）----------
+   * 主播放器（index.html 原本的引擎）照舊放 THE SKY：試聽 30 秒／買過聽完整，全部照正式版。
+   * 「每首都免費」的專輯（BEFORE THE SKY）改用這個小播放器直接播，不換頁、不重新載入。
+   * 介面跟 __skyEngine 一樣，③④ 頁不用分是哪一個在播。兩個同時只會有一個出聲。 */
+  var guest = null, guestOn = false, timeFns = [];
+  function makeGuest(albumId) {
+    var cfg = lib()[albumId];
+    if (!cfg || !cfg.tracks.length || !cfg.tracks.every(function (t) { return t.free && t.audioPath; })) return null;
+    var A = new Audio(), cur = -1, subs = [], q = false, lyrCache = {}, N = cfg.tracks.length;
+    A.preload = "none"; A.setAttribute("playsinline", ""); A.setAttribute("webkit-playsinline", "");
+    function fire() { if (q) return; q = true; setTimeout(function () { q = false; subs.forEach(function (f) { try { f(); } catch (e) {} }); }, 0); }
+    ["play", "playing", "pause", "ended", "emptied", "loadstart"].forEach(function (ev) { A.addEventListener(ev, fire); });
+    A.addEventListener("ended", function () { G.next(); });
+    timeFns.forEach(function (fn) { A.addEventListener("timeupdate", fn); });
+    function media(t) {
+      if (!("mediaSession" in navigator) || !t) return;
+      try {
+        var art = new URL(t.artwork || albumCover(albumId), location.href).href;
+        navigator.mediaSession.metadata = new MediaMetadata({ title: t.titleEn || t.title, artist: t.artist || cfg.artistName || "Chance", album: albumTitle(cfg), artwork: [{ src: art, sizes: "1000x1000" }] });
+        navigator.mediaSession.setActionHandler("play", function () { G.play(cur); });
+        navigator.mediaSession.setActionHandler("pause", function () { G.pause(); });
+        navigator.mediaSession.setActionHandler("previoustrack", function () { G.prev(); });
+        navigator.mediaSession.setActionHandler("nexttrack", function () { G.next(); });
+        navigator.mediaSession.setActionHandler("seekto", function (d) { if (d && d.seekTime != null) G.seek(d.seekTime); });
+      } catch (e) {}
+    }
+    var G = {
+      album: albumId, tracks: cfg.tracks, guest: true,
+      cur: function () { return cur; },
+      isPlaying: function () { return !!A.src && !A.paused && !A.ended; },
+      isLocked: function () { return false; },
+      isPreview: function () { return false; },
+      playable: function (i) { return !!cfg.tracks[i]; },
+      play: function (i) {   /* 一樣要在點擊當下同步呼叫（iOS） */
+        var t = cfg.tracks[i]; if (!t) return;
+        var m = main(); if (m && m.isPlaying()) m.pause();
+        guestOn = true;
+        if (i !== cur || !A.src) { cur = i; A.src = t.audioPath; }
+        else if (A.ended) A.currentTime = 0;
+        var p = A.play(); if (p && p.catch) p.catch(function () { fire(); });
+        media(t); fire();
+      },
+      pause: function () { A.pause(); fire(); },
+      onChange: function (fn) { if (typeof fn === "function") subs.push(fn); },
+      time: function () { var d = A.duration; return { t: A.currentTime || 0, d: isFinite(d) ? d : 0, song: A.currentTime || 0, preview: false }; },
+      seek: function (s) { var d = A.duration; if (!A.src || !isFinite(d)) return; try { A.currentTime = Math.max(0, Math.min(s, d - 0.2)); } catch (e) {} fire(); },
+      seekSong: function (s) { var d = A.duration; if (!A.src || !isFinite(d) || s < 0 || s > d) return; try { A.currentTime = s; } catch (e) {} if (A.paused) G.play(cur); fire(); },
+      next: function () { G.play((cur + 1) % N); },
+      prev: function () { if (A.currentTime > 3) { A.currentTime = 0; return; } G.play((cur - 1 + N) % N); },
+      onTime: function (fn) { A.addEventListener("timeupdate", fn); },
+      lyrics: function (i, cb) {
+        var t = cfg.tracks[i], m = window.__skyEngine; if (!t || !m || !m.split) { cb(null); return; }
+        function done(raw) { var p = m.split(raw), lines = p.lines.filter(function (s) { return s.trim(); }); cb({ lines: lines, times: m.validTimes(p.lines, t.lyricsTime) ? t.lyricsTime : null }); }
+        if (t.lyricsText) { done(t.lyricsText); return; }
+        if (lyrCache[i] != null) { done(lyrCache[i]); return; }
+        if (!t.lyricsPath) { cb(null); return; }
+        fetch(t.lyricsPath).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (raw) { lyrCache[i] = raw; done(raw); }).catch(function () { cb(null); });
+      }
+    };
+    return G;
+  }
+  function guestFor(id) {
+    if (id === mainId()) return null;
+    if (guest && guest.album === id) return guest;
+    if (guest) return null;
+    guest = makeGuest(id);
+    if (guest) guest.onChange(function () { notify(); });
+    return guest;
+  }
+  function engFor(id) { return id === mainId() ? main() : guestFor(id); }
+  function activeId() { return guestOn && guest ? guest.album : mainId(); }   /* 「現在在聽的」那張 */
+  function eng() { return engFor(activeId()); }
 
   /* ---------- 資料 ---------- */
   function albumTitle(cfg) { return cfg.albumTitleEn || cfg.albumTitle || ""; }
@@ -15665,8 +15741,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
   function trackObj(id, i) {
     var cfg = lib()[id]; if (!cfg) return null;
     var t = cfg.tracks[i]; if (!t) return null;
-    var e = id === activeId() ? eng() : null;
-    var current = !!e && e.cur() === i;
+    var e = engFor(id);
+    var current = !!e && id === activeId() && e.cur() === i;
     return {
       album: id, i: i, n: t.n,
       title: t.titleEn || t.title,
@@ -15713,10 +15789,15 @@ body.sky-agree-on #a2tip{visibility:hidden}
     setTimeout(function () { notifyQ = false; subs.slice().forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); }, 0);
   }
   function onChange(fn) { if (typeof fn === "function") subs.push(fn); }
+  function mainChanged() {   /* 主播放器開始出聲 → 第二個播放器停下，鎖定畫面交回主播放器 */
+    var m = main();
+    if (m && m.isPlaying() && guest && (guestOn || guest.isPlaying())) { guestOn = false; guest.pause(); if (m.media) m.media(); }
+    notify();
+  }
   (function hookEngine() {
     var e = window.__skyEngine;
-    if (e && e.onChange) e.onChange(notify);
-    else document.addEventListener("skyengine:ready", function () { var x = window.__skyEngine; if (x && x.onChange) x.onChange(notify); }, { once: true });
+    if (e && e.onChange) e.onChange(mainChanged);
+    else document.addEventListener("skyengine:ready", function () { var x = window.__skyEngine; if (x && x.onChange) x.onChange(mainChanged); }, { once: true });
   })();
 
   /* ---------- 容器與頁面堆疊 ---------- */
@@ -15864,8 +15945,11 @@ body.sky-agree-on #a2tip{visibility:hidden}
   }
   function play(albumId, i) {
     var cfg = lib()[albumId]; if (!cfg || !cfg.tracks[i]) return;
-    if (albumId === activeId()) {
-      var e = eng(); if (e) { e.play(i); notify(); }
+    var e = engFor(albumId);
+    if (e) {
+      if (e === guest) e.play(i);
+      else { guestOn = false; if (guest) guest.pause(); e.play(i); }
+      notify();
       return;
     }
     /* 別張專輯：記住要打開哪一頁，換專輯重新載入（跟原本左右滑換專輯一樣），回來後開 ③ 到那首 */
@@ -15888,7 +15972,13 @@ body.sky-agree-on #a2tip{visibility:hidden}
 
   window.SkyOpen = {
     data: data, play: play, openAlbum: openAlbum, back: back,
-    close: function () { close(); }, onChange: onChange, register: register, banner: banner, pause: function () { var e = window.__skyEngine; if (e && e.pause) e.pause(); },
+    close: function () { close(); }, onChange: onChange, register: register, banner: banner, pause: function () { var e = eng(); if (e && e.pause) e.pause(); },
+    canPlay: function (id) { return !!engFor(id); },  /* 這張可以在這頁直接播（不用換頁） */
+    onTime: function (fn) {                           /* 兩個播放器的時間都會通知 */
+      if (typeof fn !== "function") return; timeFns.push(fn);
+      var m = window.__skyEngine; if (m && m.onTime) m.onTime(fn);
+      if (guest && guest.onTime) guest.onTime(fn);
+    },
     openBrowse: openBrowse,                         /* 額外：OPEN 按鈕用 */
     openNow: openNow,                               /* ④ 正在播放頁 */
     engine: function () { return eng(); },          /* ④ 用：時間、跳播、上下首、歌詞 */
@@ -16408,7 +16498,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       b.addEventListener("click", function () {   /* 12/03 CÉON 選 A：點歌＝播這首＋打開「正在播放」頁 */
         var aa = getAlbum(), tt = null, d = SO.data() || {};
         if (aa) for (var q = 0; q < aa.tracks.length; q++) if (aa.tracks[q].i === idx) tt = aa.tracks[q];
-        var here = albumKey === d.activeAlbum;
+        var here = SO.canPlay ? SO.canPlay(albumKey) : albumKey === d.activeAlbum;   /* 兩張都能在這頁直接播（不用換頁） */
         var canPlay = !!tt && (!tt.locked || tt.preview);
         if (!(tt && tt.current && tt.playing)) SO.play(albumKey, idx);   /* 正在播的那首：不重來，直接打開 */
         if (here && canPlay && SO.openNow) SO.openNow();
@@ -16861,7 +16951,8 @@ document.addEventListener("touchstart", function () {}, { passive: true });
         if (!bound) {   /* 每次打開都是新的頁面元素；監聽只綁一次，一律看「現在這頁」 */
           bound = true;
           if (SO.onChange) SO.onChange(function () { render(); });
-          var e = E(); if (e && e.onTime) e.onTime(function () { if (!raf) tick(); });
+          var tf = function () { if (!raf) tick(); };
+          if (SO.onTime) SO.onTime(tf); else { var e = E(); if (e && e.onTime) e.onTime(tf); }
           document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
         }
       },
