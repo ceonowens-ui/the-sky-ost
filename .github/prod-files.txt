@@ -11,6 +11,7 @@ CNAME
 # 只有正式站在用
 ticket-ui-shop-design-lock.js
 shop-language.js
+live.js
 
 # 正式站購票程式再載入的（選位、掃票、票券樣式）
 seat-picker.js
@@ -36,9 +37,10 @@ sw.js
 sw-test.js
 ticket-a-wallet-test.css
 
-# 正式票務後台、正式掃票機
+# 正式票務後台、正式掃票機、Chance 的發文台
 ticket-admin.html
 scan.html
+post.html
 
 # 正式站用到的圖片、歌曲、信件資料夾
 album/
