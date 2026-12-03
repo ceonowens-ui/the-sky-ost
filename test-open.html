@@ -15499,6 +15499,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
   function albumTitle(cfg) { return cfg.albumTitleEn || cfg.albumTitle || ""; }
   /* THE SKY 用 Figma 那張椅子照（原本的 coverImage 是直式海報，裁起來不好看）；BEFORE THE SKY 照舊 */
   function albumCover(id) { var cfg = lib()[id] || {}; return id === "the-sky" ? "assets/images/cover.png" : cfg.coverImage; }
+  /* 每首歌自己的封面（App 設定裡沒有 artwork 的歌在這裡補）。I'm Sorry = 單曲封面；無視、you broke my heart 等 CÉON 給圖 */
+  var ART = { "the-sky:1": "assets/im-sorry-cover.jpg" };
   function trackObj(id, i) {
     var cfg = lib()[id]; if (!cfg) return null;
     var t = cfg.tracks[i]; if (!t) return null;
@@ -15508,7 +15510,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       album: id, i: i, n: t.n,
       title: t.titleEn || t.title,
       albumTitle: albumTitle(cfg),
-      art: t.artwork || albumCover(id),
+      art: t.artwork || ART[id + ":" + t.n] || albumCover(id),
       locked: !!e && e.isLocked(i),
       preview: !!e && e.isPreview(i),          /* 額外：鎖住但可以試聽 30 秒 */
       current: current,
