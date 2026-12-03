@@ -4074,6 +4074,13 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-fb-t { font-size:22px; font-weight:600; }
 @media (prefers-reduced-motion: reduce) { #so-root .so-page { transition-property:opacity !important; } }
 
+/* 12/04：主畫面 PLAY 在放 BEFORE THE SKY 時（shell.js 鏡像）：影片收起來、顯示那首的封面；留言／分享是 THE SKY 那首的，先藏起來 */
+#cover-card.so-guest #cover-video { visibility: hidden !important; }
+#cover-card.so-guest #cover-img { visibility: visible !important; object-fit: cover; }
+#cover-card.so-guest .cover-titles { display: none !important; }
+body.so-mirror #cm-btn, body.so-mirror #cp-share-quick { visibility: hidden !important; }
+body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body.so-mirror #sky-preview-state { display: none !important; }
+
 /* ② OPEN browse page — Builder A. All rules scoped under #so-root, classes prefixed so-b-. */
 #so-root .so-b-page {
   position: relative;
@@ -7554,6 +7561,7 @@ window.ALBUM_SWITCH = {
       onTime: function (fn) { if (typeof fn === "function") audio.addEventListener("timeupdate", fn); },
       split: cpSplitLyrics, validTimes: cpValidTimes,   /* 第二個播放器（BEFORE THE SKY）解析歌詞用 */
       media: function () { try { updateMediaSession(); } catch (e) {} },   /* 主播放器重新出聲時把鎖定畫面拿回來 */
+      repaint: function () { try { renderNowPlaying(); renderPlayState(); renderProgress(audio.src ? audio.currentTime : 0); skyPreviewUI(); } catch (e) {} },   /* 12/04：主畫面從「第二個播放器」換回自己的歌 */
       lyrics: function (i, cb) {
         var t = TRACKS[i]; if (!t) { cb(null); return; }
         function done(raw) { var p = cpSplitLyrics(raw), lines = p.lines.filter(function (s) { return s.trim(); }); cb({ lines: lines, times: cpValidTimes(p.lines, t.lyricsTime) ? t.lyricsTime : null }); }
@@ -15696,6 +15704,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
         var t = cfg.tracks[i]; if (!t) return;
         var m = main(); if (m && m.isPlaying()) m.pause();
         guestOn = true;
+        window.__noAutoStart = true;   /* 主畫面「第一次碰螢幕就播〈無視〉」不要再搶（已經在聽 BEFORE THE SKY） */
         if (i !== cur || !A.src) { cur = i; A.src = t.audioPath; }
         else if (A.ended) A.currentTime = 0;
         var p = A.play(); if (p && p.catch) p.catch(function () { fire(); });
@@ -15799,6 +15808,77 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (e && e.onChange) e.onChange(mainChanged);
     else document.addEventListener("skyengine:ready", function () { var x = window.__skyEngine; if (x && x.onChange) x.onChange(mainChanged); }, { once: true });
   })();
+
+  /* ---------- 主畫面 PLAY 跟著第二個播放器（12/04 CÉON「外面還是看到無視那首」「一定要同一」）----------
+   * BEFORE THE SKY 在播時：主畫面的歌名、副標、封面、進度、播放鍵、上下首都換成正在播的那首，按了也是控制它。
+   * 主播放器（THE SKY）一出聲就換回主播放器自己的畫面。 */
+  var mir = { on: false, img: null, drag: false };
+  function $id(x) { return document.getElementById(x); }
+  function mmss(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  function setText(el, v) { if (el && el.textContent !== v) el.textContent = v; }
+  function mirOn() { return !!(guestOn && guest && guest.cur() >= 0); }
+  function mirProgress() {
+    if (!mir.on || !guest) return;
+    var tm = guest.time(), d = tm.d || 0, pct = d ? Math.max(0, Math.min(100, tm.t / d * 100)) : 0;
+    ["prog-fill"].forEach(function (k) { var e = $id(k); if (e) e.style.width = pct + "%"; });
+    ["prog-dot", "prog-glow"].forEach(function (k) { var e = $id(k); if (e) e.style.left = pct + "%"; });
+    setText($id("t-cur"), mmss(tm.t)); setText($id("t-dur"), mmss(d));
+  }
+  function mirPaint() {
+    var on = mirOn(), card = $id("cover-card"), img = $id("cover-img");
+    if (!on) {
+      if (!mir.on) return;
+      mir.on = false;
+      document.body.classList.remove("so-mirror");
+      if (card) card.classList.remove("so-guest");
+      if (img && mir.img != null) img.src = mir.img;
+      var m = main(); if (m && m.repaint) m.repaint();
+      return;
+    }
+    var cfg = lib()[guest.album], i = guest.cur(), t = cfg && cfg.tracks[i]; if (!t) return;
+    if (!mir.on) { mir.on = true; mir.img = img ? img.getAttribute("src") : null; document.body.classList.add("so-mirror"); if (card) card.classList.add("so-guest"); }
+    var en = window.SKY_LANG === "en";
+    setText($id("np-title"), en ? (t.titleEn || t.title) : t.title);
+    setText($id("np-sub"), (en ? (t.subtitleEn || t.subtitle) : t.subtitle) || albumTitle(cfg));
+    setText($id("np-label"), "CHANCE · " + String(i + 1).padStart(2, "0"));
+    var nx = cfg.tracks[(i + 1) % cfg.tracks.length]; setText($id("next-track-name"), nx ? (en ? (nx.titleEn || nx.title) : nx.title) : "");
+    var art = t.artwork || albumCover(guest.album);
+    if (img && img.getAttribute("src") !== art) img.src = art;
+    var pp = $id("play-icon-path"); if (pp) pp.setAttribute("d", guest.isPlaying() ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z");
+    var bp = $id("btn-play"); if (bp) bp.setAttribute("aria-label", guest.isPlaying() ? "暫停" : "播放");
+    if (card) card.classList.toggle("playing", guest.isPlaying());
+    mirProgress();
+  }
+  onChange(mirPaint);
+  timeFns.push(function () { if (mir.on) { mirProgress(); if (!mir.drag) mirPaint(); } });   /* 主畫面的計時器偶爾會改回標籤，跟著時間再蓋一次 */
+  /* 按鈕：鏡像時攔下來交給第二個播放器（capture 階段，主畫面原本的動作不會跑） */
+  document.addEventListener("click", function (ev) {
+    if (!mir.on) return;
+    var b = ev.target && ev.target.closest && ev.target.closest("#btn-play, #btn-prev, #btn-next, #cp-open-lyrics");
+    if (!b || !guest) return;
+    ev.stopImmediatePropagation(); ev.preventDefault();
+    if (b.id === "btn-play") { if (guest.isPlaying()) guest.pause(); else guest.play(guest.cur()); }
+    else if (b.id === "btn-prev") guest.prev();
+    else if (b.id === "btn-next") guest.next();
+    else if (b.id === "cp-open-lyrics") openNowFromMain();
+    notify();
+  }, true);
+  function openNowFromMain() {   /* 主畫面的 LYRICS：打開 ④ 歌詞滿版（那首是 BEFORE THE SKY，主畫面自己的歌詞頁只有 THE SKY） */
+    if (stack.length) { openNow(); return; }
+    openBrowse(); setTimeout(openNow, deferPush ? 560 : 0);
+  }
+  function seekFrom(ev) {
+    var p = $id("prog"); if (!p || !guest) return;
+    var r = p.getBoundingClientRect(), tm = guest.time(); if (!tm.d) return;
+    guest.seek(Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * tm.d); mirProgress();
+  }
+  document.addEventListener("pointerdown", function (ev) {
+    if (!mir.on || !ev.target || !ev.target.closest || !ev.target.closest("#prog")) return;
+    ev.stopImmediatePropagation(); ev.preventDefault(); mir.drag = true; seekFrom(ev);
+    var mv = function (e) { if (e.pointerId === ev.pointerId) seekFrom(e); };
+    var up = function (e) { if (e.pointerId !== ev.pointerId) return; mir.drag = false; document.removeEventListener("pointermove", mv, true); document.removeEventListener("pointerup", up, true); document.removeEventListener("pointercancel", up, true); };
+    document.addEventListener("pointermove", mv, true); document.addEventListener("pointerup", up, true); document.addEventListener("pointercancel", up, true);
+  }, true);
 
   /* ---------- 容器與頁面堆疊 ---------- */
   var root = null, mods = {}, stack = [];   /* stack: [{ name, el, body, params }] */
