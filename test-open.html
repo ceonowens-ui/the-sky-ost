@@ -4430,6 +4430,128 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   #so-root .so-a-row.so-a-flash { animation: none; background: rgba(232,201,138,.14); } /* JS removes the class after 1.6s */
 }
 
+/* ④ 正在播放頁（12/03 CÉON 選 A＋Figma「正在播放（玻璃質感）」）
+   底＝這首歌的封面放大霧化＋三團淡光（金／琥珀／冷藍）＋底部壓暗；上面的元件都是毛玻璃。 */
+#so-root .so-page-now { background:#120E14; }
+#so-root .so-page-now .so-scroll { overflow:hidden; padding-bottom:0; }
+#so-root .so-n { position:absolute; inset:0; overflow:hidden; }
+
+/* ---- 底 ---- */
+#so-root .so-n-bg { position:absolute; inset:-25%; background-size:cover; background-position:center;
+  filter:blur(60px) saturate(1.1); opacity:.8; transform:translateZ(0); transition:background-image .6s ease; }
+#so-root .so-n-glow { position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(48% 30% at 88% 6%, rgba(232,201,138,.55), transparent 70%),
+    radial-gradient(46% 30% at 4% 60%, rgba(176,112,58,.42), transparent 70%),
+    radial-gradient(44% 30% at 92% 80%, rgba(122,140,200,.40), transparent 70%); }
+#so-root .so-n-shade { position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(180deg, rgba(13,10,15,.05) 0%, rgba(13,10,15,.15) 60%, rgba(10,8,12,.6) 100%); }
+
+/* ---- 毛玻璃 ---- */
+#so-root .so-n .so-n-glass { background:rgba(255,255,255,.10); -webkit-backdrop-filter:blur(30px) saturate(160%); backdrop-filter:blur(30px) saturate(160%);
+  border:1px solid rgba(255,255,255,.16); border-top-color:rgba(255,255,255,.32); border-left-color:rgba(255,255,255,.26);
+  box-shadow:0 10px 30px rgba(0,0,0,.22); }
+#so-root .so-n :where(button) { -webkit-tap-highlight-color:transparent; font:inherit; color:inherit; cursor:pointer; padding:0; margin:0; border:0; background:none; }
+#so-root .so-n .so-n-tap { transition:transform .25s cubic-bezier(.34,1.4,.64,1), opacity .2s ease; }
+#so-root .so-n .so-n-tap:active { transform:scale(.94); opacity:.8; transition-duration:.06s; }
+
+/* ---- 主畫面 ---- */
+#so-root .so-n-main { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+  padding:calc(env(safe-area-inset-top, 0px) + 8px) 16px var(--so-nav-clear); box-sizing:border-box;
+  transition:opacity .3s ease, transform .4s cubic-bezier(.32,.72,0,1); }
+#so-root .so-n.so-n-sheet-on .so-n-main { opacity:0; transform:scale(.96); pointer-events:none; }
+#so-root .so-n-top { width:100%; height:48px; position:relative; flex:none; display:flex; align-items:center; justify-content:center; }
+#so-root .so-n-back { position:absolute; left:0; top:2px; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; }
+#so-root .so-n-back svg { width:22px; height:22px; }
+#so-root .so-n-head { max-width:calc(100% - 112px); text-align:center; }
+#so-root .so-n-title { font-size:17px; font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#so-root .so-n-sub { font-size:15px; font-weight:400; line-height:1.3; color:rgba(243,238,234,.72); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+#so-root .so-n-art { flex:1 1 0; min-height:120px; width:100%; display:flex; align-items:center; justify-content:center; padding:12px 0; box-sizing:border-box; }
+#so-root .so-n-disc { height:min(100%, 266px); max-width:72vw; aspect-ratio:1; border-radius:50%; padding:10px; box-sizing:border-box; }
+#so-root .so-n-disc img { width:100%; height:100%; border-radius:50%; object-fit:cover; display:block; box-shadow:0 18px 40px rgba(0,0,0,.45);
+  transition:transform .6s cubic-bezier(.34,1.3,.64,1); }
+#so-root .so-n.so-n-paused .so-n-disc img { transform:scale(.94); }
+
+#so-root .so-n-lyr { flex:none; width:100%; min-height:150px; border-radius:24px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:6px; padding:14px 18px; box-sizing:border-box; overflow:hidden; }
+#so-root .so-n-line { display:block; width:100%; text-align:center; font-size:17px; font-weight:500; line-height:1.35; color:rgba(243,238,234,.5);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:23px; }
+#so-root .so-n-line.so-n-cur { font-size:22px; font-weight:700; color:#F2DDAE; line-height:1.3; min-height:29px;
+  white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; text-wrap:balance; }
+#so-root .so-n-line.so-n-cur.so-n-wait { color:rgba(243,238,234,.85); font-weight:600; }
+#so-root .so-n-lyr.so-n-swap .so-n-line { animation:so-n-up .45s cubic-bezier(.32,.72,0,1); }
+@keyframes so-n-up { from { transform:translateY(14px); opacity:.2; } to { transform:none; opacity:1; } }
+#so-root .so-n-empty { font-size:17px; color:rgba(243,238,234,.6); }
+
+#so-root .so-n-prog { flex:none; width:100%; padding:18px 8px 0; box-sizing:border-box; }
+#so-root .so-n-bar { position:relative; height:28px; touch-action:none; cursor:pointer; }
+#so-root .so-n-bar i { position:absolute; left:0; right:0; top:11.5px; height:5px; border-radius:3px; background:rgba(255,255,255,.24); }
+#so-root .so-n-bar b { position:absolute; left:0; top:11.5px; height:5px; border-radius:3px; background:rgba(243,238,234,.95); width:0; }
+#so-root .so-n-bar s { position:absolute; top:7px; width:14px; height:14px; margin-left:-7px; border-radius:50%; background:#fff; left:0;
+  box-shadow:0 2px 8px rgba(0,0,0,.3); transition:transform .15s ease; }
+#so-root .so-n-bar.so-n-drag s { transform:scale(1.35); }
+#so-root .so-n-times { display:flex; justify-content:space-between; font-size:15px; font-weight:500; color:rgba(243,238,234,.72); font-variant-numeric:tabular-nums; }
+
+#so-root .so-n-ctl { flex:none; display:flex; align-items:center; justify-content:center; gap:26px; padding-top:14px; }
+#so-root .so-n-ctl .so-n-side { width:60px; height:60px; border-radius:50%; display:grid; place-items:center; }
+#so-root .so-n-ctl .so-n-side svg { width:22px; height:22px; }
+#so-root .so-n-pp { width:76px; height:76px; border-radius:50%; background:#F3EEEA !important; color:#141216 !important; display:grid; place-items:center;
+  box-shadow:0 10px 26px rgba(0,0,0,.35); }
+#so-root .so-n-pp svg { width:30px; height:30px; }
+
+#so-root .so-n-next { flex:none; margin-top:16px; height:40px; padding:0 20px; border-radius:999px; display:flex; align-items:center; gap:8px;
+  font-size:15px; font-weight:500; color:rgba(243,238,234,.9) !important; }
+#so-root .so-n-next svg { width:16px; height:16px; }
+
+/* ---- 往上拉：歌單 ---- */
+#so-root .so-n-mini { position:absolute; left:20px; right:20px; top:calc(env(safe-area-inset-top, 0px) + 12px); height:56px; display:flex; align-items:center; gap:12px;
+  opacity:0; transform:translateY(-8px); pointer-events:none; transition:opacity .3s ease, transform .4s cubic-bezier(.32,.72,0,1); text-align:left; }
+#so-root .so-n.so-n-sheet-on .so-n-mini { opacity:1; transform:none; pointer-events:auto; }
+#so-root .so-n-mini img { width:52px; height:52px; border-radius:50%; object-fit:cover; flex:none; }
+#so-root .so-n-mini span { display:block; min-width:0; }
+#so-root .so-n-mini .so-n-mt { font-size:17px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#so-root .so-n-mini .so-n-ml { font-size:15px; font-weight:500; color:#F2DDAE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+#so-root .so-n-sheet { position:absolute; left:0; right:0; bottom:0; top:calc(env(safe-area-inset-top, 0px) + 84px); border-radius:28px 28px 0 0;
+  background:rgba(23,20,26,.42); -webkit-backdrop-filter:blur(44px) saturate(150%); backdrop-filter:blur(44px) saturate(150%);
+  border:1px solid rgba(255,255,255,.14); border-bottom:0; border-top-color:rgba(255,255,255,.3);
+  box-shadow:0 -12px 40px rgba(0,0,0,.35); transform:translate3d(0,105%,0); visibility:hidden;
+  transition:transform .45s cubic-bezier(.32,.72,0,1), visibility 0s linear .45s; display:flex; flex-direction:column; }
+#so-root .so-n.so-n-sheet-on .so-n-sheet { transform:translate3d(0,0,0); visibility:visible; transition:transform .45s cubic-bezier(.32,.72,0,1), visibility 0s; }
+#so-root .so-n-grab { flex:none; height:28px; display:flex; align-items:center; justify-content:center; touch-action:none; }
+#so-root .so-n-grab::before { content:""; width:40px; height:5px; border-radius:3px; background:rgba(243,238,234,.45); }
+#so-root .so-n-sh { flex:none; display:flex; align-items:baseline; justify-content:space-between; padding:4px 20px 8px; }
+#so-root .so-n-sh b { font-size:22px; font-weight:600; }
+#so-root .so-n-sh span { font-size:15px; color:rgba(243,238,234,.65); }
+#so-root .so-n-list { flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; list-style:none; margin:0;
+  padding:0 16px var(--so-nav-clear); }
+#so-root .so-n-row { width:100%; display:flex; align-items:center; gap:14px; padding:10px 14px 10px 12px; margin-bottom:8px; border-radius:18px; box-sizing:border-box;
+  text-align:left; border:1px solid transparent !important; transition:background .2s ease, transform .25s cubic-bezier(.34,1.4,.64,1); }
+#so-root .so-n-row:active { background:rgba(255,255,255,.08); transform:scale(.98); transition-duration:.06s; }
+#so-root .so-n-row.so-n-on { background:rgba(255,255,255,.12); border-color:rgba(232,201,138,.85) !important; }
+#so-root .so-n-row em { font-style:normal; width:18px; text-align:center; font-size:15px; font-weight:500; color:rgba(243,238,234,.6); flex:none; }
+#so-root .so-n-row.so-n-on em { color:#E8C98A; }
+#so-root .so-n-row img { width:48px; height:48px; border-radius:10px; object-fit:cover; flex:none; }
+#so-root .so-n-row .so-n-rt { flex:1 1 auto; min-width:0; }
+#so-root .so-n-row .so-n-rn { display:block; font-size:17px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#so-root .so-n-row.so-n-on .so-n-rn { color:#F2DDAE; }
+#so-root .so-n-row.so-n-lock .so-n-rn { opacity:.55; }
+#so-root .so-n-row .so-n-rs { display:block; font-size:15px; color:rgba(243,238,234,.6); }
+#so-root .so-n-row .so-n-ri { width:20px; height:20px; flex:none; color:rgba(243,238,234,.6); }
+#so-root .so-n-row.so-n-on .so-n-ri { color:#E8C98A; }
+
+@media (prefers-reduced-motion: reduce) {
+  #so-root .so-n-main, #so-root .so-n-mini, #so-root .so-n-sheet { transition:opacity .2s ease, visibility 0s !important; }
+  #so-root .so-n-sheet { transform:none; opacity:0; }
+  #so-root .so-n.so-n-sheet-on .so-n-sheet { opacity:1; }
+  #so-root .so-n-lyr.so-n-swap .so-n-line { animation:none; }
+  #so-root .so-n-disc img { transition:none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #so-root .so-n .so-n-glass, #so-root .so-n-sheet { -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(40,36,44,.96); }
+}
+
 </style>
 </head>
 <body>
@@ -7422,7 +7544,22 @@ window.ALBUM_SWITCH = {
         fire();
       },
       pause: function () { if (!audio.paused) togglePlay(); fire(); },
-      onChange: function (fn) { if (typeof fn === "function") subs.push(fn); }
+      onChange: function (fn) { if (typeof fn === "function") subs.push(fn); },
+      /* ④ 正在播放頁（12/03）：時間、跳播、上下首、歌詞 */
+      time: function () { var d = audio.duration; return { t: audio.currentTime || 0, d: isFinite(d) ? d : 0, song: songTime(), preview: !!audio.__skyPreview }; },
+      seek: function (s) { var d = audio.duration; if (!audio.src || !isFinite(d)) return; try { audio.currentTime = Math.max(0, Math.min(s, d - 0.2)); } catch (e) {} fire(); },
+      seekSong: function (s) { var t = TRACKS[state.cur]; if (audio.__skyPreview && t && SKY_PREVIEW[t.n]) s -= (SKY_PREVIEW[t.n].start || 0); var d = audio.duration; if (!audio.src || !isFinite(d)) return; if (s < 0 || s > d) return; try { audio.currentTime = s; } catch (e) {} if (audio.paused) togglePlay(); fire(); },
+      next: function () { next(); fire(); },
+      prev: function () { prev(); fire(); },
+      onTime: function (fn) { if (typeof fn === "function") audio.addEventListener("timeupdate", fn); },
+      lyrics: function (i, cb) {
+        var t = TRACKS[i]; if (!t) { cb(null); return; }
+        function done(raw) { var p = cpSplitLyrics(raw), lines = p.lines.filter(function (s) { return s.trim(); }); cb({ lines: lines, times: cpValidTimes(p.lines, t.lyricsTime) ? t.lyricsTime : null }); }
+        if (t.lyricsText) { done(t.lyricsText); return; }
+        if (lyricsCache[t.n] != null) { done(lyricsCache[t.n]); return; }
+        if (!t.lyricsPath) { cb(null); return; }
+        fetch(t.lyricsPath).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (raw) { lyricsCache[t.n] = raw; done(raw); }).catch(function () { cb(null); });
+      }
     };
     try { document.dispatchEvent(new CustomEvent("skyengine:ready")); } catch (e) {}
   })();
@@ -15598,7 +15735,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
   function makePage(name) {
     var el = document.createElement("section");
     el.className = "so-page so-page-" + name; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "false");
-    el.setAttribute("aria-label", name === "album" ? "Album" : "Open");
+    el.setAttribute("aria-label", name === "album" ? "Album" : name === "now" ? "Now Playing" : "Open");
     var body = document.createElement("div"); body.className = "so-scroll";
     el.appendChild(body); ensureRoot().appendChild(el);
     var m = mods[name];
@@ -15629,7 +15766,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
   }
   function enterFx(name) {
     if (reduced) return { t: "", o: "0" };
-    return name === "album" ? { t: "translate3d(100%,0,0)" } : { t: "translate3d(0,100%,0)" };
+    return name !== "browse" ? { t: "translate3d(100%,0,0)" } : { t: "translate3d(0,100%,0)" };
   }
   function setOpen() {
     var on = stack.length > 0;
@@ -15643,7 +15780,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (instant) { p.el.style.transform = ""; return p; }
     anim(p.el, enterFx(name), { t: "translate3d(0,0,0)", o: reduced ? "1" : null });
     var under = stack[stack.length - 2];
-    if (under && name === "album" && !reduced) anim(under.el, { t: "" }, { t: "translate3d(-22%,0,0)" });
+    if (under && name !== "browse" && !reduced) anim(under.el, { t: "" }, { t: "translate3d(-22%,0,0)" });
     return p;
   }
   function popPage(instant) {
@@ -15656,7 +15793,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (stack.length) ensureRoot().classList.add("so-open");
     else { root.classList.add("so-open", "so-leaving"); }
     anim(p.el, { t: p.el.style.transform || "translate3d(0,0,0)" }, enterFx(p.name), function () { gone(); root.classList.remove("so-leaving"); });
-    if (under && p.name === "album" && !reduced) anim(under.el, { t: under.el.style.transform || "translate3d(-22%,0,0)" }, { t: "translate3d(0,0,0)" });
+    if (under && p.name !== "browse" && !reduced) anim(under.el, { t: under.el.style.transform || "translate3d(-22%,0,0)" }, { t: "translate3d(0,0,0)" });
   }
 
   /* ---------- history（iOS 滑回／Android 返回鍵） ---------- */
@@ -15719,6 +15856,13 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (top.name === "album") { top.params = params; renderPage(top); return; }
     pushPage("album", params, opt && opt.instant); hpush(stack.length);
   }
+  /* ④ 正在播放頁（12/03 CÉON 選 A：點歌就打開）：疊在 ③ 上面 */
+  function openNow() {
+    if (!stack.length) return;
+    var top = stack[stack.length - 1];
+    if (top.name === "now") { renderPage(top); return; }
+    pushPage("now", {}); hpush(stack.length);
+  }
   function play(albumId, i) {
     var cfg = lib()[albumId]; if (!cfg || !cfg.tracks[i]) return;
     if (albumId === activeId()) {
@@ -15747,6 +15891,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
     data: data, play: play, openAlbum: openAlbum, back: back,
     close: function () { close(); }, onChange: onChange, register: register, banner: banner, pause: function () { var e = window.__skyEngine; if (e && e.pause) e.pause(); },
     openBrowse: openBrowse,                         /* 額外：OPEN 按鈕用 */
+    openNow: openNow,                               /* ④ 正在播放頁 */
+    engine: function () { return eng(); },          /* ④ 用：時間、跳播、上下首、歌詞 */
     depth: function () { return stack.length; }     /* 額外：測試用 */
   };
   try { window.dispatchEvent(new CustomEvent("skyopen:ready")); } catch (e) {}
@@ -16260,11 +16406,13 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       b.appendChild(tx);
       b.appendChild(h("span", "so-a-end"));
       var albumKey = a.id, idx = t.i;
-      b.addEventListener("click", function () {   /* 12/03：點正在播的那首＝暫停，再點＝繼續 */
-        var aa = getAlbum(), tt = null;
+      b.addEventListener("click", function () {   /* 12/03 CÉON 選 A：點歌＝播這首＋打開「正在播放」頁 */
+        var aa = getAlbum(), tt = null, d = SO.data() || {};
         if (aa) for (var q = 0; q < aa.tracks.length; q++) if (aa.tracks[q].i === idx) tt = aa.tracks[q];
-        if (tt && tt.playing && SO.pause) { SO.pause(); return; }
-        SO.play(albumKey, idx);
+        var here = albumKey === d.activeAlbum;
+        var canPlay = !!tt && (!tt.locked || tt.preview);
+        if (!(tt && tt.current && tt.playing)) SO.play(albumKey, idx);   /* 正在播的那首：不重來，直接打開 */
+        if (here && canPlay && SO.openNow) SO.openNow();
       });
       li.appendChild(b);
       updateRow(b, a, t);
@@ -16422,6 +16570,291 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       if (window.SkyOpen) boot(window.SkyOpen);
     });
   }
+})();
+
+</script>
+<script id="so-js-now">
+/* ④ 正在播放頁（12/03 CÉON 選 A：在專輯頁點歌就打開；設計＝Figma「正在播放（玻璃質感）」）
+ * 疊在 ③ 專輯頁上面。‹ 回專輯頁；中間三行歌詞跟著唱（點一行跳過去）；進度條可以拖；上一首／暫停／下一首；
+ * Up Next（或往上滑）拉出這張專輯的歌單，點一首就換歌。播放全部走 index.html 原本的引擎（鎖住／試聽／解鎖照舊）。
+ */
+(function () {
+  "use strict";
+
+  var ICON = {
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="3" height="14" rx="1.5" fill="currentColor"/><path d="M20 5.8v12.4a.8.8 0 0 1-1.2.7L9.3 12.7a.8.8 0 0 1 0-1.4l9.5-6.2a.8.8 0 0 1 1.2.7z" fill="currentColor"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.8v12.4a.8.8 0 0 0 1.2.7l9.5-6.2a.8.8 0 0 0 0-1.4L5.2 5.1A.8.8 0 0 0 4 5.8z" fill="currentColor"/><rect x="17" y="5" width="3" height="14" rx="1.5" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8a1 1 0 0 0 1.5.9l12-7.4a1 1 0 0 0 0-1.8l-12-7.4A1 1 0 0 0 7 4.6z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="4" width="4.5" height="16" rx="1.4" fill="currentColor"/><rect x="14" y="4" width="4.5" height="16" rx="1.4" fill="currentColor"/></svg>',
+    up: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    eq: '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="7" width="3" height="10" rx="1.5" fill="currentColor"/><rect x="8.5" y="3" width="3" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="9" width="3" height="8" rx="1.5" fill="currentColor"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+  };
+  function h(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function btn(cls, label, html) { var b = h("button", cls, html); b.type = "button"; b.setAttribute("aria-label", label); return b; }
+  function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+
+  function boot(SO) {
+    var el = null, N = {}, lyr = null, lyrKey = "", lyrIdx = -9, dragging = false, raf = 0, bound = false;
+
+    function E() { return SO.engine ? SO.engine() : null; }
+    function cur() {   /* 目前這首（Track 物件）＋它的專輯 */
+      var d = SO.data() || {}, a = null;
+      (d.albums || []).forEach(function (x) { if (x.id === d.activeAlbum) a = x; });
+      if (!a) return null;
+      var t = null; a.tracks.forEach(function (x) { if (x.current) t = x; });
+      return { a: a, t: t || a.tracks[0] };
+    }
+    function live() { return !!(el && el.isConnected); }
+
+    function build(root) {
+      el = h("div", "so-n");
+      el.appendChild(N.bg = h("div", "so-n-bg"));
+      el.appendChild(h("div", "so-n-glow"));
+      el.appendChild(h("div", "so-n-shade"));
+
+      var main = N.main = h("div", "so-n-main");
+      var top = h("div", "so-n-top");
+      var back = btn("so-n-back so-n-glass so-n-tap", "Back", ICON.back);
+      back.addEventListener("click", function () { SO.back(); });
+      top.appendChild(back);
+      var head = h("div", "so-n-head");
+      head.appendChild(N.title = h("div", "so-n-title"));
+      head.appendChild(N.sub = h("div", "so-n-sub"));
+      top.appendChild(head);
+      main.appendChild(top);
+
+      var art = h("div", "so-n-art");
+      var disc = h("div", "so-n-disc so-n-glass");
+      disc.appendChild(N.cover = h("img")); N.cover.alt = ""; N.cover.decoding = "async";
+      art.appendChild(disc); main.appendChild(art);
+
+      N.lyr = h("div", "so-n-lyr so-n-glass");
+      N.lines = [0, 1, 2].map(function (k) {
+        var b = h("button", "so-n-line" + (k === 1 ? " so-n-cur" : "")); b.type = "button";
+        b.addEventListener("click", function () { var tm = b.getAttribute("data-t"); var e = E(); if (tm != null && e) e.seekSong(Number(tm)); });
+        N.lyr.appendChild(b); return b;
+      });
+      main.appendChild(N.lyr);
+
+      var prog = h("div", "so-n-prog");
+      N.bar = h("div", "so-n-bar", "<i></i><b></b><s></s>");
+      N.bar.setAttribute("role", "slider"); N.bar.setAttribute("aria-label", "Seek"); N.bar.tabIndex = 0;
+      prog.appendChild(N.bar);
+      var times = h("div", "so-n-times");
+      times.appendChild(N.t0 = h("span", null, "0:00")); times.appendChild(N.t1 = h("span", null, "0:00"));
+      prog.appendChild(times); main.appendChild(prog);
+      seekable(N.bar);
+
+      var ctl = h("div", "so-n-ctl");
+      var pv = btn("so-n-side so-n-glass so-n-tap", "Previous", ICON.prev);
+      N.pp = btn("so-n-pp so-n-tap", "Pause", ICON.pause);
+      var nx = btn("so-n-side so-n-glass so-n-tap", "Next", ICON.next);
+      pv.addEventListener("click", function () { var e = E(); if (e) e.prev(); });
+      nx.addEventListener("click", function () { var e = E(); if (e) e.next(); });
+      N.pp.addEventListener("click", function () {
+        var e = E(), c = cur(); if (!e || !c) return;
+        if (e.isPlaying()) e.pause(); else e.play(c.t.i);
+      });
+      ctl.appendChild(pv); ctl.appendChild(N.pp); ctl.appendChild(nx); main.appendChild(ctl);
+
+      var up = btn("so-n-next so-n-glass so-n-tap", "Up Next", ICON.up + "<span>Up Next</span>");
+      up.addEventListener("click", function () { sheet(true); });
+      main.appendChild(up);
+      el.appendChild(main);
+      swipeUp(main);
+
+      /* 往上拉之後：上面小封面＋目前這句，下面毛玻璃歌單 */
+      N.mini = btn("so-n-mini", "Back to Now Playing", "");
+      N.mini.appendChild(N.mImg = h("img")); N.mImg.alt = "";
+      var mt = h("span"); mt.appendChild(N.mT = h("span", "so-n-mt")); mt.appendChild(N.mL = h("span", "so-n-ml")); N.mini.appendChild(mt);
+      N.mini.addEventListener("click", function () { sheet(false); });
+      el.appendChild(N.mini);
+      N.sheet = h("div", "so-n-sheet");
+      N.sheet.setAttribute("role", "dialog"); N.sheet.setAttribute("aria-label", "Up Next");
+      var grab = btn("so-n-grab", "Close Up Next", "");
+      grab.addEventListener("click", function () { sheet(false); });
+      N.sheet.appendChild(grab);
+      var sh = h("div", "so-n-sh"); sh.appendChild(h("b", null, "Up Next")); sh.appendChild(N.shSub = h("span")); N.sheet.appendChild(sh);
+      N.list = h("ol", "so-n-list"); N.sheet.appendChild(N.list);
+      el.appendChild(N.sheet);
+      swipeDown(grab); swipeDown(sh);
+
+      root.appendChild(el);
+    }
+
+    function sheet(on) { if (!el) return; el.classList.toggle("so-n-sheet-on", !!on); if (on) renderList(); }
+
+    /* ---- 手勢：主畫面往上滑＝打開歌單；歌單頂端往下滑＝收起 ---- */
+    function swipeUp(node) {
+      var y0 = null, x0 = 0;
+      node.addEventListener("touchstart", function (e) { if (e.touches.length !== 1 || e.target.closest(".so-n-bar")) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+      node.addEventListener("touchend", function (e) {
+        if (y0 == null) return; var t = e.changedTouches[0], dy = t.clientY - y0, dx = t.clientX - x0; y0 = null;
+        if (dy < -60 && Math.abs(dy) > Math.abs(dx) * 1.5) sheet(true);
+      }, { passive: true });
+    }
+    function swipeDown(node) {
+      var y0 = null;
+      node.addEventListener("touchstart", function (e) { y0 = e.touches.length === 1 ? e.touches[0].clientY : null; N.sheet.style.transition = "none"; }, { passive: true });
+      node.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = Math.max(0, e.touches[0].clientY - y0); N.sheet.style.transform = "translate3d(0," + dy + "px,0)"; }, { passive: true });
+      function end(e) {
+        if (y0 == null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null;
+        N.sheet.style.transition = ""; N.sheet.style.transform = "";
+        if (dy > 90) sheet(false);
+      }
+      node.addEventListener("touchend", end, { passive: true });
+      node.addEventListener("touchcancel", end, { passive: true });
+    }
+
+    /* ---- 進度條：點或拖，放開才跳 ---- */
+    function seekable(bar) {
+      function frac(x) { var r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1))); }
+      function show(f) { var e = E(), d = e ? e.time().d : 0; paintBar(f); N.t0.textContent = fmt(f * d); }
+      bar.addEventListener("pointerdown", function (ev) {
+        dragging = true; bar.classList.add("so-n-drag"); try { bar.setPointerCapture(ev.pointerId); } catch (e) {}
+        show(frac(ev.clientX));
+      });
+      bar.addEventListener("pointermove", function (ev) { if (dragging) show(frac(ev.clientX)); });
+      function up(ev) {
+        if (!dragging) return; dragging = false; bar.classList.remove("so-n-drag");
+        var e = E(); if (e) { var d = e.time().d; if (d) e.seek(frac(ev.clientX) * d); }
+      }
+      bar.addEventListener("pointerup", up);
+      bar.addEventListener("pointercancel", function () { dragging = false; bar.classList.remove("so-n-drag"); tick(); });
+      bar.addEventListener("keydown", function (ev) {
+        var e = E(); if (!e) return; var tm = e.time();
+        if (ev.key === "ArrowRight") e.seek(tm.t + 5); else if (ev.key === "ArrowLeft") e.seek(tm.t - 5); else return;
+        ev.preventDefault();
+      });
+    }
+    function paintBar(f) {
+      var p = (f * 100).toFixed(2) + "%";
+      N.bar.children[1].style.width = p; N.bar.children[2].style.left = p;
+    }
+
+    /* ---- 每一格：進度＋歌詞 ---- */
+    function tick() {
+      if (!live()) return;
+      var e = E(); if (!e) return;
+      var tm = e.time();
+      if (!dragging) {
+        paintBar(tm.d ? tm.t / tm.d : 0);
+        N.t0.textContent = fmt(tm.t); N.t1.textContent = fmt(tm.d);
+        N.bar.setAttribute("aria-valuetext", fmt(tm.t) + " of " + fmt(tm.d));
+      }
+      paintLyrics(tm.song);
+    }
+    function loop() {
+      cancelAnimationFrame(raf);
+      var e = E();
+      if (!live() || !e || !e.isPlaying()) { raf = 0; return; }
+      tick();
+      raf = requestAnimationFrame(function () { setTimeout(loop, 120); });
+    }
+
+    function loadLyrics(c) {
+      var key = c.a.id + ":" + c.t.i;
+      if (key === lyrKey) return;
+      lyrKey = key; lyr = null; lyrIdx = -9;
+      setLines(["", "", ""], null, false);
+      var e = E(); if (!e || !e.lyrics) return;
+      e.lyrics(c.t.i, function (L) {
+        if (lyrKey !== key) return;
+        lyr = L && L.lines && L.lines.length ? L : { lines: [], times: null };
+        lyrIdx = -9; tick();
+      });
+    }
+    function setLines(txt, times, wait) {
+      N.lines.forEach(function (b, k) {
+        b.textContent = txt[k] || "";
+        if (times && times[k] != null) { b.setAttribute("data-t", times[k]); b.disabled = false; } else { b.removeAttribute("data-t"); b.disabled = true; }
+      });
+      N.lines[1].classList.toggle("so-n-wait", !!wait);
+      N.mL.textContent = wait ? "" : (txt[1] || "");
+    }
+    function paintLyrics(song) {
+      if (!lyr) return;
+      var L = lyr.lines, T = lyr.times;
+      if (!L.length) {
+        if (lyrIdx !== -5) { lyrIdx = -5; setLines(["", "Lyrics coming soon", ""], null, true); }
+        return;
+      }
+      if (!T) {   /* 沒有逐句時間：顯示開頭三行，不標金色 */
+        if (lyrIdx !== -4) { lyrIdx = -4; setLines([L[0], L[1], L[2]], null, true); }
+        return;
+      }
+      var i = -1; for (var k = 0; k < T.length; k++) { if (song + 0.15 >= T[k]) i = k; else break; }
+      if (i === lyrIdx) return;
+      var firstPaint = lyrIdx === -9;
+      lyrIdx = i;
+      if (i < 0) setLines(["", L[0], L[1]], [null, T[0], T[1]], true);
+      else setLines([L[i - 1] || "", L[i], L[i + 1] || ""], [i > 0 ? T[i - 1] : null, T[i], T[i + 1]], false);
+      if (!firstPaint) { N.lyr.classList.remove("so-n-swap"); void N.lyr.offsetWidth; N.lyr.classList.add("so-n-swap"); }
+    }
+
+    /* ---- 歌名、封面、播放鍵、歌單 ---- */
+    function render() {
+      if (!live()) return;
+      var c = cur(); if (!c) return;
+      var e = E(), playing = !!(e && e.isPlaying());
+      N.title.textContent = c.t.title; N.mT.textContent = c.t.title;
+      N.sub.textContent = "Chance · " + c.a.title;
+      var art = c.t.art || c.a.cover;
+      if (N.cover.getAttribute("src") !== art) { N.cover.src = art; N.mImg.src = art; N.bg.style.backgroundImage = 'url("' + String(art).replace(/"/g, "%22") + '")'; }
+      N.pp.innerHTML = playing ? ICON.pause : ICON.play;
+      N.pp.setAttribute("aria-label", playing ? "Pause" : "Play");
+      el.classList.toggle("so-n-paused", !playing);
+      loadLyrics(c);
+      if (el.classList.contains("so-n-sheet-on")) renderList();
+      tick();
+      if (playing && !raf) loop();
+    }
+    function renderList() {
+      var c = cur(); if (!c) return;
+      var n = c.a.tracks.length;
+      N.shSub.textContent = c.a.title + " · " + n + (n === 1 ? " Song" : " Songs");
+      N.list.textContent = "";
+      c.a.tracks.forEach(function (t, k) {
+        var li = h("li");
+        var b = h("button", "so-n-row" + (t.current ? " so-n-on" : "") + (t.locked && !t.preview ? " so-n-lock" : ""));
+        b.type = "button";
+        b.appendChild(h("em", null, String(k + 1)));
+        var img = h("img"); img.alt = ""; img.loading = "lazy"; img.src = t.art || c.a.cover; b.appendChild(img);
+        var tx = h("span", "so-n-rt");
+        var nm = h("span", "so-n-rn"); nm.textContent = t.title; tx.appendChild(nm);
+        var sb = h("span", "so-n-rs"); sb.textContent = t.current ? (t.playing ? "Now Playing" : "Paused") : c.a.title; tx.appendChild(sb);
+        b.appendChild(tx);
+        if (t.current) b.appendChild(h("span", "so-n-ri", ICON.eq));
+        else if (t.locked) b.appendChild(h("span", "so-n-ri", ICON.lock));
+        b.setAttribute("aria-label", t.title + (t.current ? ", now playing" : t.locked ? ", locked" : ""));
+        b.addEventListener("click", function () {
+          if (t.current) { var e = E(); if (e && !e.isPlaying()) e.play(t.i); sheet(false); return; }
+          SO.play(c.a.id, t.i);
+          if (!t.locked || t.preview) setTimeout(function () { sheet(false); }, 260);   /* 換了歌就收起來看歌詞 */
+        });
+        li.appendChild(b); N.list.appendChild(li);
+      });
+    }
+
+    SO.register("now", {
+      mount: function (root) {
+        N = {}; lyrKey = ""; lyr = null; lyrIdx = -9; cancelAnimationFrame(raf); raf = 0;
+        build(root);
+        if (!bound) {   /* 每次打開都是新的頁面元素；監聽只綁一次，一律看「現在這頁」 */
+          bound = true;
+          if (SO.onChange) SO.onChange(function () { render(); });
+          var e = E(); if (e && e.onTime) e.onTime(function () { if (!raf) tick(); });
+          document.addEventListener("visibilitychange", function () { if (!document.hidden) render(); });
+        }
+      },
+      render: function () { if (el) el.classList.remove("so-n-sheet-on"); render(); }
+    });
+  }
+
+  if (window.SkyOpen && typeof window.SkyOpen.register === "function") boot(window.SkyOpen);
+  else window.addEventListener("skyopen:ready", function once() { window.removeEventListener("skyopen:ready", once); if (window.SkyOpen) boot(window.SkyOpen); });
 })();
 
 </script>
