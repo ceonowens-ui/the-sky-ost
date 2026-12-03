@@ -2880,6 +2880,15 @@ body.ptr-nav #screen-player.cp-ready button:focus-visible, body.ptr-nav #cm-shee
           mask-image:linear-gradient(to bottom,transparent 0,#000 44px,#000 calc(100% - 64px),transparent); }
 #screen-player.cp-lyr .cp-line { font:500 clamp(21px,5.9vw,25px)/1.5 Georgia,"Songti TC","Noto Serif TC",var(--font-serif-tc),serif; letter-spacing:.02em; margin:0 0 14px; }
 #screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { color:#F6F1E7; }
+/* test-open：歌詞頁＝底部面板。頂部小橫槓；正在唱的那句輕輕放大、彈一下 */
+#screen-player #cp-grab { display:none; }
+#screen-player.cp-lyr #cp-grab { display:block; position:absolute; z-index:3; top:calc(env(safe-area-inset-top,0px) + 5px); left:50%; width:40px; height:5px; margin-left:-20px; border-radius:3px; background:rgba(241,236,227,.4); pointer-events:none; }
+#screen-player.cp-sheeting #cp-panel { box-shadow:0 -12px 40px rgba(0,0,0,.45); overflow:hidden; }
+#screen-player.cp-immersive.cp-sheeting .player-fold, #screen-player.cp-immersive.cp-pulling .player-fold { visibility:visible; }   /* 滑動時後面露出 PLAY 主畫面 */
+#screen-player.cp-lyr #cp-lyrics { overflow-x:hidden; }
+#screen-player.cp-lyr #cp-lyrics .cp-line[data-time] { max-width:95%; transform-origin:0 50%; transition:opacity .5s ease, filter .5s ease, transform .6s cubic-bezier(.34,1.5,.64,1); }
+#screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { transform:scale(1.05); }
+@media (prefers-reduced-motion: reduce){ #screen-player.cp-lyr #cp-lyrics .cp-line[data-time] { transition:none; } #screen-player.cp-lyr #cp-lyrics .cp-line[data-time].current { transform:none; } }
 #screen-player.cp-lyr .cp-credits { font:12px/1.8 Georgia,"PingFang TC",serif; color:#8F8778; border-top-color:#29251F; }
 /* 進度條＋時間 */
 #screen-player.cp-lyr #prog { background:rgba(241,236,227,.16)!important; }
@@ -4114,7 +4123,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 
 /* Press feedback */
 #so-root .so-b-tap { transition: transform .16s ease, opacity .16s ease; }
-#so-root .so-b-tap:active { transform: scale(.97); opacity: .75; }
+#so-root .so-b-tap:active { transform: scale(.97); opacity: .75; transition-duration: .06s; }   /* 按下立刻有反應，放開慢慢回來 */
+#so-root .so-b-item { margin: 0 -8px; padding: 0 8px; border-radius: 12px; transition: background-color .2s ease; }
+#so-root .so-b-item:active { transform: none; opacity: 1; background-color: rgba(255,255,255,.08); transition-duration: .06s; }   /* 列表整列亮一下 */
 
 /* Top row */
 #so-root .so-b-top {
@@ -4153,8 +4164,8 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 
 /* Chips */
 #so-root .so-b-chips {
-  display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden;
-  padding: 10px 20px 6px; scrollbar-width: none; -ms-overflow-style: none;
+  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden;
+  padding: 8px 20px 8px; scrollbar-width: none; -ms-overflow-style: none;
 }
 #so-root .so-b-chips::-webkit-scrollbar { display: none; }
 #so-root .so-b-chip {
@@ -4165,11 +4176,11 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-b-chip.so-b-on::before { display: none; }
 
 /* Sections */
-#so-root .so-b-sec { margin-top: 26px; }
+#so-root .so-b-sec { margin-top: 32px; }   /* 12/03 間距：區塊之間 32 */
 #so-root .so-b-sec[hidden] { display: none !important; }
 #so-root .so-b-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; min-height: 44px; margin-bottom: 8px;
+  padding: 0 20px; min-height: 44px; margin-bottom: 12px;
 }
 #so-root .so-b-more { height: 44px; display: inline-flex; align-items: center; }
 
@@ -4203,10 +4214,10 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none;
 }
 #so-root .so-b-row::-webkit-scrollbar { display: none; }
-#so-root .so-b-card { flex: 0 0 136px; width: 136px; scroll-snap-align: start; text-align: left; display: block; }
+#so-root .so-b-card { flex: 0 0 148px; width: 148px; scroll-snap-align: start; text-align: left; display: block; }
 #so-root .so-b-art-box { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden; background: #16161a; }
 #so-root .so-b-art-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-#so-root .so-b-card .so-b-body { margin-top: 10px; }
+#so-root .so-b-card .so-b-body { margin-top: 8px; }
 #so-root .so-b-card .so-b-cap { margin-top: 2px; }
 /* New chip / See all: show every new release as a 2-column grid */
 #so-root .so-b-page.so-b-f-new .so-b-row {
@@ -4218,7 +4229,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 /* Popular list (also used by search results) */
 #so-root .so-b-list { padding: 0 20px; }
 #so-root .so-b-item {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; text-align: left;
+  display: flex; align-items: center; gap: 12px; width: calc(100% + 16px); min-height: 62px; text-align: left;
 }
 #so-root .so-b-num { width: 18px; flex: 0 0 18px; text-align: center; font-size: 15px; font-weight: 400; color: rgba(243,238,234,.6); font-variant-numeric: tabular-nums; }
 #so-root .so-b-item.so-b-cur .so-b-num { color: #E8C98A; }
@@ -4319,7 +4330,9 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   touch-action: manipulation;
   transition: transform .16s ease, opacity .16s ease;
 }
-#so-root .so-a-btn:active { transform: scale(.97); opacity: .75; }
+#so-root .so-a-btn:active { transform: scale(.97); opacity: .75; transition-duration: .06s; }   /* 按下立刻有反應 */
+#so-root .so-a-row { transition: background-color .2s ease; }
+#so-root .so-a-row:active { transform: none; opacity: 1; background-color: rgba(255,255,255,.08); transition-duration: .06s; }   /* 歌曲整列亮一下 */
 #so-root .so-a-btn:focus-visible { outline: 2px solid rgba(232,201,138,.8); outline-offset: 3px; }
 
 #so-root .so-a-back {
@@ -4330,7 +4343,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-a-back svg { width: 22px; height: 22px; display: block; }
 
 /* header */
-#so-root .so-a-head { display: flex; flex-direction: column; align-items: center; padding: 12px 24px 0; }
+#so-root .so-a-head { display: flex; flex-direction: column; align-items: center; padding: 12px 20px 0; }   /* 12/03 間距：左右統一 20 */
 #so-root .so-a-cover {
   width: 224px; height: 224px; border-radius: 20px;
   object-fit: cover; display: block;
@@ -4338,7 +4351,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   box-shadow: 0 22px 48px rgba(0,0,0,.55), 0 4px 12px rgba(0,0,0,.35);
 }
 #so-root .so-a-title {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
   font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em;
   text-align: center;
 }
@@ -4348,7 +4361,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
   font-size: 15px; line-height: 1.3; font-weight: 400;
   color: rgba(243,238,234,.6);
 }
-#so-root .so-a-actions { display: flex; gap: 12px; margin: 20px 0 8px; }
+#so-root .so-a-actions { display: flex; gap: 12px; margin: 24px 0 16px; }
 #so-root .so-a-pill {
   min-width: 128px; height: 48px; padding: 0 24px;
   border-radius: 999px;
@@ -4360,7 +4373,7 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 #so-root .so-a-shuffle { color: #F3EEEA; }
 
 /* track list */
-#so-root .so-a-list { list-style: none; margin: 12px 0 0; padding: 0 8px; }
+#so-root .so-a-list { list-style: none; margin: 8px 0 0; padding: 0 8px; }
 #so-root .so-a-row {
   width: 100%; min-height: 68px;
   display: flex; align-items: center; gap: 12px;
@@ -13406,9 +13419,9 @@ window.ALBUM_SWITCH = {
       if(enter) focus($("cp-close"));
       layout();
     }
-    function closePanel() { var back=mode==="queue"?queueFrom:mode==="lyrics"?lyricsFrom:"cover"; setMode(back,false,mode==="lyrics"&&back==="queue"); focus(back==="lyrics"?queueButton:lyricsButton); }   /* B328T：歌詞返回來源 */
+    function closePanel() { var back=mode==="queue"?queueFrom:mode==="lyrics"?lyricsFrom:"cover"; if(mode==="lyrics"&&back==="cover"&&window.__cpSheet){ window.__cpSheet.close(function(){ setMode("cover",false); focus(lyricsButton); }); return; } setMode(back,false,mode==="lyrics"&&back==="queue"); focus(back==="lyrics"?queueButton:lyricsButton); }   /* B328T：歌詞返回來源 */
     window.__cpHome=function(){ closeMenu(); if(mode!=="cover") setMode("cover",false); };   /* B300T：解鎖成功後回 PLAY 主畫面用 */
-    lyricsButton.addEventListener("click",function(){ if(mode==="lyrics") setMode("cover",false); else if(mode==="queue"&&queueFrom==="lyrics") closePanel(); else { lyricsFrom=mode; setMode("lyrics",true); } });   /* B328T */
+    lyricsButton.addEventListener("click",function(){ if(mode==="lyrics"){ if(window.__cpSheet) window.__cpSheet.close(function(){ setMode("cover",false); }); else setMode("cover",false); } else if(mode==="queue"&&queueFrom==="lyrics") closePanel(); else { lyricsFrom=mode; setMode("lyrics",true); if(lyricsFrom==="cover"&&window.__cpSheet) window.__cpSheet.open(); } });   /* B328T */
     queueButton.addEventListener("click",function(){ if(window.SkyOpen){ if(mode!=="cover") setMode("cover",false); window.SkyOpen.openBrowse(); return; } if(mode==="queue"||(mode==="lyrics"&&lyricsFrom==="queue")) closePanel(); else setMode("queue",true); });   /* B328T：從 TRACKS 來的歌詞，按 TRACKS 鈕＝返回 */
     $("cp-close").addEventListener("click",closePanel);
     // Keep the original swipe-up gesture routed to the new queue, without opening the old sheet.
@@ -13426,6 +13439,18 @@ window.ALBUM_SWITCH = {
         movers().forEach(function(el){el.style.transition=ms?"transform "+ms+"ms cubic-bezier(.2,.8,.2,1)":"none";el.style.transform=y?"translate3d(0,"+y+"px,0)":"";});
         panel.style.borderRadius=y>0?r+"px "+r+"px 0 0":"";screen.style.setProperty("--cp-pull",Math.min(1,Math.max(0,y/H)).toFixed(3));}
       function clear(){[panel,dock,follow].forEach(function(el){el.style.transition="";el.style.transform="";});panel.style.borderRadius="";screen.classList.remove("cp-pulling");screen.style.removeProperty("--cp-pull");}
+      /* test-open：歌詞頁像底部面板，打開從下面滑上來、收起往下滑走 */
+      var grab=document.createElement("div"); grab.id="cp-grab"; grab.setAttribute("aria-hidden","true"); panel.appendChild(grab);
+      var sheetBusy=0, sheetT=null;
+      function sheetDone(){ clearTimeout(sheetT); sheetT=null; clear(); screen.classList.remove("cp-sheeting"); sheetBusy=0; }
+      window.__cpSheet={
+        open:function(){ if(reduced||mode!=="lyrics")return; if(sheetT)sheetDone(); var H=screen.clientHeight||innerHeight; sheetBusy=1; screen.classList.add("cp-sheeting");
+          setY(H,0); panel.style.borderRadius="22px 22px 0 0"; void panel.offsetHeight;
+          requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(sheetBusy!==1)return; setY(0,480); panel.style.borderRadius="22px 22px 0 0"; sheetT=setTimeout(sheetDone,500); }); }); },
+        close:function(done){ if(reduced||P){done();return;} if(sheetBusy===2)return; if(sheetT)sheetDone(); var H=screen.clientHeight||innerHeight; sheetBusy=2; screen.classList.add("cp-sheeting");
+          movers().forEach(function(el){el.style.transition="transform 320ms cubic-bezier(.4,0,.9,.5)";el.style.transform="translate3d(0,"+H+"px,0)";}); panel.style.borderRadius="22px 22px 0 0";
+          sheetT=setTimeout(function(){ done(); sheetDone(); },330); }
+      };
       panel.addEventListener("touchstart",function(e){
         P=null; if(mode==="cover"||menuOpen||e.touches.length!==1)return;
         var t=e.target; if(!t.closest||t.closest("input,textarea,select,[contenteditable],#prog"))return;
@@ -15499,6 +15524,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
   function albumTitle(cfg) { return cfg.albumTitleEn || cfg.albumTitle || ""; }
   /* THE SKY 用 Figma 那張椅子照（原本的 coverImage 是直式海報，裁起來不好看）；BEFORE THE SKY 照舊 */
   function albumCover(id) { var cfg = lib()[id] || {}; return id === "the-sky" ? "assets/images/cover.png" : cfg.coverImage; }
+  /* 每首歌自己的封面（App 設定裡沒有 artwork 的歌在這裡補）。I'm Sorry = 單曲封面；無視、you broke my heart 等 CÉON 給圖 */
+  var ART = { "the-sky:1": "assets/im-sorry-cover.jpg" };
   function trackObj(id, i) {
     var cfg = lib()[id]; if (!cfg) return null;
     var t = cfg.tracks[i]; if (!t) return null;
@@ -15508,7 +15535,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       album: id, i: i, n: t.n,
       title: t.titleEn || t.title,
       albumTitle: albumTitle(cfg),
-      art: t.artwork || albumCover(id),
+      art: t.artwork || ART[id + ":" + t.n] || albumCover(id),
       locked: !!e && e.isLocked(i),
       preview: !!e && e.isPreview(i),          /* 額外：鎖住但可以試聽 30 秒 */
       current: current,
@@ -15788,6 +15815,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
   })();
 })();
+/* iPhone Safari 要有 touchstart 監聽，按鈕的 :active（按下去的反饋）才會出現 */
+document.addEventListener("touchstart", function () {}, { passive: true });
 
 </script>
 <script id="so-js-browse">
