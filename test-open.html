@@ -4594,6 +4594,56 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
 #so-root .so-n-htx { min-width:0; }
 
 </style>
+<style id="wn-css">
+/* B597（CÉON 12/02「目前它的設計跟我之前做的那個有進度條的不一樣」）：條款更新改回 V2 更新卡那一套——液態玻璃卡、金色進度條、✓ 更新完成。
+   條款全文照樣放在卡片裡（可以滑、不滑也行，CÉON：「把 Apple 的合約照樣放進去」），最下面「同意並更新」＋「先不要」（B596）。字都 ≥15px，大小跟 V2 更新卡一樣（標題 28、內文 17）。 */
+#skyWN{position:fixed;inset:0;z-index:116800;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+#skyWN .ag-dim{position:absolute;inset:0;background:radial-gradient(320px 320px at 8% 30%,rgba(214,182,111,.26),transparent 70%),radial-gradient(300px 300px at 94% 70%,rgba(214,182,111,.20),transparent 70%),rgba(0,0,0,.42);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:agDim .4s ease both}
+#skyWN .ag-card{position:relative;width:100%;max-width:360px;max-height:100%;display:flex;flex-direction:column;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.30));-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.06);backdrop-filter:blur(16px) saturate(1.9) brightness(1.06);border-radius:34px;padding:30px 26px 22px;box-shadow:0 26px 70px rgba(0,0,0,.5),0 0 54px rgba(214,182,111,.20);text-align:center;overflow:hidden;color:#EFE8DC;animation:agCardIn .52s cubic-bezier(.2,.9,.25,1.12) both}
+#skyWN .ag-card::before{content:"";position:absolute;inset:0;border:40px solid transparent;border-image:url(assets/images/sky/glass-card.webp) 80 fill / 40px stretch;pointer-events:none;z-index:0}
+#skyWN .ag-card::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:46%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.22),transparent);transform:skewX(-14deg);pointer-events:none;z-index:0;animation:agSheen 1.5s .35s cubic-bezier(.3,.6,.3,1) both}
+#skyWN .ag-card > *{position:relative;z-index:1}
+#skyWN .ag-pill{align-self:center;display:inline-block;padding:4px 14px;border-radius:999px;border:1px solid rgba(230,203,149,.75);background:rgba(230,203,149,.16);color:#F0DCA8;font:800 15px/1.4 -apple-system,"PingFang TC",sans-serif;letter-spacing:.12em;margin:0 0 12px}
+#skyWN .ag-t{margin:0;font:700 28px/1.3 "Noto Serif TC","Songti TC",serif;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+#skyWN .ag-s{margin:10px 0 4px;font:400 17px/1.65 -apple-system,"PingFang TC",sans-serif;color:#EFE8DC;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+#skyWN .ag-docs{flex:1 1 auto;min-height:150px;margin:12px 0 0;padding:14px 16px;overflow-y:auto;-webkit-overflow-scrolling:touch;text-align:left;border:1px solid rgba(240,220,168,.3);border-radius:18px;background:rgba(0,0,0,.28);font:400 15px/1.65 -apple-system,"PingFang TC",sans-serif;color:#E2D9CB}
+#skyWN .ag-docs h3.ag-h{margin:4px 0 8px;font:700 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F0DCA8}
+#skyWN .ag-docs section + section{margin-top:18px;padding-top:14px;border-top:1px solid rgba(240,220,168,.18)}
+#skyWN .ag-docs h3:not(.ag-h){font-size:16px;margin:12px 0 4px;color:#fff}
+#skyWN .ag-docs p,#skyWN .ag-docs li,#skyWN .ag-docs .tm-kv{font-size:15px;line-height:1.65}
+#skyWN .ag-docs .tm-kv{display:flex;gap:10px;margin:4px 0}#skyWN .ag-docs .tm-kv span:first-child{flex:none;min-width:4em;color:#bfa978}
+#skyWN .ag-docs .tm-meta{margin-top:10px;font-size:15px;color:#a99f90}
+#skyWN .ag-docs .tm-link{font-weight:600;color:#E6CB95}
+#skyWN .ag-note{margin:12px 0 0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#D9D0C2}
+#skyWN .ag-go{display:block;width:100%;min-height:56px;margin-top:14px;border:0;border-radius:999px;background:linear-gradient(180deg,#EED39A,#C9A66A);color:#17130B;font:700 17px -apple-system,"PingFang TC",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#skyWN .ag-later{display:block;width:100%;min-height:46px;margin-top:4px;border:0;background:none;color:#D9D0C2;font:600 16px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+#skyWN .ag-track{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.12);border:1px solid rgba(240,220,168,.38);overflow:hidden;margin:18px 0 10px;box-shadow:inset 0 1px 3px rgba(0,0,0,.45)}
+#skyWN .ag-track i{position:relative;display:block;height:100%;width:0;border-radius:7px;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F6E7BD);box-shadow:0 0 12px rgba(240,220,168,.55);overflow:hidden;transition:width .35s ease}
+#skyWN .ag-track i::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:agShim 1.15s linear infinite}
+#skyWN .ag-pr{display:flex;justify-content:space-between;align-items:center;font:500 16px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F4EDE0;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#skyWN .ag-ok{position:relative;display:flex;align-items:center;justify-content:center;width:76px;height:76px;margin:0 auto 14px;border-radius:50%;background:linear-gradient(90deg,#B8964F,#D6B66F 52%,#F0DCA8);color:#17130B;animation:agPop .5s cubic-bezier(.2,.9,.3,1.5) both}
+#skyWN .ag-ok svg{width:40px;height:40px}#skyWN .ag-ok svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:agDraw .42s .22s cubic-bezier(.6,0,.3,1) forwards}
+#skyWN .ag-ok::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid rgba(240,220,168,.8);animation:agRing .9s .2s ease-out both}
+#skyWN .ag-card.ag-in > *{animation:agUp .44s cubic-bezier(.2,.8,.2,1) both}
+@keyframes agDim{from{opacity:0}}
+@keyframes agCardIn{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes agSheen{from{left:-60%}to{left:130%}}
+@keyframes agShim{to{left:120%}}
+@keyframes agUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes agPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@keyframes agDraw{to{stroke-dashoffset:0}}
+@keyframes agRing{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(1.7)}}
+@media (prefers-reduced-motion:reduce){#skyWN .ag-card,#skyWN .ag-card::after,#skyWN .ag-track i::after,#skyWN .ag-ok,#skyWN .ag-ok::before,#skyWN .ag-card.ag-in > *{animation:none}#skyWN .ag-ok svg path{animation:none;stroke-dashoffset:0}}
+body.sky-agree-on{overflow:hidden}
+body.sky-agree-on #a2tip{visibility:hidden}
+
+#skyWN{z-index:116790}
+#skyWN .wn-list{margin:16px 0 4px;text-align:left}
+#skyWN .wn-row{padding:14px 0;border-top:1px solid rgba(240,220,168,.22)}
+#skyWN .wn-row:first-child{border-top:0;padding-top:4px}
+#skyWN .wn-k{display:block;font:700 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F0DCA8;margin-bottom:4px}
+#skyWN .wn-row p{margin:0;font:400 17px/1.6 -apple-system,"PingFang TC",sans-serif;color:#EFE8DC;text-shadow:0 1px 10px rgba(0,0,0,.6)}
+</style>
 </head>
 <body>
 <script>/* B223V：登記所有 new Audio() 實例（只登記，不改行為），供迷你播放列讀播放狀態 */
@@ -17114,6 +17164,53 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 
   if (window.SkyOpen && typeof window.SkyOpen.register === "function") boot(window.SkyOpen);
   else window.addEventListener("skyopen:ready", function once() { window.removeEventListener("skyopen:ready", once); if (window.SkyOpen) boot(window.SkyOpen); });
+})();
+
+</script>
+<script id="so-js-whatsnew">
+/* 12/04 更新說明卡（CÉON：「在用戶更新之後，讓他們知道我們重新更新了音樂的部分跟生日會當天的流程」）
+ * 長相跟「同意並更新」那張液態玻璃卡一樣（build.py 把 #skyAgree 的樣式複製成 #skyWN）。
+ * 每支手機只出現一次（localStorage sky:wn）。第一次打開、還沒同意過條款的新用戶不出現（他們沒有「更新」）。
+ * 等開場、條款卡、解鎖頁、其他提示都關掉才出來，不會疊在一起。測試：網址加 ?wn=1 再看一次。 */
+(function () {
+  var V = "2026-12-04", KEY = "sky:wn";
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  if (/[?&]wn=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }
+  if (get(KEY) === V) return;
+  if (!get("sky:agree") && !/[?&]wn=1\b/.test(location.search)) { set(KEY, V); return; }   /* 新用戶：沒有舊版，不用說「更新了什麼」 */
+
+  function busy() {
+    return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, #skyWN");
+  }
+  function close(el) {
+    el.style.transition = "opacity .25s"; el.style.opacity = "0";
+    setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260);
+  }
+  function show() {
+    if (get(KEY) === V || document.getElementById("skyWN")) return;
+    if (busy()) { setTimeout(show, 1200); return; }
+    var EN = window.SKY_LANG === "en", T = function (zh, en) { return EN ? en : zh; };
+    var el = document.createElement("div");
+    el.id = "skyWN"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("data-no-translate", "");
+    el.innerHTML = '<div class="ag-dim"></div><div class="ag-card">' +
+      '<span class="ag-pill">' + T("已更新", "UPDATED") + '</span>' +
+      '<h2 class="ag-t">' + T("這次更新了什麼", "What's new") + '</h2>' +
+      '<div class="wn-list">' +
+        '<div class="wn-row"><span class="wn-k">' + T("音樂", "Music") + '</span><p>' +
+          T("音樂重新整理過了。點 OPEN，兩張專輯都在同一頁，選歌、看歌詞都在這裡。",
+            "Music has been reorganised. Tap OPEN to find both albums on one page, with songs and lyrics in one place.") + '</p></div>' +
+        '<div class="wn-row"><span class="wn-k">' + T("生日會", "Birthday") + '</span><p>' +
+          T("12/27 生日會當天流程更新了：幾點領小卡和海報、幾點入場、HI FIVE 手環。到 SHOP 的生日會頁，點「Birthday Party Info」就能看。",
+            "The 12/27 birthday party schedule is updated: when to pick up photo cards and posters, entry time and the HI FIVE wristband. Open the birthday party in SHOP and tap “Birthday Party Info”.") + '</p></div>' +
+      '</div>' +
+      '<button type="button" class="ag-go">' + T("知道了", "Got it") + '</button></div>';
+    document.body.appendChild(el); document.body.classList.add("sky-agree-on");
+    set(KEY, V);   /* 看到就算，不會每次打開都跳 */
+    el.querySelector(".ag-go").addEventListener("click", function () { close(el); });
+  }
+  function start() { setTimeout(show, 3000); }
+  if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 })();
 
 </script>
