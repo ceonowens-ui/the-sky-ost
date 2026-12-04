@@ -988,7 +988,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     });
     if (d.pp && S.photopass.indexOf(d.evId) >= 0) rows += '<div class="tk-sum-row plain"><span class="ic">' + IC_SUM_P + '</span><span class="tx"><b>' + (en ? "Birthday wall photo" : "生日牆合照") + '</b><span>' + (en ? "Added" : "已加購") + '</span></span></div>';
     var next = "";
-    if ((d.kind === "merch" || d.mc) && !waitM) next = mode === "ship" ? (en ? "Ships after the event — the tracking number goes to your email" : "活動後寄出，追蹤號碼會寄到你的 Email") : '<b>' + esc(md(ev.startAt)) + '</b> ' + (en ? "On the day, show your ticket QR at the merch desk to pick up." : "生日會當天，到周邊服務台出示票券 QR 領取。");   /* B563T（CÉON 11/14）：領周邊只要出示票券 QR，同一句話到處都一樣 */
+    if ((d.kind === "merch" || d.mc) && !waitM) next = mode === "ship" ? (en ? "Ships after the event — the tracking number goes to your email" : "活動後寄出，追蹤號碼會寄到你的 Email") : '<b>' + esc(md(ev.startAt)) + '</b> ' + (en ? "On the day, show your ticket QR at the the long table beside Hall A (8F) to pick up." : "生日會當天，到8F A 廳旁長桌出示票券 QR 領取。");   /* B563T（CÉON 11/14）：領周邊只要出示票券 QR，同一句話到處都一樣 */
     else if (waitM) next = en ? "Your payment is confirmed. No need to buy again — check Merch Orders in a moment." : "付款已確認，不用重新購買，稍後可到「周邊訂單」查看。";
     var total = (rec && Number(rec.amount)) || d.amt || 0, mp = rec && hasT ? Number(rec.mprice) || 0 : 0, fee = rec && !hasT ? Number(rec.fee) || 0 : 0, sub = "";
     if (total) sub += '<div class="tk-sum-amt"><span>' + (en ? "Order total" : "本筆訂單合計") + '</span><b>' + nt(total) + '</b></div>';
@@ -1020,7 +1020,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var en = sxEN(), known = d.qty > 0, how = d.how;
     var sub = how === "pickup" ? (en ? "Pick up at the event" : "現場領取") : how === "tw" ? (en ? "Shipped in Taiwan" : "台灣寄送") : how === "intl" ? (en ? "International shipping" : "海外寄送") : (en ? "Order confirmed" : "訂單已確認");
     var row = '<div class="tk-sum-row plain"><span class="ic">' + (d.img ? '<img src="' + esc(d.img) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : IC_SUM_G) + '</span><span class="tx"><b>' + esc(d.label || (en ? "Card pack" : "卡包")) + '</b><span>' + esc(sub) + '</span></span>' + (known ? '<em>' + (en ? "× " + d.qty : d.qty + " 包") + '</em>' : '') + '</div>';
-    var next = how === "pickup" ? (en ? "12/27 birthday party · merch desk" : "12/27 生日會當天・周邊服務台領取") : how === "tw" ? (en ? "Ships within 7 working days. We’ll email the tracking number." : "付款後 7 個工作天內寄出，寄出時會通知追蹤號碼") : how === "intl" ? (en ? "Ships by international small packet. We’ll email the tracking number." : "海外 e 小包寄出，寄出時會通知追蹤號碼") : "";
+    var next = how === "pickup" ? (en ? "12/27 birthday party · the long table beside Hall A (8F)" : "12/27 生日會當天・8F A 廳旁長桌領取") : how === "tw" ? (en ? "Ships within 7 working days. We’ll email the tracking number." : "付款後 7 個工作天內寄出，寄出時會通知追蹤號碼") : how === "intl" ? (en ? "Ships by international small packet. We’ll email the tracking number." : "海外 e 小包寄出，寄出時會通知追蹤號碼") : "";
     var amt = (d.amt ? '<div class="tk-sum-amt"><span>' + (en ? "Order total" : "本筆訂單合計") + '</span><b>' + nt(d.amt) + '</b></div>' : '') + (d.no ? '<div class="tk-sum-amt s"><span>' + (en ? "Order no." : "訂單編號") + '</span><b>' + esc(d.no) + '</b></div>' : '');
     return '<div class="tkb tk-sum"><div class="tk-sum-hd"><div class="tk-sum-ck" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg></div><h2 id="tk-sum-h" tabindex="-1">' + (en ? "Purchase complete" : "購買成功") + '</h2><p>' + (en ? "Your card pack order is confirmed" : "卡包訂單已確認") + '</p></div>' +
       '<div class="tk-sum-card">' + row + '</div>' + (next ? '<p class="tk-sum-next">' + esc(next) + '</p>' : '') + (amt ? '<div class="tk-sum-sub">' + amt + '</div>' : '') +
@@ -1576,7 +1576,7 @@ function sxHomeHTML(mine, ev) {
   var info = '<details class="sx-info"' + (S.sxInfo ? ' open' : '') + '><summary>' + esc(sxT((C.info || {}).title) || (en ? "Delivery & purchase terms" : "配送與購買須知")) + '</summary><div class="sx-info-b">' +
     '<p>' + esc(en ? "Taiwan: free shipping, dispatched within 7 business days after payment. Tracking details are emailed after dispatch." : "台灣：免運，付款後 7 個工作天內寄出，寄出後寄信給你追蹤號碼。") + '</p>' +
     (si2.over ? '<p>' + esc(en ? "International: " + si2.over.replace("海外運費 ", "") + " shipping via Chunghwa Post ePacket." : "海外：" + si2.over.replace("海外運費 ", "運費 ") + "，以中華郵政國際 e 小包寄出。") + '</p>' : '') +
-    (si2.pick ? '<p>' + esc(en ? "Event pickup: free, collect in person at the merch desk on Dec 27 with your order number and name." : "生日會現場領取：免運，12/27 當天到周邊服務台報訂單編號與姓名領取。") + '</p>' : '') +
+    (si2.pick ? '<p>' + esc(en ? "Event pickup: free, collect in person at the the long table beside Hall A (8F) on Dec 27 with your order number and name." : "生日會現場領取：免運，12/27 當天到8F A 廳旁長桌報訂單編號與姓名領取。") + '</p>' : '') +
     '<p>' + esc(en ? "All prices in New Taiwan dollars (TWD). Prices, shipping and quantity limits are shown again before payment." : "價格皆為新台幣。付款前會再列一次金額、運費與數量限制。") + '</p>' +
     '<p>' + (en ? 'Full <button type="button" class="cx9-ln" data-open-terms="terms">purchase terms</button> and <button type="button" class="cx9-ln" data-open-terms="privacy">privacy policy</button>.' : '完整<button type="button" class="cx9-ln" data-open-terms="terms">《購買須知》</button>與<button type="button" class="cx9-ln" data-open-terms="privacy">《隱私權政策》</button>，點一下就能看（也在 OWN →「更多設定」→「使用規則」）。') + '</p>' +   // B483T：SHOP 最下方的購買須知／隱私權政策拿掉了，這裡改成直接點開
   '</div></details>';
@@ -1999,7 +1999,7 @@ function coverClockKey() {
     if (who) rows += '<div class="r"><span>' + (ship ? (en ? "Recipient" : "收件人") : (en ? "Pickup name" : "領取人")) + '</span><b>' + esc(who) + '</b></div>';
     rows += '<div class="r"><span>' + (en ? "Event" : "場次") + '</span><b>' + esc(md(ev.startAt)) + ' <span>' + esc(ev.name || "CHANCE") + '</span></b></div>';
     return h + '<div class="tk-mcode"><div class="l">' + (ship ? (en ? "Order number" : "訂單編號") : (en ? "Pickup code" : "領取碼")) + '</div><div class="c">' + esc(ship ? String(o.tradeNo) : String(o.tradeNo).slice(-6)) + '</div>' + rows +   // B469T：寫「訂單編號」就顯示完整；「領取碼」照舊後 6 碼（CÉON 11/04 定，和現場名單同一組）
-      '<p>' + (ship ? (o.shipped ? (en ? "Shipped. Tracking: " : "已寄出，追蹤號碼：") + esc(o.shipped.tracking) : (en ? "Ships after the event." : "活動後寄出。")) : (en ? "On the day, show your ticket QR at the merch desk to pick up." : "生日會當天，到周邊服務台出示票券 QR 領取。")) + '</p><p style="font-size:14px;opacity:.78">' + esc(refundTx()) + '</p></div>';   /* B565T：領取跟其他地方同一句；退款寫信 */
+      '<p>' + (ship ? (o.shipped ? (en ? "Shipped. Tracking: " : "已寄出，追蹤號碼：") + esc(o.shipped.tracking) : (en ? "Ships after the event." : "活動後寄出。")) : (en ? "On the day, show your ticket QR at the the long table beside Hall A (8F) to pick up." : "生日會當天，到8F A 廳旁長桌出示票券 QR 領取。")) + '</p><p style="font-size:14px;opacity:.78">' + esc(refundTx()) + '</p></div>';   /* B565T：領取跟其他地方同一句；退款寫信 */
   }
   /* ---------- B429T（CÉON 11/05）：我的票 A 版「黑白膠片票根」，只在 test.html。?tkb=0 看回舊票夾 ----------
      一個場次一張卡：場次用「名稱＋開演時間＋地點」認，不用訂單或 eventId（壓測每次都開新 id，舊資料也一樣）。
@@ -2551,7 +2551,7 @@ function coverClockKey() {
     var en = sxEN();
     var L = en ? [
       "Your entry QR appears in My tickets right after purchase and is also in your ticket email.",
-      "Doors open 14:00. Staff scan your QR at the entrance. After scanning, the ticket shows “Checked in”.",
+      "Doors open 14:00. Staff scan your QR at the entrance. After scanning, the ticket shows “Checked in”. You’ll get a HI FIVE wristband at entry.",
       "At check-in we may confirm your name and the last 4 digits of your mobile number.",
       "Transfer: create a one-time link (valid 10 minutes). Once your friend accepts, the ticket is theirs and your QR stops working. Transfers close 3 hours before the show.",
       "Your friend doesn’t need the album. They receive the ticket with their email: in My tickets, tap “+ Add ticket” and scan the QR or enter the code.",
@@ -2559,7 +2559,7 @@ function coverClockKey() {
       "If the signal at the venue is weak, open this ticket before you go in."
     ] : [
       "購票成功後，入場 QR 會立即出現在「我的票」，也會附在門票信裡",
-      "14:00 開放入場，給工作人員掃 QR 就完成入場，掃過後票會顯示「已入場」",
+      "14:00 開放入場，給工作人員掃 QR 就完成入場，掃過後票會顯示「已入場」；入場時會發 HI FIVE 互動手環",
       "入場時可能會核對姓名和手機後 4 碼",
       "轉讓：產生一次性連結（10 分鐘有效），朋友接受後票就是他的，你的 QR 立即失效；開演前 3 小時起停止轉讓",
       "沒買過專輯的朋友也能用 email 收票；收票在「我的票」按「＋ 加入票券」掃 QR 或輸代碼",
@@ -2869,7 +2869,7 @@ function coverClockKey() {
         '<label class="cxs-f"><span>地址</span><textarea data-cf="addr" rows="2" autocomplete="street-address" maxlength="160">' + esc(f.addr) + '</textarea></label>') +
         '<label class="cxs-f"><span>Email（寄訂單確認信）</span><input data-cf="email" type="email" autocomplete="email" autocapitalize="off" maxlength="120" value="' + esc(f.email || "") + '"></label>' +
         '<div class="cxs-sum"><div><span>小計</span><b>' + cxNT(t.sub) + '</b></div><div><span>運費</span><b>' + (t.fee === null ? "—" : t.fee ? cxNT(t.fee) : "免運") + '</b></div><div class="tot"><span>合計</span><b>' + (t.total === null ? "—" : cxNT(t.total)) + '</b></div></div>' +
-        '<ul class="cxs-note"><li>' + (pick ? "12/27 CHANCE 生日會當天，到周邊服務台報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li><li>收件資料要修改，請來信 heartbeats0693@gmail.com。</li><li>' + REFUND_TX + '</li></ul>' + /* B565T */
+        '<ul class="cxs-note"><li>' + (pick ? "12/27 CHANCE 生日會當天，到8F A 廳旁長桌報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li><li>收件資料要修改，請來信 heartbeats0693@gmail.com。</li><li>' + REFUND_TX + '</li></ul>' + /* B565T */
         '<p class="cxs-msg" role="alert">' + esc(msg || "") + '</p>' +
       '</div>' +
       '<div class="cxs-foot"><button type="button" class="cxs-cta" data-cx="pay"' + (t.total === null ? " disabled" : "") + '>前往付款 · ' + (t.total === null ? "" : cxNT(t.total)) + '</button></div></div>';
@@ -2965,11 +2965,11 @@ function coverClockKey() {
       '<div class="cx9-info">' +
         (sxEN() ? (si.tw ? '<p><b>' + esc(sxTr(si.tw)) + '</b> · Ships within 7 business days of payment. We’ll email you the tracking number.</p>' : '') +
         (si.over ? '<p><b>International</b> · ' + esc(sxTr(si.over)) + ', Chunghwa Post international ePacket with tracking.</p>' : '') +
-        (si.pick ? '<p><b>Event pickup</b> · Free. Pick up at the merch desk on Dec 27 with your order number and name (in person).</p>' : '') +
+        (si.pick ? '<p><b>Event pickup</b> · Free. Pick up at the the long table beside Hall A (8F) on Dec 27 with your order number and name (in person).</p>' : '') +
         '<p>Up to ' + max + ' packs per order. To change delivery details, email heartbeats0693@gmail.com. For refunds, please email heartbeats0693@gmail.com.</p>'
       : (si.tw ? '<p><b>' + esc(si.tw) + '</b>・付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。</p>' : '') +
         (si.over ? '<p><b>海外</b>・' + esc(si.over) + '，中華郵政國際 e 小包，附追蹤號碼。</p>' : '') +
-        (si.pick ? '<p><b>現場領取</b>・' + esc(si.pick) + '，12/27 生日會當天到周邊服務台報訂單編號與姓名（需本人到場）。</p>' : '') +
+        (si.pick ? '<p><b>現場領取</b>・' + esc(si.pick) + '，12/27 生日會當天到8F A 廳旁長桌報訂單編號與姓名（需本人到場）。</p>' : '') +
         '<p>每筆訂單最多 ' + max + ' 包。收件資料要修改，請來信 heartbeats0693@gmail.com。' + REFUND_TX + '</p>') /* B565T */ +
         '<p><button type="button" class="cx9-ln" data-open-terms="terms">購買須知</button>　<button type="button" class="cx9-ln" data-open-terms="privacy">隱私權政策</button></p></div>' +
       '<div class="cx9-foot"><button type="button" class="cx9-cta" data-act="cxd-go"' + (can ? '' : ' disabled') + '>' + (i.soldOut ? (sxEN() ? 'Sold out' : '已售完') : !can ? (sxEN() ? 'Coming soon' : '即將開賣') : (sxEN() ? 'Buy now · ' : '立即購買 · ') + cxNT(i.price)) + '</button></div>' +
@@ -2995,7 +2995,7 @@ function coverClockKey() {
         '<button type="button" role="radio" aria-checked="' + !pick + '" class="' + (pick ? "" : "on") + '" data-cx="m-ship"' + (busy ? " disabled" : "") + '><i aria-hidden="true"></i><span><b>寄送</b><small>' + (si.tw || "") + (si.over ? (si.tw ? "・" : "") + esc(si.over.replace("海外運費 ", "海外 ")) : "") + '</small></span></button>' +
         '<button type="button" role="radio" aria-checked="' + pick + '" class="' + (pick ? "on" : "") + '" data-cx="m-pick"' + (busy ? " disabled" : "") + '><i aria-hidden="true"></i><span><b>現場領取</b><small>12/27 生日會・免運</small></span></button></div>' : '') +
       '<div class="cx9-total"><div><span>商品小計</span><b>' + cxNT(t.sub) + '</b></div><div><span>運費</span><b>' + (t.fee === null ? "—" : t.fee ? cxNT(t.fee) : "免運") + '</b></div><div class="tot"><span>合計</span><b>' + (t.total === null ? "—" : cxNT(t.total)) + '</b></div></div>' +   // B381T：合計卡搬到商品／取貨方式下方，跟周邊購買頁一致
-      '<div class="cx9-hold cx9-hold-b">' + (pick ? "12/27 生日會當天・周邊服務台領取・免運" : tw ? "付款後 7 個工作天內寄出・" + cxShipInfo().tw : "海外 e 小包寄出・附追蹤號碼") + '<button type="button" class="cx9-hold-ln" data-cx="terms">・購買須知</button></div>' +   // B396T：從付款列搬到合計下面，付款列只留按鈕
+      '<div class="cx9-hold cx9-hold-b">' + (pick ? "12/27 生日會當天・8F A 廳旁長桌領取・免運" : tw ? "付款後 7 個工作天內寄出・" + cxShipInfo().tw : "海外 e 小包寄出・附追蹤號碼") + '<button type="button" class="cx9-hold-ln" data-cx="terms">・購買須知</button></div>' +   // B396T：從付款列搬到合計下面，付款列只留按鈕
       '<h3 class="cx9-h3">' + (pick ? "領取人資料" : "寄送資料") + (CX.pre ? '<small class="cx9-pre">已帶入你之前填過的資料，可以改</small>' : '') + '</h3><div class="cx9-form">' +
         (pick ? '' : cx9Row("country", "寄送地區", '<select data-cf="country"' + A("country") + '>' + opts + '</select>')) +
         cx9Row("name", pick ? "姓名" : "收件人姓名", '<input data-cf="name" autocomplete="name" maxlength="60" placeholder="' + (pick ? "現場核對用" : "請輸入收件人姓名") + '" value="' + esc(f.name) + '"' + A("name") + '>') +
@@ -3005,14 +3005,14 @@ function coverClockKey() {
         cx9Row("email", "Email", '<input data-cf="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="訂單確認信會寄到這裡" value="' + esc(f.email || "") + '"' + A("email") + '>') +
       '</div>' +
       '<p class="cx9-err" role="alert"' + (CX.err ? '' : ' hidden') + '>' + esc(CX.err || "") + '</p>' +
-      '<ul class="cx9-note"><li>' + (pick ? "12/27 CHANCE 生日會當天，到周邊服務台報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li><li>收件資料要修改，請來信 heartbeats0693@gmail.com。</li><li>' + REFUND_TX + '</li></ul>' + /* B565T */
+      '<ul class="cx9-note"><li>' + (pick ? "12/27 CHANCE 生日會當天，到8F A 廳旁長桌報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li><li>收件資料要修改，請來信 heartbeats0693@gmail.com。</li><li>' + REFUND_TX + '</li></ul>' + /* B565T */
       '<details class="cx9-acc"><summary>購買須知</summary><div class="cx9-acc-b">' + cx9TermsHTML(pick, tw, max, en9) + '</div></details>' +   // B382T：跟周邊購買頁同一列「購買須知 ›」
       '<div class="cx9-st" role="status"' + (CX.st ? '' : ' hidden') + '>' + (CX.st || "") + '</div>' +
       '<div class="cx9-foot"><button type="button" class="cx9-cta' + pmCls(busy, CX.busyAt, CX.failAt) + '" data-cx="pay"' + (t.total === null || busy ? " disabled" : "") + (busy ? ' aria-busy="true"' : '') + '>' + pmInner(busy, ctaTxt) + '</button></div>' +
     '</div>';
   }
   function cx9TermsHTML(pick, tw, max, en) {   // B382T：卡包結帳頁的「購買須知」摺疊：只放商品頁已經寫過的事實（每筆上限、寄送／領取），完整條款開 App 的《購買須知》《隱私權政策》
-    return '<p>' + (en ? "Up to " + max + " packs per order." : "每筆訂單最多 " + max + " 包。") + '</p><p>' + (pick ? "12/27 CHANCE 生日會當天，到周邊服務台報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</p>' +
+    return '<p>' + (en ? "Up to " + max + " packs per order." : "每筆訂單最多 " + max + " 包。") + '</p><p>' + (pick ? "12/27 CHANCE 生日會當天，到8F A 廳旁長桌報上訂單編號與姓名領取（需本人到場）。" : tw ? "台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。" : "海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</p>' +
       '<p>購買、退換貨與個資處理，依《購買須知》與《隱私權政策》。</p>' +
       '<p><button type="button" class="cx9-ln" data-open-terms="terms">完整《購買須知》</button>　<button type="button" class="cx9-ln" data-open-terms="privacy">《隱私權政策》</button></p>';
   }
@@ -3313,14 +3313,14 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
          B349T：CÉON 10/30 確認座位名額 120 名、11/15 12:00（台北時間）開放購票。B352T：取消提前購買，所有人同時開賣 */
       info: { title: "生日會資訊",
         /* B437T（CÉON 11/06）：購票頁只放重點，順序照買票的人想知道的：得到什麼 → 什麼時候、在哪 → 名額。原文 groups 一字不動，放進付款前的購票須知 */
-        key: { doors: "14:00", also: "大合照、有獎問答、抽人形看板", time: "14:00 入場・14:30 開始・16:00 結束", cap: "120 名", sale: "11月22日下午1點準時開賣", ask: "活動問題請私訊微風國際 IG；App 技術問題請寫信到 heartbeats0693@gmail.com", prog: ["新MV曝光", "粉絲QA時間", "歌曲演唱", "粉絲抽獎回饋及互動", "生日驚喜環節", "粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)", "離場HI FIVE (HI FIVE+可和藝人自拍)"], progNote: "因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒." },   /* B585T（CÉON 11/17）：90 分鐘活動內容＋離場可自拍、每位 30 秒 */   /* B584（CÉON 11/16）：開賣改 11/22（日）13:00；票含隨機海報 1 張；活動問題找微風、技術問題找平台 */
+        key: { doors: "14:00", also: "大合照、有獎問答、抽人形看板和品牌好禮", time: "14:00 入場・14:30 開始・16:30 撤場", flow: ["12:00–17:00|生日應援影片在 8F 影城大電視牆輪播，歡迎拍照。", "13:00 起|到 8F A 廳旁長桌排隊領取小卡與海報。", "14:00 起|開放入場，入場時發放 HI FIVE 互動手環；14:30 活動開始。", "16:30|撤場。"], seat: "門票皆有座位號碼，依票面座位入座即可，無須一早排隊。", dress: "自由參加。場內主題色為勃根地紅，想呼應主題，穿搭或配件帶點酒紅就可以。", merch: "四色海報 × 燙金小卡，海報與小卡採同一套造型拍攝。", cap: "120 名", sale: "11月22日下午1點準時開賣", ask: "活動問題請私訊微風國際 IG；App 技術問題請寫信到 heartbeats0693@gmail.com", prog: ["新MV曝光", "粉絲QA時間", "歌曲演唱", "粉絲抽獎回饋及互動", "生日驚喜環節", "粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)", "離場HI FIVE（可以合照、送禮物或卡片，也可以錄一段話）"], progNote: "入場領手環，離場互動時間依手環數量累計：每張門票 30 秒，16:30 撤場。接下來的個人演唱會也會安排 1 對 1 互動。" },   /* B585T（CÉON 11/17）：90 分鐘活動內容＋離場可自拍、每位 30 秒 */   /* B584（CÉON 11/16）：開賣改 11/22（日）13:00；票含隨機海報 1 張；活動問題找微風、技術問題找平台 */
         groups: [
-        ["地點：微風影城8樓A廳", "票價：1,880元(含離場HI FIVE、6號小卡及隨機海報1張)", "座位名額：120名", "時間：14:00開始入場、14:30活動開始、16:00活動結束"],
-        ["11月22日下午1點準時開賣 (商品請於當日提前13:20至現場領取)", "入場出示 App「我的票」或門票信裡的 QR；手機無法顯示時，可報購買姓名＋手機後 4 碼核對", "另販售周邊海報A3一組4張 880元 限量100組", "海外專屬組合：1,280元，含6號卡及海報組4張，限量30組（不含入場）", "運費另計：亞洲區250元／海外區500元", "周邊：生日會當天，到周邊服務台出示票券 QR 領取。" /* B563T */],
-        ["90分鐘見面會活動內容包含", "新MV曝光/粉絲QA時間/歌曲演唱/粉絲抽獎回饋及互動/生日驚喜環節/粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)/離場HI FIVE (HI FIVE+可和藝人自拍)", "因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.", "離場HI FIVE：可送禮物給成晞", "最後會拍大合照/現場會有有獎問答及抽人形看板(當日入場會提供抽獎號碼/照購買票數提供同等抽獎獎號)"]
+        ["地點：微風影城8樓A廳", "票價：1,880元(含離場HI FIVE、6號小卡及隨機海報1張)", "座位名額：120名", "時間：14:00開始入場、14:30活動開始、16:30撤場"],
+        ["11月22日下午1點準時開賣 (小卡與海報請於當日13:00起至8F A廳旁長桌排隊領取)", "入場出示 App「我的票」或門票信裡的 QR；手機無法顯示時，可報購買姓名＋手機後 4 碼核對", "另販售周邊海報A3一組4張 880元 限量100組", "海外專屬組合：1,280元，含6號卡及海報組4張，限量30組（不含入場）", "運費另計：亞洲區250元／海外區500元", "周邊：生日會當天 13:00 起，到 8F A 廳旁長桌出示票券 QR 領取。" /* B563T */],
+        ["90分鐘見面會活動內容包含", "新MV曝光/粉絲QA時間/歌曲演唱/粉絲抽獎回饋及互動/生日驚喜環節/粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)/離場HI FIVE（可以合照、送禮物或卡片，也可以錄一段話）", "入場領手環，離場互動時間依手環數量累計：每張門票 30 秒，16:30 撤場。接下來的個人演唱會也會安排 1 對 1 互動。", "離場HI FIVE：可以合照、送禮物或卡片，也可以錄一段話", "最後會拍大合照/現場會有有獎問答及抽人形看板、品牌好禮(當日入場會提供抽獎號碼/照購買票數提供同等抽獎獎號)"]
       ],
         /* B465T（CÉON 11/08）：完整購票須知只放其他地方沒寫過的事（從上面原文整理） */
-        day: ["離場 HI FIVE (HI FIVE+可和藝人自拍)，可以送禮物給成晞。因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.", "最後會拍大合照，現場有有獎問答和抽人形看板；入場時依購買張數發抽獎號碼。", "有買周邊的人，生日會當天 13:20 起，到周邊服務台出示票券 QR 領取。" /* B563T（CÉON 11/14）：領周邊只要出示票券 QR，不寫代領 */, "活動相關問題，請私訊微風國際 IG；App 的技術問題，請寫信到 heartbeats0693@gmail.com。"] } },
+        day: ["12:00–17:00 生日應援影片在 8F 影城大電視牆輪播，歡迎拍照。", "13:00 起，到 8F A 廳旁長桌排隊領取小卡與海報；有買周邊的人出示票券 QR 領取。", "入場時發放 HI FIVE 互動手環，離場互動時間依手環數量累計：每張門票 30 秒，16:30 撤場。離場時可以合照、送禮物或卡片，也可以錄一段話。", "門票皆有座位號碼，依票面座位入座即可，無須一早排隊。", "最後會拍大合照，現場有有獎問答，還會抽人形看板和品牌好禮；入場時依購買張數發抽獎號碼。", "Dress Code 自由參加：場內主題色為勃根地紅，想呼應主題，穿搭或配件帶點酒紅就可以。", "活動相關問題，請私訊微風國際 IG；App 的技術問題，請寫信到 heartbeats0693@gmail.com。"] } },
     _default:        { kicker: "CHANCE", title: ["LIVE"], city: "TAIPEI", tag: "MUSIC · FRIENDS · SPECIAL NIGHT", short: "LIVE" },
     assets: { hero: "shop-assets/buy-hero.jpg", thumb: "shop-assets/buy-thumb.jpg", ticket: "shop-assets/buy-ticket.jpg" },
     note: "※ 現場流程時間以當日公告為準",
@@ -3517,7 +3517,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var row = function (a, b) { return '<dt>' + esc(a) + '</dt><dd>' + esc(b) + '</dd>'; };
     return '<details class="la-info la-key"><summary><h3 class="la-info-h">' + esc(I.title) + '</h3><i aria-hidden="true">›</i></summary><p class="la-info-lead">期待在這一天，和你一起度過。</p>' +
       '<div class="la-key-v"><b>' + nt(t0.price) + '</b><span>這張票包含</span><ul>' + perks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>' +
-      '<dl class="la-key-r">' + (k.prog ? '<dt>活動內容</dt><dd><ul class="la-key-ul">' + k.prog.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' + (k.progNote ? '<p class="la-key-pn">' + esc(k.progNote) + '</p>' : '') + '</dd>' : '') + row("當天還有", k.also) + (sxEN() ? row("時間", k.time) : '<dt>時間</dt><dd>' + k.time.split("・").map(function (x) { return '<span style="white-space:nowrap">' + esc(x) + '</span>'; }).join("・") + '</dd>') + row("地點", ev.venue || "") + (E ? (ev.seatMap && E.terms ? (function () { var hn = seatHold(ev), L = E.terms.items.map(function (x) { return '<li>' + esc(hn ? x.replace("請在 5 分鐘內完成付款", "請在 " + hn + " 分鐘內完成付款") : x) + '</li>'; }); return '<dt class="la-key-seat">' + esc(E.terms.title) + '</dt><dd class="la-key-seat"><ul class="la-key-ul">' + L[0] + '</ul><ul class="la-key-ul la-key-red">' + L.slice(1, 4).join("") + '</ul><ul class="la-key-ul">' + L.slice(4).join("") + '</ul></dd>'; })() : row("座位", E.short[0])) : '')   /* V2-4（CÉON 11/23）：入場與座位安排（10 分鐘、5 分鐘、不改派）放進生日會資訊，選位前就看得到；結帳頁購票須知照舊 */ + row("名額", (function () { var n = Number(ev.capacity) || (ev.tiers || []).reduce(function (a, t) { return a + (Number(t.cap) || 0); }, 0); return n > 0 ? n + " 名" : k.cap; })() /* B563T（CÉON 11/14）：名額照後台給的數字（跟 SHOP 首頁「活動名額」同一個算法），後台沒給才寫 120 名 */) + (st.notOpen ? row("開賣", k.sale) : '') + (k.ask ? row("有問題", k.ask) : '') + '</dl>' +
+      '<dl class="la-key-r">' + (k.prog ? '<dt>活動內容</dt><dd><ul class="la-key-ul">' + k.prog.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>' + (k.progNote ? '<p class="la-key-pn">' + esc(k.progNote) + '</p>' : '') + '</dd>' : '') + row("當天還有", k.also) + (sxEN() ? row("時間", k.time) : '<dt>時間</dt><dd>' + k.time.split("・").map(function (x) { return '<span style="white-space:nowrap">' + esc(x) + '</span>'; }).join("・") + '</dd>') + row("地點", ev.venue || "") + (E ? (ev.seatMap && E.terms ? (function () { var hn = seatHold(ev), L = E.terms.items.map(function (x) { return '<li>' + esc(hn ? x.replace("請在 5 分鐘內完成付款", "請在 " + hn + " 分鐘內完成付款") : x) + '</li>'; }); return '<dt class="la-key-seat">' + esc(E.terms.title) + '</dt><dd class="la-key-seat"><ul class="la-key-ul">' + L[0] + '</ul><ul class="la-key-ul la-key-red">' + L.slice(1, 4).join("") + '</ul><ul class="la-key-ul">' + L.slice(4).join("") + '</ul></dd>'; })() : row("座位", k.seat || E.short[0])) : '') + (k.flow ? '<dt>當天流程</dt><dd><ul class="la-key-ul">' + k.flow.map(function (x) { var p = x.split("|"); return '<li><b>' + esc(p[0]) + '</b> <span>' + esc(p[1]) + '</span></li>'; }).join("") + '</ul></dd>' : '') + (k.dress ? row("Dress Code", k.dress) : '') + (k.merch ? row("限定周邊", k.merch) : '')   /* CÉON 12/04：照三張資訊卡（領取與入場／穿搭與限定周邊／HI FIVE 離場互動） */   /* V2-4（CÉON 11/23）：入場與座位安排（10 分鐘、5 分鐘、不改派）放進生日會資訊，選位前就看得到；結帳頁購票須知照舊 */ + row("名額", (function () { var n = Number(ev.capacity) || (ev.tiers || []).reduce(function (a, t) { return a + (Number(t.cap) || 0); }, 0); return n > 0 ? n + " 名" : k.cap; })() /* B563T（CÉON 11/14）：名額照後台給的數字（跟 SHOP 首頁「活動名額」同一個算法），後台沒給才寫 120 名 */) + (st.notOpen ? row("開賣", k.sale) : '') + (k.ask ? row("有問題", k.ask) : '') + '</dl>' +
       '<p class="la-key-n">周邊、退票與完整規則，付款前會請你看過一次。</p></details>';
   }
   function buyHTML() {
@@ -4001,7 +4001,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var o = S.morders.filter(function (x) { return x.eventId === evId && x.mode !== "ship" && Date.now() - Date.parse(x.paidAt || 0) < 3 * 3600e3; }).slice(-1)[0];
     if (!o) return "";
     var nm = o.code === "s" && mi ? mi.m.items.s.name : mLbl(evId, o.code);
-    return '<div class="tkb-okinfo tkm-ok">🎁<span>已加購 <b>' + esc(nm) + '</b>，' + esc(md(ev.startAt)) + ' 生日會當天，到周邊服務台出示票券 QR 領取' + (o.code === "s" ? "（含一對一 60 秒）" : "") + '。</span></div>';   /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */
+    return '<div class="tkb-okinfo tkm-ok">🎁<span>已加購 <b>' + esc(nm) + '</b>，' + esc(md(ev.startAt)) + ' 生日會當天，到8F A 廳旁長桌出示票券 QR 領取' + (o.code === "s" ? "（含一對一 60 秒）" : "") + '。</span></div>';   /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */
   }
   /* ---- B225T 精簡購票：單一票種時，第 1 頁就能勾周邊，第 2 頁只確認 ---- */
   S.pre = {};
@@ -4124,7 +4124,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (S.layers.indexOf("mxc") >= 0) mSheet(); else openLayer("mxc");   // B375T：整頁（跟卡包結帳頁同一個版型），不再用彈窗
   }
   function mTermsText(mode, v2) {
-    return "周邊為預購商品，" + (mode === "ship" ? "活動後陸續寄出" : "生日會當天到周邊服務台出示票券 QR 領取" /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */) + "。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。" +
+    return "周邊為預購商品，" + (mode === "ship" ? "活動後陸續寄出" : "生日會當天到8F A 廳旁長桌出示票券 QR 領取" /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */) + "。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。" +
       (mode === "ship" ? "採中華郵政 e 小包並提供追蹤號碼；寄出後超過 45 天仍未送達或物流顯示遺失，免費重寄一次；地址填寫錯誤或拒收退回需自付重寄運費；物流顯示已投遞恕不補寄；關稅與進口稅由收件人負擔。" : "");
   }
   /* ===== B375T（CÉON 11/01）：生日限定周邊購買頁＝卡包結帳頁的版型 =====
@@ -4198,7 +4198,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       if (it2 === "ubn") h += cx9Row("inv-n", en ? "Company name" : "公司抬頭", '<input data-mf="inv-n" autocomplete="organization" maxlength="60" placeholder="' + (en ? "Optional" : "可不填") + '" value="' + esc(ix.n || "") + '"' + A("inv-n") + '>'); }
     h += '</div>' +
       '<p class="cx9-err" role="alert"' + (o.err ? '' : ' hidden') + '>' + esc(o.err || "") + '</p>' +
-      '<ul class="cx9-note"><li>' + (pick ? (en ? "On " + esc(day) + ", show your ticket QR at the merch desk to pick up." : esc(day) + " 生日會當天，到周邊服務台出示票券 QR 領取。") /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */ : "活動後以中華郵政 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li>' +
+      '<ul class="cx9-note"><li>' + (pick ? (en ? "On " + esc(day) + ", show your ticket QR at the the long table beside Hall A (8F) to pick up." : esc(day) + " 生日會當天，到8F A 廳旁長桌出示票券 QR 領取。") /* B563T（CÉON 11/14）：領周邊只要出示票券 QR */ : "活動後以中華郵政 e 小包寄出，寄出會再寄信給你追蹤號碼。") + '</li>' +
         '<li>收件資料要修改，請來信 heartbeats0693@gmail.com。</li><li>' + REFUND_TX + '</li><li>' + esc(invHint((o.inv && o.inv.t) || "mail")) + '</li></ul>' + /* B565T */
       '<details class="cx9-acc"><summary>購買須知</summary><div class="cx9-acc-b"><p>' + esc(mTermsText(o.mode, v2)) + '</p><p>' + REFUND_TX + '</p></div></details>' + /* B565T */
       liveNoteHTML("merch", o.evId, r && r.code) + payEnNote() + '<div class="cx9-foot"><button type="button" class="cx9-cta' + pmCls(busy, o.busyAt, o.failAt) + '" data-mx="pay"' + (!r || busy ? " disabled" : "") + (busy ? ' aria-busy="true"' : '') + '>' + pmInner(busy, ctaTxt) + '</button></div></div>';
@@ -4682,7 +4682,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
         ["b", "h", "s"].filter(function (k) { return I[k]; }).map(function (k) { return li('<b>' + esc(sxTr(I[k].name)) + '</b> (' + nt(I[k].price) + ', limited to ' + esc(I[k].cap) + " sets" /* B563T */ + '): ' + esc(sxTr(I[k].perk))); }).join("") +
         li((mCut(mi) ? 'Pre-order until ' + esc(mCut(mi)) + ' 23:59; production starts after that. ' : '') + 'Images are illustrative. The actual product may vary.') +
         (mi.m.perPerson ? li('Limit 1 per person for each item.') : '') + (I.s ? li('Buying both items applies the ' + esc(sxTr(mNm(I.s, 's'))) + ' price automatically; once it sells out, single-item prices apply.') : '') +
-        li('Event pickup: on the day, show your ticket QR at the merch desk to pick up.') /* B563T */ +
+        li('Event pickup: on the day, show your ticket QR at the the long table beside Hall A (8F) to pick up.') /* B563T */ +
         li('Refunds: under Taiwan’s Consumer Protection Act, you can cancel by email for a full refund any time before you receive the item. Within 7 days of receiving it (for event pickup, from the event day) you can return it for a refund; the organizer pays return shipping.') + li('For refunds, please email heartbeats0693@gmail.com. Include your purchase email.') + '</ul>' + /* B565T */
         (mi.m.shipOn ? '<div class="pt">Shipping</div><ul>' + li('The A3 poster set can be shipped within Taiwan' + (mTwFee(mi) ? ' (shipping ' + nt(mTwFee(mi)) + ')' : '') + ' or overseas. The A3 poster set + No. 6 card ships only to addresses outside Taiwan.') + li('Overseas, we ship to 37 countries / regions, including Japan, Korea, Hong Kong, Macau, mainland China, Southeast Asia, Europe, the Americas, Australia and New Zealand. Shipping depends on the destination.') +
           li('Sent by Chunghwa Post ePacket after the event, with a tracking number.') + li('If it has not arrived 45 days after shipping, or tracking shows it lost, we resend once for free. If the address was wrong or the parcel was refused and returned, you pay the resend shipping. No resend once tracking shows it was delivered.') + li('Customs duties and import taxes are paid by the recipient.') + '</ul>' : '');
@@ -4691,7 +4691,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       ["b", "h", "s"].filter(function (k) { return I[k]; }).map(function (k) { return li('<b>' + esc(I[k].name) + '</b>（' + nt(I[k].price) + '，限量 ' + esc(I[k].cap) + " 組" /* B563T（CÉON 11/14）：單位一律寫「組」 */ + '）：' + esc(I[k].perk)); }).join("") +
       li((mCut(mi) ? '預購至 ' + esc(mCut(mi)) + ' 23:59，截止後開始製作；' : '') + '商品圖為示意圖，實際商品以實物為準。') +
       (mi.m.perPerson ? li('每人各限購 1 份。') : '') + (I.s ? li('同時購買兩件自動套用' + esc(mNm(I.s, 's')) + '價，售完後以單品價計算。') : '') +
-      li('現場領取：生日會當天，到周邊服務台出示票券 QR 領取。') /* B563T */ +
+      li('現場領取：生日會當天，到8F A 廳旁長桌出示票券 QR 領取。') /* B563T */ +
       li('退款：依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款，退貨運費由主辦單位負擔。') + li(REFUND_TX) + li('信裡請註明購買 Email。') + '</ul>' + /* B565T */
       (mi.m.shipOn ? '<div class="pt">寄送</div><ul>' + li('A3 海報組可以寄送台灣' + (mTwFee(mi) ? '（運費 ' + nt(mTwFee(mi)) + '）' : '') + '或海外；A3 海報組＋6 號小卡只寄送台灣以外的地址。') + li('海外可寄送日本、韓國、港澳、中國大陸、東南亞、歐美、澳紐等 37 個國家／地區，運費依地區計算。') +   /* B565T（CÉON 11/14）：海報組也能寄台灣；只限海外的是 6 號小卡組合 */
         li('採中華郵政 e 小包，活動後陸續寄出並提供追蹤號碼。') + li('寄出後超過 45 天仍未送達或物流顯示遺失，免費重寄一次；地址填寫錯誤或拒收退回需自付重寄運費；物流顯示已投遞恕不補寄。') + li('關稅與進口稅由收件人負擔。') + '</ul>' : '');

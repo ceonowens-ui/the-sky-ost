@@ -5,8 +5,34 @@
  const preferred=forced||(navigator.languages&&navigator.languages[0])||navigator.language||'zh-TW';
  const en=window.SKY_LANG?window.SKY_LANG==='en':!/^zh(?:-|$)/i.test(preferred);   /* B294T：跟全 App 同一個判斷 */
  const D={
+ /* CÉON 12/04：照三張資訊卡改的生日會文字 */
+ '大合照、有獎問答、抽人形看板和品牌好禮':'Group photo, prize quiz, and draws for a life-size standee and brand gifts',
+ '14:00 入場・14:30 開始・16:30 撤場':'Doors 14:00, starts 14:30, leave by 16:30',
+ '離場HI FIVE（可以合照、送禮物或卡片，也可以錄一段話）':'Hi-five on the way out (photo, gifts or cards, or record a short message)',
+ '入場領手環，離場互動時間依手環數量累計：每張門票 30 秒，16:30 撤場。接下來的個人演唱會也會安排 1 對 1 互動。':'You get a wristband at entry; your hi-five time adds up by wristband: 30 seconds per ticket. Everyone leaves by 16:30. Chance’s upcoming solo concert will also have one-to-one time.',
+ '入場時發放 HI FIVE 互動手環，離場互動時間依手環數量累計：每張門票 30 秒，16:30 撤場。離場時可以合照、送禮物或卡片，也可以錄一段話。':'You get a HI FIVE wristband at entry, and your hi-five time adds up by wristband: 30 seconds per ticket. Everyone leaves by 16:30. On the way out you can take a photo, give a gift or card, or record a short message.',
+ '最後會拍大合照，現場有有獎問答，還會抽人形看板和品牌好禮；入場時依購買張數發抽獎號碼。':'We will take a group photo at the end. There is a prize quiz, plus draws for a life-size standee and brand gifts; you get one draw number per ticket at entry.',
+ '13:00 起，到 8F A 廳旁長桌排隊領取小卡與海報；有買周邊的人出示票券 QR 領取。':'From 13:00, queue at the long table beside Hall A (8F) to pick up your photo card and poster; if you bought merch, show your ticket QR.',
+ '12:00–17:00 生日應援影片在 8F 影城大電視牆輪播，歡迎拍照。':'12:00–17:00: birthday video messages play on the big screen wall at the 8F cinema. Photos welcome.',
+ '門票皆有座位號碼，依票面座位入座即可，無須一早排隊。':'Every ticket has a seat number. Just sit in the seat on your ticket — no need to queue early.',
+ 'Dress Code 自由參加：場內主題色為勃根地紅，想呼應主題，穿搭或配件帶點酒紅就可以。':'Dress code (optional): the theme colour is burgundy. A touch of wine red in your outfit or accessories is perfect.',
+ '當天流程':'On the day',
+ '生日應援影片在 8F 影城大電視牆輪播，歡迎拍照。':'Birthday video messages play on the big screen wall at the 8F cinema. Photos welcome.',
+ '13:00 起':'From 13:00',
+ '到 8F A 廳旁長桌排隊領取小卡與海報。':'Queue at the long table beside Hall A (8F) to pick up your photo card and poster.',
+ '14:00 起':'From 14:00',
+ '開放入場，入場時發放 HI FIVE 互動手環；14:30 活動開始。':'Doors open; you get a HI FIVE wristband at entry. The event starts at 14:30.',
+ '撤場。':'Everyone leaves.',
+ '自由參加。場內主題色為勃根地紅，想呼應主題，穿搭或配件帶點酒紅就可以。':'Optional. The theme colour is burgundy — a touch of wine red in your outfit or accessories is perfect.',
+ '四色海報 × 燙金小卡，海報與小卡採同一套造型拍攝。':'Four-colour posters × gold-foil photo card, shot in the same styling.',
+ '限定周邊':'Limited merch',
+ '時間：14:00開始入場、14:30活動開始、16:30撤場':'Time: Doors open 14:00, event starts 14:30, everyone leaves by 16:30',
+ '11月22日下午1點準時開賣 (小卡與海報請於當日13:00起至8F A廳旁長桌排隊領取)':'On sale Nov 22, 1 pm (Taipei) (on the day, pick up photo cards and posters from 13:00 at the long table beside Hall A, 8F)',
+ '周邊：生日會當天 13:00 起，到 8F A 廳旁長桌出示票券 QR 領取。':'Merch: on the day from 13:00, show your ticket QR at the long table beside Hall A (8F) to pick up.',
+ '離場HI FIVE：可以合照、送禮物或卡片，也可以錄一段話':'Hi-five on the way out: take a photo, give a gift or card, or record a short message',
+ '14:00 開放入場，給工作人員掃 QR 就完成入場，掃過後票會顯示「已入場」；入場時會發 HI FIVE 互動手環':'Doors open 14:00. Staff scan your QR at the entrance, and the ticket then shows “Checked in”. You’ll get a HI FIVE wristband at entry.',
  /* B585T（CÉON 11/17）：90 分鐘活動內容（經紀人原文） */
- '活動內容':'Programme','新MV曝光':'New MV reveal','粉絲QA時間':'Fan Q&A','歌曲演唱':'Live songs','粉絲抽獎回饋及互動':'Fan prize draw and games','生日驚喜環節':'Birthday surprise','粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)':'Fan wish list answers (wishes for Chance’s future work, or things you hope will happen)','離場HI FIVE (HI FIVE+可和藝人自拍)':'Hi-five on the way out (hi-five + a selfie with Chance)','因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.':'The cinema gives us limited time. There was no selfie session in the original plan, so adding selfies makes time tight. Please finish your turn within 30 seconds. Thank you for understanding.','90分鐘見面會活動內容包含':'The 90-minute meet-up includes','新MV曝光/粉絲QA時間/歌曲演唱/粉絲抽獎回饋及互動/生日驚喜環節/粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)/離場HI FIVE (HI FIVE+可和藝人自拍)':'New MV reveal / fan Q&A / live songs / fan prize draw and games / birthday surprise / fan wish list answers (wishes for Chance’s future work, or things you hope will happen) / hi-five on the way out (hi-five + a selfie with Chance)','離場HI FIVE：可送禮物給成晞':'Hi-five on the way out: gifts for Chance are welcome','離場 HI FIVE (HI FIVE+可和藝人自拍)，可以送禮物給成晞。因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.':'At the hi-five on the way out (hi-five + a selfie with Chance) you are welcome to give Chance a gift. The cinema gives us limited time, so please finish your turn within 30 seconds. Thank you for understanding.',
+ '活動內容':'Programme','新MV曝光':'New MV reveal','粉絲QA時間':'Fan Q&A','歌曲演唱':'Live songs','粉絲抽獎回饋及互動':'Fan prize draw and games','生日驚喜環節':'Birthday surprise','粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)':'Fan wish list answers (wishes for Chance’s future work, or things you hope will happen)','離場HI FIVE（可以合照、送禮物或卡片，也可以錄一段話）':'Hi-five on the way out (photo, gifts or cards, or a short message)','因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.':'The cinema gives us limited time. There was no selfie session in the original plan, so adding selfies makes time tight. Please finish your turn within 30 seconds. Thank you for understanding.','90分鐘見面會活動內容包含':'The 90-minute meet-up includes','新MV曝光/粉絲QA時間/歌曲演唱/粉絲抽獎回饋及互動/生日驚喜環節/粉絲心願單抽選回覆(對成晞未來的工作心願或是期待發生的事情)/離場HI FIVE（可以合照、送禮物或卡片，也可以錄一段話）':'New MV reveal / fan Q&A / live songs / fan prize draw and games / birthday surprise / fan wish list answers (wishes for Chance’s future work, or things you hope will happen) / hi-five on the way out (photo, gifts or cards, or a short message)','離場HI FIVE：可送禮物給成晞':'Hi-five on the way out: gifts for Chance are welcome','離場 HI FIVE (HI FIVE+可和藝人自拍)，可以送禮物給成晞。因影城場地時間有限制，原無自拍環節所以增加自拍後場地時間緊迫,每位請於30秒內完成互動，懇請見諒.':'At the hi-five on the way out (photo, gifts or cards, or a short message) you are welcome to give Chance a gift. The cinema gives us limited time, so please finish your turn within 30 seconds. Thank you for understanding.',
  /* B518T：付款回來的提示（座位有變動、卡包還沒查到付款、上一筆其實已付款） */
  '這筆還沒付款，不會扣款，填的資料都還在，但座位有變動，請重新選位再付款。如果剛剛其實已經付款，幾秒內會自動跳到購買成功，請不要再付一次。':'You haven’t paid, so you won’t be charged. Your details are still here, but your seats have changed — please choose seats again before paying. If you actually just paid, this will switch to your tickets in a few seconds. Please don’t pay twice.',
  '還沒查到這筆的付款紀錄。如果你已經付款，這裡會自己跳到購買成功，請不要再付一次；如果還沒付款，再按一次前往付款就可以。':'We haven’t found a payment for this order yet. If you already paid, this page will switch to your order by itself — please don’t pay again. If you haven’t paid, just tap Pay again.',
@@ -18,7 +44,7 @@
  /* B383T：UX 迴圈第 3 回 */
  '・購買須知':'· Terms',
  /* B382T：UX 迴圈第 2 回 */
- '售完為止':'While stocks last','推薦・獨家 6 號小卡':'Top pick · No. 6 card','推薦・只在這裡拿得到的 6 號小卡':'Top pick · No. 6 card only here','含國碼，如 +852…':'With country code, e.g. +852…','付款後 7 個工作天內寄出・台灣免運':'Ships within 7 business days of payment · free shipping in Taiwan','海外 e 小包寄出・附追蹤號碼':'Ships by international ePacket · tracking included','12/27 生日會當天・周邊服務台領取・免運':'Pick up at the merch desk on 12/27 · free','購買、退換貨與個資處理，依《購買須知》與《隱私權政策》。':'Purchases, refunds and personal data follow the Purchase Terms and Privacy Policy.',
+ '售完為止':'While stocks last','推薦・獨家 6 號小卡':'Top pick · No. 6 card','推薦・只在這裡拿得到的 6 號小卡':'Top pick · No. 6 card only here','含國碼，如 +852…':'With country code, e.g. +852…','付款後 7 個工作天內寄出・台灣免運':'Ships within 7 business days of payment · free shipping in Taiwan','海外 e 小包寄出・附追蹤號碼':'Ships by international ePacket · tracking included','12/27 生日會當天・8F A 廳旁長桌領取・免運':'Pick up at the the long table beside Hall A (8F) on 12/27 · free','購買、退換貨與個資處理，依《購買須知》與《隱私權政策》。':'Purchases, refunds and personal data follow the Purchase Terms and Privacy Policy.',
  /* B381T：UX 迴圈第 1 回 */
  '按「前往付款」後名額保留 3 分鐘，逾時讓給下一位':'After you tap Pay, your spot is held for 3 minutes — then it goes to the next person','門票':'Ticket',
  /* B387T：別頁填過的資料帶入 */
@@ -32,7 +58,7 @@
  /* B414T */
  '這張票已經不在你的票夾（可能已轉讓給朋友）。':'This ticket is no longer in your wallet (it may have been transferred).',
  /* B422T：周邊領取碼 */
- '周邊為預購商品，活動當天現場領取（出示領取碼＋姓名）。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。':'Merch is pre-order and picked up at the event with your pickup code and name. Under Taiwan consumer law you can cancel for a full refund by email before receiving it, and request a return within 7 days after receiving it (for event pickup, counted from the event day).','現場領取：活動當天到周邊服務台，出示「我的票 → 周邊訂單」裡的領取碼和姓名。':'Event pickup: at the merch desk on the event day, show the pickup code in My tickets → Merch orders and your name.','周邊於活動當天出示領取碼現場領取':'Merch is picked up at the event with your pickup code',
+ '周邊為預購商品，活動當天現場領取（出示領取碼＋姓名）。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。':'Merch is pre-order and picked up at the event with your pickup code and name. Under Taiwan consumer law you can cancel for a full refund by email before receiving it, and request a return within 7 days after receiving it (for event pickup, counted from the event day).','現場領取：活動當天到8F A 廳旁長桌，出示「我的票 → 周邊訂單」裡的領取碼和姓名。':'Event pickup: at the the long table beside Hall A (8F) on the event day, show the pickup code in My tickets → Merch orders and your name.','周邊於活動當天出示領取碼現場領取':'Merch is picked up at the event with your pickup code',
  /* B421T：一筆最多 5 張 */
  '每個帳號這場最多 5 張（含付款中的訂單；轉讓出去的票也算）；票都寄到同一個 Email，可在 App 轉讓給朋友':'Up to 5 tickets per account for this event (unpaid orders and tickets you transfer out count). All tickets go to one email and can be transferred in the app.','每個帳號這場最多 5 張；票都寄到同一個 Email，可以在 App 裡轉讓給朋友':'Up to 5 tickets per account for this event. All tickets go to the same email and can be transferred to friends in the app.','每筆訂單最多 5 張，不限每人張數；同一筆的票都寄到同一個 Email，可在 App 轉讓給朋友':'Up to 5 tickets per order, no limit per person. All tickets in an order go to one email and can be transferred in the app','每筆訂單最多 5 張，不限每人張數；同一筆的票都寄到同一個 Email，可在 App 轉讓給朋友。':'Up to 5 tickets per order, no limit per person. All tickets in an order go to one email and can be transferred in the app.',
  /* B418T：購買成功摘要 */
@@ -53,7 +79,7 @@
  /* B379T：沒付款回來 */
  '還沒收到付款':'Payment not received yet','這筆還沒付款，也不會扣款。要繼續買，按「重新付款」回到結帳頁，資料都還在。':'This order has not been paid and nothing was charged. To continue, tap “Pay again” to go back to checkout — your details are still there.','重新付款':'Pay again','不買了，回上一頁':'Never mind, go back','商品':'Item',
  /* B378T：UX 第二批 */
- '已帶入購票時的資料，可以改':'Filled from your ticket purchase — you can change it','放大圖片':'Zoom image','點一下關閉':'Tap to close','訂單已收進「我的票」，確認信稍後寄到':'Saved to My tickets — a confirmation email is on its way','・活動後寄出，寄出會寄追蹤號碼給你':' · Ships after the event; we will email the tracking number','到周邊服務台報姓名和手機領取':'pick up at the merch desk with your name and phone','保留時間已過。還沒付款的話，請重新購買一次。':'The hold has expired. If you have not paid, please buy again.',
+ '已帶入購票時的資料，可以改':'Filled from your ticket purchase — you can change it','放大圖片':'Zoom image','點一下關閉':'Tap to close','訂單已收進「我的票」，確認信稍後寄到':'Saved to My tickets — a confirmation email is on its way','・活動後寄出，寄出會寄追蹤號碼給你':' · Ships after the event; we will email the tracking number','到8F A 廳旁長桌報姓名和手機領取':'pick up at the the long table beside Hall A (8F) with your name and phone','保留時間已過。還沒付款的話，請重新購買一次。':'The hold has expired. If you have not paid, please buy again.',
  /* B377T：UX 檢查第一批 */
  '推薦':'Recommended','限寄送到台灣以外的地區':'Ships outside Taiwan only','6 號小卡只隨組合':'No. 6 card only in the set','A3 海報組 ＋ 6 號小卡（小卡只隨組合）':'A3 poster set + No. 6 card (card only in the set)','現場領取・免運':'Event pickup · free','綠界 ECPay 安全付款・信用卡':'Secure payment by ECPay · credit card',
  /* B375T：生日周邊購買頁（卡包結帳頁版型） */
@@ -172,7 +198,7 @@
  '台灣：付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。':'Taiwan: dispatched within 7 business days after payment. Tracking details will be emailed after dispatch.',
  '海外：以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。':'International orders ship via Chunghwa Post international ePacket. Tracking details will be emailed after dispatch.',
  '：免運。付款後 7 個工作天內寄出，寄出會再寄信給你追蹤號碼。':': Free shipping. Dispatched within 7 business days after payment. Tracking details will be emailed after dispatch.',
- '12/27 CHANCE 生日會當天，到周邊服務台報上訂單編號與姓名領取（需本人到場）。':'Collect in person at the merch desk during the CHANCE Birthday Party on Dec 27. Provide your order number and name.',
+ '12/27 CHANCE 生日會當天，到8F A 廳旁長桌報上訂單編號與姓名領取（需本人到場）。':'Collect in person at the the long table beside Hall A (8F) during the CHANCE Birthday Party on Dec 27. Provide your order number and name.',
  '本機預覽不會建立訂單或付款':'Local preview: no orders or payments are created.',
  '日本':'Japan','韓國':'South Korea','香港':'Hong Kong','澳門':'Macao','中國大陸':'Mainland China','新加坡':'Singapore','馬來西亞':'Malaysia','美國':'United States','加拿大':'Canada','英國':'United Kingdom','法國':'France','澳洲':'Australia',
  '我的票券':'My tickets','票夾':'Ticket wallet','尚無票券':'No tickets yet','還沒有票':'No tickets yet','入場須知':'Entry information','購票須知':'Ticket purchase terms','繼續':'Continue','送出':'Submit',
@@ -194,7 +220,7 @@
  '運費另計：亞洲區250元／海外區500元':'Shipping extra: Asia NT$250 / other regions NT$500',
  '亦可以備註留下全名跟電話在12/27現場領取時請人代領':'You can also leave your full name and phone number in the order note and have someone pick up for you on site on 12/27',
  '離場HI FIVE：可送禮物給成晞，但不接受特別配合拍照／錄影／簽名':'Hi-five on the way out: gifts for Chance are welcome, but no special requests for photos, videos or autographs',
- '最後會拍大合照/現場會有有獎問答及抽人形看板(當日入場會提供抽獎號碼/照購買票數提供同等抽獎獎號)':'We’ll take a group photo at the end / there will be a prize quiz and a draw for a life-size standee (raffle numbers are handed out at entry on the day / you get the same number of raffle numbers as tickets you bought)',
+ '最後會拍大合照/現場會有有獎問答及抽人形看板、品牌好禮(當日入場會提供抽獎號碼/照購買票數提供同等抽獎獎號)':'We’ll take a group photo at the end / there will be a prize quiz and draws for a life-size standee and brand gifts (raffle numbers are handed out at entry on the day / you get the same number of raffle numbers as tickets you bought)',
  /* B342T：買票＋生日周邊加購（A3 海報組／A3 海報組＋6號小卡）、單買周邊・海外寄送 */
  '加購生日限定周邊':'Birthday merch add-ons','商品圖為示意圖，實際商品以實物為準。買票時可在結帳頁加購 A3 海報組；A3 海報組＋6 號小卡是給不能來生日會的海外粉絲，只寄送台灣以外的地址。':'Product images are illustrations; the actual items may differ. You can add the A3 poster set at ticket checkout; the A3 poster set + No. 6 card is for overseas fans who can’t come to the birthday party, and ships only to addresses outside Taiwan.','商品圖為示意圖，實際商品以實物為準。買票時可在結帳頁加購 A3 海報組；A3 海報組＋6 號小卡組合限寄送到台灣以外的地區。':'Product images are illustrations; the actual items may differ. You can add the A3 poster set at ticket checkout; the A3 poster set + No. 6 card ships only to destinations outside Taiwan.','人在海外想買 A3 海報組＋6 號小卡組合，或已經有票想加買？':'Want the A3 poster set + No. 6 card (overseas only), or already have a ticket?','A3 海報組 ＋ 6 號小卡・限寄送到台灣以外的地區':'A3 poster set + No. 6 card · ships outside Taiwan only','這個組合限寄送台灣以外':'This set ships outside Taiwan only','A3 海報組＋6 號小卡是給海外粉絲的，只寄送台灣以外的地址':'The A3 poster set + No. 6 card is for overseas fans and ships only to addresses outside Taiwan','A3 海報組＋6 號小卡組合限寄送到台灣以外的地區':'The A3 poster set + No. 6 card ships only to destinations outside Taiwan.','購票加購只提供 A3 海報組':'Only the A3 poster set can be added to a ticket.','生日限定周邊':'Birthday merch','生日限定周邊（預購）':'Birthday merch (pre-order)','選填・活動當天現場領取':'Optional · pick up at the event','活動當天現場領取':'Pick up at the event','預購中':'Pre-order open','預購已截止':'Pre-orders closed',
  'A3 海報組（一組 4 張）':'A3 poster set (4 posters)','A3 海報組':'A3 poster set','A3 海報組＋6號小卡組合':'A3 poster set + No. 6 photo card bundle','A3 海報組＋6號小卡':'A3 poster set + No. 6 photo card','A3 海報組＋A3 海報組＋6號小卡':'A3 poster set · Poster + No. 6 card bundle',
@@ -334,11 +360,11 @@
  });
  Object.assign(D,{
  /* B563T（CÉON 11/14）：領周邊只要出示票券 QR（到處同一句話） */
- '生日會當天，到周邊服務台出示票券 QR 領取。':'On the day, show your ticket QR at the merch desk to pick up.',
- '現場領取：生日會當天，到周邊服務台出示票券 QR 領取。':'Event pickup: on the day, show your ticket QR at the merch desk to pick up.',
- '周邊：生日會當天，到周邊服務台出示票券 QR 領取。':'Merch: on the day, show your ticket QR at the merch desk to pick up.',
- '有買周邊的人，生日會當天 13:20 起，到周邊服務台出示票券 QR 領取。':'If you bought merch: on the day from 13:20, show your ticket QR at the merch desk to pick up.',
- '周邊為預購商品，生日會當天到周邊服務台出示票券 QR 領取。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。':'Merch is pre-order. On the day, show your ticket QR at the merch desk to pick up. Under Taiwan consumer law you can cancel for a full refund by email before receiving it, and request a return within 7 days after receiving it (for event pickup, counted from the event day).',
+ '生日會當天，到8F A 廳旁長桌出示票券 QR 領取。':'On the day, show your ticket QR at the the long table beside Hall A (8F) to pick up.',
+ '現場領取：生日會當天，到8F A 廳旁長桌出示票券 QR 領取。':'Event pickup: on the day, show your ticket QR at the the long table beside Hall A (8F) to pick up.',
+ '周邊：生日會當天，到8F A 廳旁長桌出示票券 QR 領取。':'Merch: on the day, show your ticket QR at the the long table beside Hall A (8F) to pick up.',
+ '有買周邊的人，生日會當天 13:20 起，到8F A 廳旁長桌出示票券 QR 領取。':'If you bought merch: on the day from 13:20, show your ticket QR at the the long table beside Hall A (8F) to pick up.',
+ '周邊為預購商品，生日會當天到8F A 廳旁長桌出示票券 QR 領取。依消費者保護法，收到商品前可隨時來信取消並全額退款；收到商品後 7 日內（現場領取以活動當天起算）可申請退貨退款。':'Merch is pre-order. On the day, show your ticket QR at the the long table beside Hall A (8F) to pick up. Under Taiwan consumer law you can cancel for a full refund by email before receiving it, and request a return within 7 days after receiving it (for event pickup, counted from the event day).',
  /* B563T：A3 海報組可以現場領或寄送；入口只寫「單買周邊」 */
  '商品圖片為示意圖。A3 海報組可以現場領取或寄送，買票時也可以直接加購。':'Images are for illustration. The A3 poster set can be picked up at the event or shipped; you can also add it when buying a ticket.',
  '單買周邊 ›':'Buy merch only ›','單買周邊':'Buy merch only',
@@ -446,7 +472,7 @@
  [/^每月只收 ?(\d+) ?封，月底前親自讀完。$/,(_,n)=>'Only '+n+' letters a month, read by Chance himself by month’s end.'],
  [/^(\d+) 名$/,(_,n)=>n+' people'],
  [/^預購至 (\d+)\/(\d+)$/,(_,m,d)=>'Pre-order until '+m+'/'+d],
- [/^，(\d+)\/(\d+) 生日會當天，到周邊服務台出示票券 QR 領取(（含一對一 60 秒）)?。$/,(_,m,d,x)=>', '+m+'/'+d+': on the day, show your ticket QR at the merch desk to pick up'+(x?' (includes the 60-second one-to-one)':'')+'.'],
+ [/^，(\d+)\/(\d+) 生日會當天，到8F A 廳旁長桌出示票券 QR 領取(（含一對一 60 秒）)?。$/,(_,m,d,x)=>', '+m+'/'+d+': on the day, show your ticket QR at the the long table beside Hall A (8F) to pick up'+(x?' (includes the 60-second one-to-one)':'')+'.'],
  [/^(\S+) 已轉出，你這邊的 QR 已失效。$/,(_,a)=>a+' has been transferred. Your QR no longer works.'],
  [/^(.+) 要把「(.+)」的票轉給你。$/,(_,a,n)=>a+' wants to give you a ticket to '+(D[n]||n)+'.'],
  [/^(\d+)\/(\d+)（([日一二三四五六])）(\d+:\d+) · (.+)$/,(_,m,d,w,t,v)=>enDay(m,d,w)+' · '+enTime(t)+' Taipei time · '+(D[v]||v)],
@@ -519,7 +545,7 @@
   [/^台灣運費 (NT\$[\d,]+)・海外 (.+)$/,(_,a,b)=>'Taiwan shipping '+a+' · International '+b],
   [/^付款後 7 個工作天內寄出・台灣運費 (NT\$[\d,]+)$/,(_,n)=>'Ships within 7 business days of payment · Taiwan shipping '+n],
  [/^：海外運費 (NT\$[\d,–]+)（(\d+) 個國家／地區）。以中華郵政國際 e 小包寄出，寄出會再寄信給你追蹤號碼。$/,(_,fee,n)=>': '+fee+' shipping to '+n+' destinations via Chunghwa Post international ePacket. Tracking details will be emailed after dispatch.'],
- [/^：(.+)・免運。12\/27 CHANCE 生日會當天，到周邊服務台報上訂單編號與姓名領取（需本人到場）。$/,(_,label)=>': '+(D[label]||label)+'. Free pickup in person at the merch desk on Dec 27. Provide your order number and name.'],
+ [/^：(.+)・免運。12\/27 CHANCE 生日會當天，到8F A 廳旁長桌報上訂單編號與姓名領取（需本人到場）。$/,(_,label)=>': '+(D[label]||label)+'. Free pickup in person at the the long table beside Hall A (8F) on Dec 27. Provide your order number and name.'],
  [/^活動名額 (\d+) 席$/,(_,n)=>'Capacity: '+n+' seats'],
  [/^(\d+) 席$/,(_,n)=>n+' seats'],
  [/^一次最多 (\d+) 包$/,(_,n)=>'Up to '+n+' packs per order'],
