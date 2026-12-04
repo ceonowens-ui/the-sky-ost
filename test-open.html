@@ -15796,7 +15796,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
   /* THE SKY 用 Figma 那張椅子照（原本的 coverImage 是直式海報，裁起來不好看）；BEFORE THE SKY 照舊 */
   function albumCover(id) { var cfg = lib()[id] || {}; return id === "the-sky" ? "assets/images/cover.png" : cfg.coverImage; }
   /* 每首歌自己的封面（App 設定裡沒有 artwork 的歌在這裡補）。I'm Sorry = 單曲封面；無視、you broke my heart 等 CÉON 給圖 */
-  var ART = { "the-sky:1": "assets/im-sorry-cover.jpg" };
+  var ART = { "the-sky:1": "assets/im-sorry-cover.jpg", "the-sky:5": "assets/pay-no-mind-cover.jpg?v=2", "the-sky:4": "assets/you-broke-my-heart-cover.jpg" };   /* 12/04 CÉON：you broke my heart＝手插口袋那張 */   /* 12/04 CÉON：無視＝我們做的黑底紅字封面（Figma） */
   function trackObj(id, i) {
     var cfg = lib()[id]; if (!cfg) return null;
     var t = cfg.tracks[i]; if (!t) return null;
