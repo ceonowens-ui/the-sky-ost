@@ -4526,6 +4526,11 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
   box-shadow:0 10px 26px rgba(0,0,0,.35); }
 #so-root .so-n-pp svg { width:28px; height:28px; }
 
+#so-root .so-n-uprow { flex:none; display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; }
+#so-root .so-n-rep { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:rgba(243,238,234,.55) !important; }
+#so-root .so-n-rep svg { width:22px; height:22px; }
+#so-root .so-n-rep.so-n-rep-on { color:#E9C77E !important; box-shadow:inset 0 0 0 1.5px rgba(233,199,126,.75); }
+#so-root .so-n-uprow .so-n-next { margin-top:0; }
 #so-root .so-n-next { flex:none; margin-top:16px; height:44px; padding:0 20px; border-radius:999px; display:flex; align-items:center; gap:8px;
   font-size:15px; font-weight:500; color:rgba(243,238,234,.9) !important; }
 #so-root .so-n-next svg { width:16px; height:16px; }
@@ -15764,7 +15769,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     A.preload = "none"; A.setAttribute("playsinline", ""); A.setAttribute("webkit-playsinline", "");
     function fire() { if (q) return; q = true; setTimeout(function () { q = false; subs.forEach(function (f) { try { f(); } catch (e) {} }); }, 0); }
     ["play", "playing", "pause", "ended", "emptied", "loadstart"].forEach(function (ev) { A.addEventListener(ev, fire); });
-    A.addEventListener("ended", function () { G.next(); });
+    A.addEventListener("ended", function () { var lb = document.getElementById("btn-loop"); if (lb && lb.classList.contains("on")) { try { A.currentTime = 0; } catch (e) {} A.play().catch(function () {}); return; } G.next(); });   /* 12/05：BEFORE THE SKY 也照「單曲重複」 */
     timeFns.forEach(function (fn) { A.addEventListener("timeupdate", fn); });
     function media(t) {
       if (!("mediaSession" in navigator) || !t) return;
@@ -16942,7 +16947,15 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 
       var up = btn("so-n-next so-n-glass so-n-tap", "Up Next", ICON.up + "<span>Up Next</span>");
       up.addEventListener("click", function () { sheet(true); });
-      main.appendChild(up);
+      /* 12/05 粉絲來信：舊版開過「單曲重複」，新播放頁找不到開關 → Up Next 旁邊放回單曲重複（沿用原本的 #btn-loop：同一個開關、同一個記憶） */
+      var rp = btn("so-n-rep so-n-glass so-n-tap", "Repeat One", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H18M15 3l3 3-3 3M20 13v1.5A3.5 3.5 0 0 1 16.5 18H6m3 3l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.2 10.4l1.3-.9v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      N.rep = rp;
+      function repOn() { var lb = document.getElementById("btn-loop"); return !!(lb && lb.classList.contains("on")); }
+      function repPaint() { rp.classList.toggle("so-n-rep-on", repOn()); rp.setAttribute("aria-pressed", repOn() ? "true" : "false"); }
+      rp.addEventListener("click", function () { var lb = document.getElementById("btn-loop"); if (lb) lb.click(); var tt = document.getElementById("toast"); if (tt) tt.classList.remove("show"); repPaint();   /* 只留上方通知，舊的底部小提示收掉 */ if (SO.banner) SO.banner(repOn() ? "單曲重複 · 開" : "單曲重複 · 關"); });
+      repPaint(); N.repPaint = repPaint;
+      var upRow = h("div", "so-n-uprow"); upRow.appendChild(up); upRow.appendChild(rp);
+      main.appendChild(upRow);
       el.appendChild(main);
       swipeUp(main);
 
