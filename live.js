@@ -179,10 +179,6 @@
     '<button type="button" class="lv-btn lv-heart" aria-label="愛心"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 6.9 4.5c2.1 0 3.6 1.2 5.1 3 1.5-1.8 3-3 5.1-3 3.5 0 5.5 3.5 4.2 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg></button></form>';
   var $ = function (s) { return root.querySelector(s); };
   var video = $("video"), chat = $(".lv-chat"), hearts = $(".lv-hearts"), input = $(".lv-in"), stateBox = $(".lv-state"), soundBtn = $(".lv-sound");
-  /* 12/05：直播和歌不同時出聲——直播一出聲就停歌；歌開始播（例如鎖定畫面、耳機按播放）就停直播畫面 */
-  function lvAudible() { if (!video.paused && !video.muted) { try { if (window.skyLivePauseMusic) window.skyLivePauseMusic(); } catch (e) {} } }
-  video.addEventListener("play", lvAudible); video.addEventListener("volumechange", lvAudible);
-  window.skyLiveStopForMusic = function () { if (!video.paused) { try { video.pause(); } catch (e) {} } };
 
   /* ---------- 狀態 ---------- */
   var ws = null, opened = false, wantOpen = false, tries = 0, retryT = null, pingT = null, lastRx = 0, netBanner = null;
