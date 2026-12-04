@@ -26,6 +26,7 @@
  '自由參加。場內主題色為勃根地紅，想呼應主題，穿搭或配件帶點酒紅就可以。':'Optional. The theme colour is burgundy — a touch of wine red in your outfit or accessories is perfect.',
  '四色海報 × 燙金小卡，海報與小卡採同一套造型拍攝。':'Four-colour posters × gold-foil photo card, shot in the same styling.',
  '限定周邊':'Limited merch',
+ '12/04 更新':'Updated 12/04',
  '時間：14:00開始入場、14:30活動開始、16:30撤場':'Time: Doors open 14:00, event starts 14:30, everyone leaves by 16:30',
  '11月22日下午1點準時開賣 (小卡與海報請於當日13:00起至8F A廳旁長桌排隊領取)':'On sale Nov 22, 1 pm (Taipei) (on the day, pick up photo cards and posters from 13:00 at the long table beside Hall A, 8F)',
  '周邊：生日會當天 13:00 起，到 8F A 廳旁長桌出示票券 QR 領取。':'Merch: on the day from 13:00, show your ticket QR at the long table beside Hall A (8F) to pick up.',
