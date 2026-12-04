@@ -4075,9 +4075,6 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 @media (prefers-reduced-motion: reduce) { #so-root .so-page { transition-property:opacity !important; } }
 
 /* 12/04：主畫面 PLAY 在放 BEFORE THE SKY 時（shell.js 鏡像）：影片收起來、顯示那首的封面；留言／分享是 THE SKY 那首的，先藏起來 */
-#cover-card.so-guest #cover-video { visibility: hidden !important; }
-#cover-card.so-guest #cover-img { visibility: visible !important; object-fit: cover; }
-#cover-card.so-guest .cover-titles { display: none !important; }
 body.so-mirror #cm-btn, body.so-mirror #cp-share-quick { visibility: hidden !important; }
 body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body.so-mirror #sky-preview-state { display: none !important; }
 
@@ -4286,6 +4283,20 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
   #so-root .so-b-tap:active { transform: none; }
   #so-root .so-b-row, #so-root .so-b-chips { scroll-behavior: auto; }
 }
+
+/* 12/04：Today's Pick 黑底紅字海報版（照 Figma，字體用 App 的 Bodoni Moda） */
+#so-root .so-b-hero.so-b-hero-poster { background: #050505; box-shadow: inset 0 0 0 1px rgba(243,238,234,.12); }
+#so-root .so-b-hero.so-b-hero-poster::after { background: radial-gradient(ellipse 45% 22% at 50% 50%, rgba(227,33,38,.32), rgba(227,33,38,0) 100%); }
+#so-root .so-b-hero-poster .so-b-hero-txt { left: 10px; right: 10px; text-align: center; }
+#so-root .so-b-hero-poster .so-b-hero-kicker,
+#so-root .so-b-hero-poster .so-b-hero-sub { font-family: 'Bodoni Moda', serif; text-transform: uppercase; color: #E32126; }
+#so-root .so-b-hero-poster .so-b-hero-kicker { font-size: 14px; font-weight: 500; letter-spacing: .18em; opacity: .9; }
+#so-root .so-b-hero-poster .so-b-hero-sub { font-size: 15px; font-weight: 600; letter-spacing: .12em; opacity: .85; }
+#so-root .so-b-hero-poster .so-b-hero-name { font-family: 'Bodoni Moda', serif; font-weight: 900; font-size: 38px; line-height: 1.15;
+  letter-spacing: -.01em; text-transform: uppercase; color: #E32126; margin: 8px 0 6px;
+  text-shadow: 0 0 6px rgba(227,33,38,.9), 0 0 18px rgba(227,33,38,.7), 0 0 36px rgba(227,33,38,.4); }
+#so-root .so-b-hero-poster .so-b-hero-play { width: 48px; height: 48px; bottom: 18px; }
+#so-root .so-b-hero-poster .so-b-hero-name { overflow: visible; white-space: nowrap; }
 
 /* ③ Album page (Builder B) — all scoped under #so-root, prefix so-a- */
 #so-root .so-a-page {
@@ -15869,20 +15880,16 @@ body.sky-agree-on #a2tip{visibility:hidden}
       if (!mir.on) return;
       mir.on = false;
       document.body.classList.remove("so-mirror");
-      if (card) card.classList.remove("so-guest");
-      if (img && mir.img != null) img.src = mir.img;
       var m = main(); if (m && m.repaint) m.repaint();
       return;
     }
     var cfg = lib()[guest.album], i = guest.cur(), t = cfg && cfg.tracks[i]; if (!t) return;
-    if (!mir.on) { mir.on = true; mir.img = img ? img.getAttribute("src") : null; document.body.classList.add("so-mirror"); if (card) card.classList.add("so-guest"); }
+    if (!mir.on) { mir.on = true; document.body.classList.add("so-mirror"); }   /* 12/04 CÉON：主畫面一律播 MV，不換成封面 */
     var en = window.SKY_LANG === "en";
     setText($id("np-title"), en ? (t.titleEn || t.title) : t.title);
     setText($id("np-sub"), (en ? (t.subtitleEn || t.subtitle) : t.subtitle) || albumTitle(cfg));
     setText($id("np-label"), "CHANCE · " + String(i + 1).padStart(2, "0"));
     var nx = cfg.tracks[(i + 1) % cfg.tracks.length]; setText($id("next-track-name"), nx ? (en ? (nx.titleEn || nx.title) : nx.title) : "");
-    var art = t.artwork || albumCover(guest.album);
-    if (img && img.getAttribute("src") !== art) img.src = art;
     var pp = $id("play-icon-path"); if (pp) pp.setAttribute("d", guest.isPlaying() ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z");
     var bp = $id("btn-play"); if (bp) bp.setAttribute("aria-label", guest.isPlaying() ? "暫停" : "播放");
     if (card) card.classList.toggle("playing", guest.isPlaying());
@@ -16305,13 +16312,12 @@ document.addEventListener("touchstart", function () {}, { passive: true });
         var hero = h("div", "so-b-hero so-b-tap");
         hero.setAttribute("role", "button");
         hero.tabIndex = 0;
-        var hi = img(tp.art, "");
-        hi.className = "so-b-hero-img";
-        hero.appendChild(hi);
+        /* 12/04 CÉON：黑底紅字海報版（Figma「Today's Pick（黑底紅字海報）」），不放照片 */
+        hero.classList.add("so-b-hero-poster");
         hero.appendChild(h("div", "so-b-hero-txt",
           '<div class="so-b-cap so-b-hero-kicker">TODAY\'S PICK</div>' +
-          '<div class="so-b-title so-b-ell so-b-hero-name">' + esc(tp.title) + '<span class="so-b-dot">.</span></div>' +
-          '<div class="so-b-cap so-b-ell so-b-hero-sub">New Single · ' + esc(tp.albumTitle) + "</div>"));
+          '<div class="so-b-title so-b-ell so-b-hero-name">' + esc(tp.title) + '</div>' +
+          '<div class="so-b-cap so-b-ell so-b-hero-sub">New Single  ·  ' + esc(tp.albumTitle) + "</div>"));
         hero.appendChild(playButton(tp, "so-b-hero-play"));
         hero.addEventListener("click", function () { songTap(tp); });
         secP.appendChild(hero);
