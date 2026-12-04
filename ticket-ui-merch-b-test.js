@@ -5050,7 +5050,15 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   function sync() {
     raf = 0;
     if (!px) return;
-    px.style.display = topBack() ? "block" : "none";
+    var b = topBack();
+    if (!b) { px.style.display = "none"; return; }
+    /* 蓋在返回鍵本身上面（四周多 12px）；寬螢幕（iPad、電腦）App 置中時也對得上 */
+    var r = b.getBoundingClientRect();
+    if (!r.width) { px.style.display = "none"; return; }
+    px.style.left = Math.max(0, r.left - 12) + "px";
+    px.style.width = (r.width + 24 + Math.min(0, r.left - 12)) + "px";
+    px.style.height = (r.bottom + 12) + "px";
+    px.style.display = "block";
   }
   function plan() { if (!raf) raf = requestAnimationFrame(sync); }
   function start() {
@@ -5059,7 +5067,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     px = document.createElement("div");
     px.id = "tk-back-px";
     px.setAttribute("aria-hidden", "true");
-    px.style.cssText = "display:none;position:fixed;top:0;left:0;width:108px;height:calc(60px + env(safe-area-inset-top));z-index:99996;background:transparent;-webkit-tap-highlight-color:transparent;touch-action:manipulation";
+    px.style.cssText = "display:none;position:fixed;top:0;left:0;width:0;height:0;z-index:99996;background:transparent;-webkit-tap-highlight-color:transparent;touch-action:manipulation";
     document.body.appendChild(px);
     px.addEventListener("click", function (e) {
       e.preventDefault(); e.stopPropagation();
@@ -5068,6 +5076,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       px.style.pointerEvents = "";
       if (el && el !== px && typeof el.click === "function") el.click();
     });
+    window.addEventListener("resize", plan);
     new MutationObserver(plan).observe(lay, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "disabled"] });
     plan();
   }
