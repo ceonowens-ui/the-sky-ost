@@ -4527,11 +4527,6 @@ body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body
   box-shadow:0 10px 26px rgba(0,0,0,.35); }
 #so-root .so-n-pp svg { width:28px; height:28px; }
 
-#so-root .so-n-uprow { flex:none; display:flex; align-items:center; justify-content:center; gap:12px; margin-top:16px; }
-#so-root .so-n-rep { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:rgba(243,238,234,.55) !important; }
-#so-root .so-n-rep svg { width:22px; height:22px; }
-#so-root .so-n-rep.so-n-rep-on { color:#E9C77E !important; box-shadow:inset 0 0 0 1.5px rgba(233,199,126,.75); }
-#so-root .so-n-uprow .so-n-next { margin-top:0; }
 #so-root .so-n-next { flex:none; margin-top:16px; height:44px; padding:0 20px; border-radius:999px; display:flex; align-items:center; gap:8px;
   font-size:15px; font-weight:500; color:rgba(243,238,234,.9) !important; }
 #so-root .so-n-next svg { width:16px; height:16px; }
@@ -7301,8 +7296,6 @@ window.ALBUM_SWITCH = {
   if (/[?&]cta=1(&|$)/.test(location.search)) [1500, 4000].forEach(function (ms) { setTimeout(function () { var c = document.querySelector("#cover-card > .sky-cta"); if (!state.playing && (!c || c.hidden)) skyCta(true); }, ms); });
   /* ---------- Audio 引擎 ---------- */
   var audio = new Audio();
-  /* 12/05：「停音樂」只有這一個共用動作——兩張專輯（THE SKY 主播放器、BEFORE THE SKY 第二個播放器）一起停。之後新加要停歌的地方，一律呼叫 window.skyStopMusic() */
-  window.skyStopMusic = function () { try { audio.pause(); } catch (e) {} try { if (window.skyGuestPause) window.skyGuestPause(); } catch (e) {} };
   audio.preload = "none";
 
   audio.addEventListener("timeupdate", function () {
@@ -8239,7 +8232,7 @@ window.ALBUM_SWITCH = {
     if (on && !was) {
       FEEDX.from = (prev && prev !== "mood") ? prev : "player";
       document.body.classList.add("sky-feed");
-      window.skyStopMusic();
+      try { audio.pause(); } catch (e) {}
       try { if (!(history.state && history.state.sgf)) history.pushState(Object.assign({}, history.state || {}, { sgf: 1 }), ""); } catch (e) {}
     } else if (!on && was) {
       document.body.classList.remove("sky-feed");
@@ -10495,7 +10488,7 @@ window.ALBUM_SWITCH = {
       if (last < c.end && t >= c.end && t - last < 1.5 && t < A2V.outro) { try { v.currentTime = A2V.outro; } catch (e) {} }
       last = t;
     });
-    v.addEventListener("play", function () { try { window.skyStopMusic(); } catch (e) {} });   /* 不跟專輯音樂疊在一起（12/05：BEFORE THE SKY 也停） */
+    v.addEventListener("play", function () { try { if (typeof audio !== "undefined" && !audio.paused) audio.pause(); } catch (e) {} });   /* 不跟專輯音樂疊在一起 */
     v.addEventListener("error", function () {
       var er = w.querySelector(".av-err"); er.hidden = false;
       er.innerHTML = (en ? "The video couldn't load. " : "影片載入失敗。") + '<button type="button" class="av-alt">' + (en ? "See the step-by-step guide" : "改看圖文步驟") + '</button>';
@@ -12008,7 +12001,7 @@ window.ALBUM_SWITCH = {
   function sgrSound(el) {
     var v = sgrVideoReady(el); if (!v) return;
     v.muted = !v.muted; SGR.snd = !v.muted;
-    if (!v.muted) { window.skyStopMusic(); }
+    if (!v.muted) { try { audio.pause(); } catch (e) {} }
     sgrSndPaint(el, v); hap(8);
   }
   function sgrItemHTML(it, i, n) {
@@ -12178,8 +12171,7 @@ window.ALBUM_SWITCH = {
       var mp = document.getElementById("mini-player"); if (mp) new MutationObserver(f).observe(mp, { attributes: true, attributeFilter: ["class", "style", "hidden"] }); }
   })();
   window.addEventListener("resize", function () { sgrPlace(); var r = $("sgr"); if (r && SGR.idx >= 0) { r.scrollTop = SGR.idx * r.clientHeight; var ce = sgrEl(SGR.idx); if (ce) sgrFit(ce, false); } });
-  try { audio.addEventListener("play", function () { window.skyFeedGuard(audio); }); } catch (e) {}
-  window.skyFeedGuard = function (m) { if (state.screen === "mood") { try { m.pause(); } catch (e) {} return; } sgrPauseAudible(); try { if (window.skyLiveStopForMusic) window.skyLiveStopForMusic(); } catch (e) {} };   /* 12/05：「開始播歌」只有這一個共用規則（兩張專輯都走這裡）：在 FEED 不出聲；在別頁開始播 → FEED 有聲的影片、直播畫面都停 */   /* B316T：在 FEED 裡音樂一律不播（鎖定畫面／耳機按播放也停回去） */
+  try { audio.addEventListener("play", function () { if (state.screen === "mood") { try { audio.pause(); } catch (e) {} return; } sgrPauseAudible(); }); } catch (e) {}   /* B316T：在 FEED 裡音樂一律不播（鎖定畫面／耳機按播放也停回去） */
   /* 修復 2：進背景前記住「目前這支影片正在由系統播放、不是使用者按停的」；回前景仍在 FEED、仍是同一支 → 靜音恢復（不開聲、不重試） */
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
@@ -12205,7 +12197,7 @@ window.ALBUM_SWITCH = {
       au.addEventListener("error", function () { box.classList.add("err"); t.textContent = sgrL("語音暫時無法播放", "Voice unavailable"); });
     }
     if (au.getAttribute("data-src")) { au.src = au.getAttribute("data-src"); au.removeAttribute("data-src"); }
-    if (au.paused) { sgrPauseAll(); window.skyStopMusic(); au.play().catch(function () {}); } else au.pause();
+    if (au.paused) { sgrPauseAll(); try { audio.pause(); } catch (e) {} au.play().catch(function () {}); } else au.pause();
     hap(8);
   }
   /* Local user-approved behavior only: play the active video; never unlock media. */
@@ -12242,10 +12234,10 @@ window.ALBUM_SWITCH = {
   function sgrVideo(el) {
     var v = sgrVideoReady(el); if (!v) return;
     /* First tap on a silent playing video turns sound on; subsequent taps pause/play. */
-    if (!v.paused && v.muted) { v.muted = false; SGR.snd = true; window.skyStopMusic(); hap(8); return; }   /* 使用者開影片聲音 → 之後的影片沿用有聲 */
+    if (!v.paused && v.muted) { v.muted = false; SGR.snd = true; try { audio.pause(); } catch (e) {} hap(8); return; }   /* 使用者開影片聲音 → 之後的影片沿用有聲 */
     if (v.paused) {
       SGR.up = "";
-      sgrPauseAll(); window.skyStopMusic();
+      sgrPauseAll(); try { audio.pause(); } catch (e) {}
       v.muted = false; SGR.snd = true;
       v.play().then(function () { if (state.screen !== "mood" || document.hidden || el !== sgrEl(SGR.idx) || !el.isConnected) v.pause(); }).catch(function () {});
     } else { SGR.up = sgrCurRid(); v.pause(); }
@@ -12662,7 +12654,7 @@ window.ALBUM_SWITCH = {
   function feedUnlockedQ() { return !!feedPassInfo().unlocked; }
   /* V2-7 直播（第 1 階段）：給 live.js 用。誰可以看＝有 SIGNAL 的人，跟這裡的 feedPassInfo 同一套（錢包卡登入沒有碼，這一階段還不能看） */
   window.skyLiveWho = function () { var f = feedPassInfo(); return { ok: !!f.unlocked, email: String(f.email || "").trim().toLowerCase(), code: f.card ? "" : String(f.code || "").trim(), card: !!f.card }; };
-  window.skyLivePauseMusic = function () { window.skyStopMusic(); };
+  window.skyLivePauseMusic = function () { try { if (!audio.paused) audio.pause(); } catch (e) {} };
   function vidsOwned() {
     var v = lsGet(LS.vids, {}) || {}, c = cardRec();
     if (c) (c.ents.videos || []).forEach(function (pid) { if (!v[pid]) v[pid] = { card: true }; });   /* CARD1：只有旗標，沒有碼 */
@@ -12753,7 +12745,7 @@ window.ALBUM_SWITCH = {
         document.querySelectorAll("#screen-mood [data-voice]").forEach(function (b) {
           if (b !== box) { b.querySelector("audio").pause(); b.querySelector(".v-btn").innerHTML = MIC_SVG; }
         });
-        window.skyStopMusic();   // 動態牆語音播放時，暫停主播放器，避免疊音
+        audio.pause();   // 動態牆語音播放時，暫停主播放器，避免疊音
         if (au.paused) { au.play().catch(function () {}); btn.innerHTML = PAUSE_SVG; } else { au.pause(); btn.innerHTML = MIC_SVG; }
         hap(8); paint();
       });
@@ -14890,7 +14882,7 @@ window.skyBanner = function (o) {
 })();
 </script>
 <script src="shop-content.js?v=3" defer></script>
-<script src="live.js?v=L2" defer></script><!-- B595：LIVE 分頁（先不直播：只有頁面） -->
+<script src="live.js?v=L1" defer></script><!-- B595：LIVE 分頁（先不直播：只有頁面） -->
 <script src="shop-content-t314.js?v=B314T" defer></script>
 <script>
 /* B459T（CÉON 11/08）：開賣前 3 天（11/12 00:00–11/15 12:00 台北時間）還沒登入購票的人，打開 App 上方出現一條提醒。
@@ -15766,7 +15758,6 @@ body.sky-agree-on #a2tip{visibility:hidden}
    * 「每首都免費」的專輯（BEFORE THE SKY）改用這個小播放器直接播，不換頁、不重新載入。
    * 介面跟 __skyEngine 一樣，③④ 頁不用分是哪一個在播。兩個同時只會有一個出聲。 */
   var guest = null, guestOn = false, timeFns = [];
-  window.skyGuestPause = function () { if (guest && guest.isPlaying()) { guest.pause(); notify(); } };   /* 12/05：影片、FEED、直播要停歌時，BEFORE THE SKY 也一起停 */
   function makeGuest(albumId) {
     var cfg = lib()[albumId];
     if (!cfg || !cfg.tracks.length || !cfg.tracks.every(function (t) { return t.free && t.audioPath; })) return null;
@@ -15774,8 +15765,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     A.preload = "none"; A.setAttribute("playsinline", ""); A.setAttribute("webkit-playsinline", "");
     function fire() { if (q) return; q = true; setTimeout(function () { q = false; subs.forEach(function (f) { try { f(); } catch (e) {} }); }, 0); }
     ["play", "playing", "pause", "ended", "emptied", "loadstart"].forEach(function (ev) { A.addEventListener(ev, fire); });
-    A.addEventListener("ended", function () { var lb = document.getElementById("btn-loop"); if (lb && lb.classList.contains("on")) { try { A.currentTime = 0; } catch (e) {} A.play().catch(function () {}); return; } G.next(); });   /* 12/05：BEFORE THE SKY 也照「單曲重複」 */
-    A.addEventListener("play", function () { if (window.skyFeedGuard) window.skyFeedGuard(A); });
+    A.addEventListener("ended", function () { G.next(); });
     timeFns.forEach(function (fn) { A.addEventListener("timeupdate", fn); });
     function media(t) {
       if (!("mediaSession" in navigator) || !t) return;
@@ -16953,15 +16943,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 
       var up = btn("so-n-next so-n-glass so-n-tap", "Up Next", ICON.up + "<span>Up Next</span>");
       up.addEventListener("click", function () { sheet(true); });
-      /* 12/05 粉絲來信：舊版開過「單曲重複」，新播放頁找不到開關 → Up Next 旁邊放回單曲重複（沿用原本的 #btn-loop：同一個開關、同一個記憶） */
-      var rp = btn("so-n-rep so-n-glass so-n-tap", "Repeat One", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H18M15 3l3 3-3 3M20 13v1.5A3.5 3.5 0 0 1 16.5 18H6m3 3l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.2 10.4l1.3-.9v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-      N.rep = rp;
-      function repOn() { var lb = document.getElementById("btn-loop"); return !!(lb && lb.classList.contains("on")); }
-      function repPaint() { rp.classList.toggle("so-n-rep-on", repOn()); rp.setAttribute("aria-pressed", repOn() ? "true" : "false"); }
-      rp.addEventListener("click", function () { var lb = document.getElementById("btn-loop"); if (lb) lb.click(); var tt = document.getElementById("toast"); if (tt) tt.classList.remove("show"); repPaint();   /* 只留上方通知，舊的底部小提示收掉 */ if (SO.banner) SO.banner(repOn() ? "單曲重複 · 開" : "單曲重複 · 關"); });
-      repPaint(); N.repPaint = repPaint;
-      var upRow = h("div", "so-n-uprow"); upRow.appendChild(up); upRow.appendChild(rp);
-      main.appendChild(upRow);
+      main.appendChild(up);
       el.appendChild(main);
       swipeUp(main);
 
