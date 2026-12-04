@@ -4075,9 +4075,6 @@ body:has(#terms-sheet:not(.hidden)) #a2tip{visibility:hidden}   /* 「放到主�
 @media (prefers-reduced-motion: reduce) { #so-root .so-page { transition-property:opacity !important; } }
 
 /* 12/04：主畫面 PLAY 在放 BEFORE THE SKY 時（shell.js 鏡像）：影片收起來、顯示那首的封面；留言／分享是 THE SKY 那首的，先藏起來 */
-#cover-card.so-guest #cover-video { visibility: hidden !important; }
-#cover-card.so-guest #cover-img { visibility: visible !important; object-fit: cover; }
-#cover-card.so-guest .cover-titles { display: none !important; }
 body.so-mirror #cm-btn, body.so-mirror #cp-share-quick { visibility: hidden !important; }
 body.so-mirror #cover-card > .sky-cta, body.so-mirror #cp-queue > .sky-cta, body.so-mirror #sky-preview-state { display: none !important; }
 
@@ -15869,20 +15866,16 @@ body.sky-agree-on #a2tip{visibility:hidden}
       if (!mir.on) return;
       mir.on = false;
       document.body.classList.remove("so-mirror");
-      if (card) card.classList.remove("so-guest");
-      if (img && mir.img != null) img.src = mir.img;
       var m = main(); if (m && m.repaint) m.repaint();
       return;
     }
     var cfg = lib()[guest.album], i = guest.cur(), t = cfg && cfg.tracks[i]; if (!t) return;
-    if (!mir.on) { mir.on = true; mir.img = img ? img.getAttribute("src") : null; document.body.classList.add("so-mirror"); if (card) card.classList.add("so-guest"); }
+    if (!mir.on) { mir.on = true; document.body.classList.add("so-mirror"); }   /* 12/04 CÉON：主畫面一律播 MV，不換成封面 */
     var en = window.SKY_LANG === "en";
     setText($id("np-title"), en ? (t.titleEn || t.title) : t.title);
     setText($id("np-sub"), (en ? (t.subtitleEn || t.subtitle) : t.subtitle) || albumTitle(cfg));
     setText($id("np-label"), "CHANCE · " + String(i + 1).padStart(2, "0"));
     var nx = cfg.tracks[(i + 1) % cfg.tracks.length]; setText($id("next-track-name"), nx ? (en ? (nx.titleEn || nx.title) : nx.title) : "");
-    var art = t.artwork || albumCover(guest.album);
-    if (img && img.getAttribute("src") !== art) img.src = art;
     var pp = $id("play-icon-path"); if (pp) pp.setAttribute("d", guest.isPlaying() ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 5v14l11-7z");
     var bp = $id("btn-play"); if (bp) bp.setAttribute("aria-label", guest.isPlaying() ? "暫停" : "播放");
     if (card) card.classList.toggle("playing", guest.isPlaying());
