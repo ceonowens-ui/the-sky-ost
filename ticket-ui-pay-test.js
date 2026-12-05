@@ -889,12 +889,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     mask.addEventListener("click", function () { close(true); });
     sh.querySelector(".ecpg-x").addEventListener("click", function () { close(true); });
     ecpgLoad(g.server).then(function () {
-      window.ECPay.initialize(g.server, 1, function (err) {
-        if (err) { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; return; }
+      var draw = function () {
         window.ECPay.createPayment(g.token, en ? window.ECPay.Language.enUS : window.ECPay.Language.zhTW, function (err2) {
           if (err2) { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; return; }
           wait.remove(); payBtn.disabled = false;
         }, "V2");
+      };
+      if (ECPG.init === g.server) { draw(); return; }   // P5：綠界 SDK 同一頁只能初始化一次，第二次打開面板直接畫欄位（不然會「載入失敗」）
+      window.ECPay.initialize(g.server, 1, function (err) {
+        if (err) { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; return; }
+        ECPG.init = g.server; draw();
       });
     }).catch(function () { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; });
     payBtn.addEventListener("click", function () {
