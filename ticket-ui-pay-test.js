@@ -836,18 +836,6 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       ".ecpg-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#F3EEEA;font-size:20px;line-height:44px;-webkit-tap-highlight-color:transparent}",
       ".ecpg-amt{margin:18px 0 6px;padding:16px 18px;border-radius:18px;background:#1d1c21;border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:baseline;font-size:17px}",
       ".ecpg-amt strong{font-size:28px;font-weight:700;color:#F3EEEA}",
-      /* P3：Pinterest 參考（Credit Card Checkout）— 欄位上方一張會跟著輸入變的卡片（只在這支手機上顯示，不送出、不存） */
-      ".ecpg-card{position:relative;margin:16px auto 4px;width:100%;max-width:360px;aspect-ratio:1.586;border-radius:20px;padding:20px 22px;box-sizing:border-box;color:#F6EFE6;overflow:hidden;background:radial-gradient(120% 90% at 100% 0%,rgba(232,201,138,.35),transparent 55%),linear-gradient(135deg,#5b1422 0%,#2a0b12 55%,#120709 100%);border:1px solid rgba(232,201,138,.35);box-shadow:0 18px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);display:flex;flex-direction:column;justify-content:space-between;transition:transform .35s cubic-bezier(.2,.9,.25,1)}",
-      ".ecpg-card:after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.10) 50%,transparent 65%);pointer-events:none}",
-      ".ecpg-card.pop{transform:scale(1.015)}",
-      ".ecpg-c-top{display:flex;justify-content:space-between;align-items:center}",
-      ".ecpg-c-chip{width:44px;height:34px;border-radius:8px;background:linear-gradient(135deg,#f1d89c,#b8924c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}",
-      ".ecpg-c-brand{font:italic 800 24px/1 -apple-system,'SF Pro Display',sans-serif;letter-spacing:.5px;color:#F6EFE6;min-height:24px}",
-      ".ecpg-c-no{font:600 22px/1.2 'SF Mono',ui-monospace,Menlo,monospace;letter-spacing:2px;white-space:nowrap}",
-      ".ecpg-c-bot{display:flex;justify-content:space-between;gap:12px;font-size:15px;line-height:1.35}",
-      ".ecpg-c-bot span{display:block;color:rgba(246,239,230,.6);font-size:15px}",
-      ".ecpg-c-bot b{display:block;font-size:17px;font-weight:600;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-      "@media (prefers-reduced-motion:reduce){.ecpg-card{transition:none}}",
       ".ecpg-box{margin:14px 0 4px;min-height:160px;position:relative}",
       ".ecpg-wait{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:rgba(243,238,234,.65)}",
       ".ecpg-pay{display:block;width:100%;height:58px;margin-top:16px;border:0;border-radius:999px;background:#F3EEEA;color:#111;font:600 18px/58px -apple-system,'PingFang TC',sans-serif;-webkit-tap-highlight-color:transparent}",
@@ -886,7 +874,6 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var sh = document.createElement("div"); sh.className = "ecpg-sheet"; sh.id = "ecpg-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", en ? "Payment" : "付款");
     sh.innerHTML = '<div class="ecpg-grab"></div><div class="ecpg-hd"><div><b>' + (en ? "Pay by card" : "信用卡付款") + '</b><span></span></div><button type="button" class="ecpg-x" aria-label="' + (en ? "Close" : "關閉") + '">✕</button></div>' +
       '<div class="ecpg-amt"><span>' + (en ? "Total" : "總金額") + '</span><strong>NT$ ' + Number(g.amount || 0).toLocaleString("en-US") + '</strong></div>' +
-      '<div class="ecpg-card" aria-hidden="true"><div class="ecpg-c-top"><div class="ecpg-c-chip"></div><div class="ecpg-c-brand"></div></div><div class="ecpg-c-no">•••• •••• •••• ••••</div><div class="ecpg-c-bot"><div><span>' + (en ? "Name" : "持卡人") + '</span><b class="ecpg-c-nm">' + (en ? "Your name" : "你的名字") + '</b></div><div style="text-align:right"><span>' + (en ? "Expires" : "有效期限") + '</span><b class="ecpg-c-ex">MM / YY</b></div></div></div>' +
       '<div class="ecpg-box"><div id="ECPayPayment"></div><div class="ecpg-wait">' + (en ? "Loading card form…" : "正在準備刷卡欄位…") + '</div></div>' +
       '<button type="button" class="ecpg-pay" disabled>' + (en ? "Pay NT$ " : "付款 NT$ ") + Number(g.amount || 0).toLocaleString("en-US") + '</button>' +
       '<div class="ecpg-safe">' + (en ? "Card details go straight to ECPay. We never see your card number." : "卡號直接交給綠界加密處理，我們看不到你的卡號。") + '</div>';
@@ -899,28 +886,6 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       mask.classList.remove("in"); sh.classList.remove("in"); setTimeout(function () { mask.remove(); sh.remove(); }, 400);
       if (cancel) { api("/ticket/order/cancel", { no: g.no, email: email }).catch(function () {}); try { localStorage.removeItem("tk:lastorder"); } catch (e) {} if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }
     };
-    /* P3：卡片跟著綠界欄位變（只讀畫面上的字來顯示；安全碼不顯示；不送出、不存） */
-    (function () {
-      var card = sh.querySelector(".ecpg-card"), cNo = card.querySelector(".ecpg-c-no"), cBr = card.querySelector(".ecpg-c-brand"), cNm = card.querySelector(".ecpg-c-nm"), cEx = card.querySelector(".ecpg-c-ex"), t0;
-      var brand = function (d) { return /^4/.test(d) ? "VISA" : /^(5[1-5]|2[2-7])/.test(d) ? "Mastercard" : /^35/.test(d) ? "JCB" : ""; };
-      var isName = function (el, v) { return el.type !== "hidden" && el.offsetWidth > 0 && !/^(true|false|null|undefined)$/i.test(v) && /[A-Za-z\u4e00-\u9fff]/.test(v) && !/^[\d\s\/]+$/.test(v); };
-      var pop = function () { card.classList.add("pop"); clearTimeout(t0); t0 = setTimeout(function () { card.classList.remove("pop"); }, 160); };
-      var onType = function (e) {
-        var el = e.target; if (!el || el.tagName !== "INPUT" || el.type === "hidden") return;
-        var v = String(el.value || ""), ph = String(el.getAttribute("placeholder") || ""), d = v.replace(/\D/g, "");
-        if (/0000\s?0000/.test(ph) || d.length > 8) {
-          var full = (d + "••••••••••••••••").slice(0, 16);
-          cNo.textContent = full.replace(/(.{4})(?=.)/g, "$1 "); cBr.textContent = brand(d); pop();
-        } else if (/MM|\//.test(ph)) {
-          cEx.textContent = d ? (d.slice(0, 2) + (d.length > 2 ? " / " + d.slice(2, 4) : "")) : "MM / YY"; pop();
-        } else if (isName(el, v)) {
-          cNm.textContent = v.trim() || (en ? "Your name" : "你的名字"); pop();
-        }
-      };
-      ["input", "keyup", "change"].forEach(function (t) { sh.querySelector("#ECPayPayment").addEventListener(t, onType, true); });
-      /* 綠界會自動帶入持卡人姓名：載入後讀一次 */
-      var readNm = function () { var ins = sh.querySelectorAll("#ECPayPayment input"); for (var i = 0; i < ins.length; i++) { var v = String(ins[i].value || "").trim(); if (v && isName(ins[i], v)) { cNm.textContent = v; break; } } }; setTimeout(readNm, 2500); setTimeout(readNm, 5000);
-    })();
     mask.addEventListener("click", function () { close(true); });
     sh.querySelector(".ecpg-x").addEventListener("click", function () { close(true); });
     ecpgLoad(g.server).then(function () {
