@@ -179,6 +179,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 })();</script>
 <script src="app-i18n-en.js?v=B570T"></script>
 <script>/* V2-42（CÉON 12/01 定的英文歌名／介紹）：〈無視〉英文版顯示 PAY NO MIND。每一句歌詞（#cp-lyrics .cp-line）加進不翻譯名單，歌詞照原文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"無視":"PAY NO MIND","無視枷鎖 無視節奏":"Past the chains, past the beat."});</script>
+<script>/* 12/05 FEED 私訊頻道入口的英文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"進入 CHANCE 的私訊頻道":"Enter CHANCE\u2019s private channel","他會在這裡傳訊息給你":"He messages you here","CHANCE・私訊頻道":"CHANCE · Private channel"});</script>
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
@@ -2460,6 +2461,19 @@ img.sgc-av{border:1px solid rgba(232,191,122,.55)}
 #screen-mood.sgl-locked .sgl-btn .sgl-in{ background:linear-gradient(180deg, #9A1E2B 0%, #5C0A14 100%); color:#F7E8C8; letter-spacing:.14em; gap:12px; }
 #screen-mood.sgl-locked .sgl-btn .sgl-in::before, #screen-mood.sgl-locked .sgl-btn .sgl-in::after{ content:"\2726"; font-size:16px; letter-spacing:0; color:#EBCB8B; line-height:1; }
 @media (prefers-reduced-motion: reduce){ #screen-mood.sgl-locked .sgl-btn{ background:#C9A46A; } }
+/* 12/05 CÉON（A＋B，test-play.html）：FEED 未解鎖＝私訊頻道入口。海報、按鈕位置都不動（生日會日期地點照舊看得到）；
+   按鈕下面加一則「像 Chance 傳來的訊息」：頭像＋CHANCE・私訊頻道＋一句說明，讓人一看就知道這是私訊 */
+#screen-mood.sgl-locked .sgl-dm{ position:absolute; z-index:2; left:0; right:0; margin:0 auto; width:min(86vw,340px); box-sizing:border-box;
+  display:flex; align-items:flex-end; gap:9px; pointer-events:none;
+  bottom:calc(var(--sgl-navspace, 96px) + 8px); }   /* --sgl-navspace＝導覽列上緣以下的高度（sglPlace 量的） */
+html body #screen-mood.sgl-locked .sgl-btn.sgl-dm-btn{ bottom:calc(var(--sgl-navspace, 96px) + 70px) !important; }   /* 訊息泡泡在按鈕和導覽列中間 ；--sgl-navspace 已經量到迷你播放器，不用再加 */
+#screen-mood.sgl-locked .sgl-dm img{ width:32px; height:32px; flex:none; border-radius:50%; object-fit:cover; border:1px solid rgba(233,204,142,.6); }
+#screen-mood.sgl-locked .sgl-dm-b{ flex:1; min-width:0; padding:7px 14px 8px; border-radius:18px 18px 18px 6px;
+  background:rgba(20,16,18,.55); -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); border:1px solid rgba(255,255,255,.16); }
+#screen-mood.sgl-locked .sgl-dm-h{ display:block; color:#E9CC8E; font:600 15px/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif; }
+#screen-mood.sgl-locked .sgl-dm-t{ display:block; margin-top:1px; color:#F3EEEA; font:500 16px/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif; }
+#screen-mood.sgl-locked .sgl-btn.sgl-dm-btn{ width:min(86vw,340px) !important; }
+#screen-mood.sgl-locked .sgl-dm-btn .sgl-in{ font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif; font-size:18px; font-weight:600; letter-spacing:.04em; gap:10px; }
 </style>
 <style id="cp-apple-lyrics">
 /* B230T：同步歌詞 Apple Music 式 —— 只有正在唱的那句清楚，其他句依距離變暗＋模糊。只作用在有時間戳的行（.cp-line[data-time]）。 */
@@ -12636,7 +12650,10 @@ window.ALBUM_SWITCH = {
       $("feed-body").innerHTML =
         '<div class="sgl-bg" aria-hidden="true"></div>' +
         '<h2 class="sgl-title">SIGNAL</h2>' +
-        '<button type="button" class="sgl-btn"><span class="sgl-in">Unlock</span></button>';
+        /* 12/05 CÉON（A＋B）：讓人一看就知道這是 Chance 的私訊頻道 —— 下方加聊天預覽（內容遮住），按鈕改成私訊頻道入口＋一句說明 */
+        '<button type="button" class="sgl-btn sgl-dm-btn"><span class="sgl-in">進入 CHANCE 的私訊頻道</span></button>' +
+        '<div class="sgl-dm" aria-hidden="true"><img src="assets/images/icon-180.png" alt="">' +
+          '<div class="sgl-dm-b"><span class="sgl-dm-h">CHANCE・私訊頻道</span><span class="sgl-dm-t">他會在這裡傳訊息給你</span></div></div>';
       bindFeedContent();   /* bindFeedLock() 對這顆 .sgl-btn 綁 gotoOwnUnlock（內容每次整塊重建，不會重複綁定） */
       sglPlace();
       return;
