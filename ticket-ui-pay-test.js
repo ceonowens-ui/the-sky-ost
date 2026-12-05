@@ -896,6 +896,25 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; setMode(); }); }).observe(box, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "class"] });
     setMode();
   }
+  /* P8（CÉON 12/05 選「另做一頁 E」）：付款完成頁。綠界說付款成功才出現（面板內直接成功，或 3D 驗證回來後台確認已付款）；
+     底下照舊跑原本的確認／購買成功流程，「看我的票」就是把 E 收起來、看底下那頁（票卡＋入場 QR） */
+  function ecpgDone(evId) {
+    var e = null; try { e = JSON.parse(localStorage.getItem("tk:ecpgE") || "null"); localStorage.removeItem("tk:ecpgE"); } catch (x) {}
+    if (!e || e.evId !== evId || Date.now() - (e.t || 0) > 30 * 60e3) return;
+    var lo = lastOrder(evId); if (lo && lo.no && e.no && lo.no !== e.no) return;
+    ecpgCss(); var en = sxEN(), old = document.querySelector(".ecpg-e"); if (old) old.remove();
+    var kv = function (k, v, c) { return '<div class="ecpg-e-kv' + (c ? " " + c : "") + '"><span>' + k + "</span><b>" + esc(v) + "</b></div>"; };
+    var el = document.createElement("div"); el.className = "ecpg-e"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", en ? "Payment complete" : "付款完成");
+    el.innerHTML = '<div class="ecpg-e-ck"><svg viewBox="0 0 24 24" fill="none" stroke="#121214" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+      "<h2>" + (en ? "Payment complete" : "付款完成") + "</h2>" +
+      '<p class="ecpg-e-sub">' + (en ? "Your ticket will be emailed to you<br>and added to My tickets." : "門票會寄到你的 Email，<br>也會放進「我的票」。") + "</p>" +
+      '<div class="ecpg-e-card">' + kv(en ? "Order no." : "訂單編號", e.no || "") + kv(en ? "Paid with" : "付款方式", e.m || "") + (e.seat ? kv(en ? "Seat" : "座位", e.seat) : "") + kv(en ? "Amount" : "金額", "NT$" + Number(e.amt || 0).toLocaleString("en-US")) + kv(en ? "Status" : "狀態", en ? "Paid" : "已付款", "st") + "</div>" +
+      '<div class="ecpg-e-ft"><button type="button" class="ecpg-e-go">' + (en ? "See my ticket" : "看我的票") + '</button><button type="button" class="ecpg-e-home">' + (en ? "Back to home" : "回到首頁") + "</button></div>";
+    document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add("in"); }); try { hap(20); } catch (x) {}
+    var shut = function (home) { el.classList.remove("in"); setTimeout(function () { el.remove(); }, 300); if (home && loggedIn()) closeAll(); };   // 還沒登入（要收票驗證）就不關底下那頁
+    el.querySelector(".ecpg-e-go").addEventListener("click", function () { shut(false); });
+    el.querySelector(".ecpg-e-home").addEventListener("click", function () { shut(true); });
+  }
   function ecpgLoad(server) {   // jQuery → 綠界 SDK（測試環境／正式各一支），只載一次
     if (ECPG.sdk) return ECPG.sdk;
     var add = function (src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function () { no(new Error("load")); }; document.head.appendChild(s); }); };
@@ -927,6 +946,25 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       ".ecpg-pay:active{transform:scale(.97);opacity:.85}",
       ".ecpg-pay[disabled]{opacity:.45}",
       ".ecpg-safe{margin-top:12px;font-size:15px;line-height:1.5;color:rgba(243,238,234,.6);text-align:center}",
+      /* P8：E 付款完成頁（Figma E） */
+      ".ecpg-e{position:fixed;inset:0;z-index:100003;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(64px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(70% 38% at 50% 18%,rgba(217,184,126,.28),rgba(217,184,126,0) 70%),#0a0a0d;color:#F3EEEA;font-family:-apple-system,'SF Pro Text','PingFang TC',sans-serif;opacity:0;transition:opacity .3s ease}",
+      ".ecpg-e.in{opacity:1}",
+      ".ecpg-e-ck{align-self:center;width:128px;height:128px;border-radius:50%;box-sizing:border-box;border:8px solid rgba(217,184,126,.4);background:#D9B87E;background-clip:padding-box;display:flex;align-items:center;justify-content:center;transform:scale(.6);transition:transform .5s cubic-bezier(.3,1.6,.5,1) .08s}",
+      ".ecpg-e.in .ecpg-e-ck{transform:none}",
+      ".ecpg-e-ck svg{width:54px;height:54px}",
+      ".ecpg-e h2{margin:26px 0 0;text-align:center;font-size:32px;font-weight:700;letter-spacing:.02em}",
+      ".ecpg-e-sub{margin:12px 0 0;text-align:center;font-size:17px;line-height:1.6;color:#a8a3a1}",
+      ".ecpg-e-card{margin:34px 0 0;padding:6px 18px;border:1px solid #424047;border-radius:18px;background:#1d1c21}",
+      ".ecpg-e-kv{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:46px;font-size:17px}",
+      ".ecpg-e-kv span{color:#a8a3a1;flex:none}",
+      ".ecpg-e-kv b{font-weight:600;text-align:right;word-break:break-all}",
+      ".ecpg-e-kv.st{border-top:1px solid #424047;margin-top:4px}",
+      ".ecpg-e-kv.st b{color:#7fd39a}",
+      ".ecpg-e-ft{margin-top:auto;padding-top:34px}",
+      ".ecpg-e-go{display:block;width:100%;height:60px;border:0;border-radius:999px;background:#D9B87E;color:#121214;font:700 20px/60px -apple-system,'PingFang TC',sans-serif;-webkit-tap-highlight-color:transparent}",
+      ".ecpg-e-home{display:block;width:100%;height:60px;margin-top:12px;border:1.5px solid #424047;border-radius:999px;background:none;color:#F3EEEA;font:600 20px/57px -apple-system,'PingFang TC',sans-serif;-webkit-tap-highlight-color:transparent}",
+      ".ecpg-e-go:active,.ecpg-e-home:active{transform:scale(.97);opacity:.85}",
+      "@media (prefers-reduced-motion:reduce){.ecpg-e,.ecpg-e-ck{transition:none}.ecpg-e-ck{transform:none}}",
       /* 綠界的刷卡欄位：放大字、改成黑底（選擇器一律 #ECPayPayment 開頭，照綠界 CSS 文件） */
       "#ECPayPayment{color:#F3EEEA;font-size:17px}",
       "#ECPayPayment .ecpay-pay-list-wrap,#ECPayPayment .ecpay-pay-list,#ECPayPayment .ecpay-pl-content{background:transparent;border-color:rgba(255,255,255,.12)}",
@@ -1044,13 +1082,18 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }).catch(function () { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; });
     payBtn.addEventListener("click", function () {
       if (payBtn.disabled) return; pmBusy(payBtn);
+      var eM = (function () {   // P8：E 頁的「付款方式」（新卡＝卡別＋末四碼；記住的卡＝選中那一列）
+        if (sh.classList.contains("ecpg-new")) { var cn = sh.querySelector('#ECPayPayment input[name="CardNo"]'), d = String(cn && cn.value || "").replace(/\D/g, ""); return (ecpgBrand(d) || String((sh.querySelector(".ecpg-bank") || {}).textContent || "") || (en ? "Card" : "信用卡")) + (d.length >= 4 ? " •••• " + d.slice(-4) : ""); }
+        var ro = sh.querySelector(".ecpg-row.on b"); return ro ? ro.textContent : (en ? "Card" : "信用卡");
+      })();
+      var eSave = function () { try { localStorage.setItem("tk:ecpgE", JSON.stringify({ evId: b.evId, no: g.no, seat: sn, amt: g.amount, m: eM, t: Date.now() })); } catch (e) {} };
       window.ECPay.getPayToken(function (info, err) {
         if (err || !info || !info.PayToken) { pmFail(payBtn); ecpgBanner(err && (err.message || err) || (en ? "Please check the card details." : "請確認卡號、有效期限和安全碼。")); return; }
         fetch(C.api + "/ecpg/pay", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ no: g.no, payToken: info.PayToken, email: email }) })
           .then(function (r) { return r.json(); })
           .then(function (r) {
-            if (r && r.ok && r.threeD) { try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {} done = true; pmGo(payBtn, function () { location.href = r.threeD; }); return; }
-            if (r && r.ok && r.paid) { pmDone(payBtn, function () { close(false); closeSheet(); awaitPurchase(b.evId, b.kind); }); return; }
+            if (r && r.ok && r.threeD) { eSave(); try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {} done = true; pmGo(payBtn, function () { location.href = r.threeD; }); return; }
+            if (r && r.ok && r.paid) { eSave(); pmDone(payBtn, function () { close(false); closeSheet(); awaitPurchase(b.evId, b.kind); ecpgDone(b.evId); }); return; }
             pmFail(payBtn); ecpgBanner(r && r.message || (en ? "Payment failed. Try another card." : "付款沒有成功，可以換一張卡再試。"));
           }).catch(function () { pmFail(payBtn); ecpgBanner(en ? "Network problem. Please try again." : "網路不穩，請再按一次付款。"); });
       });
@@ -1132,8 +1175,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (!loggedIn()) { var lc = kind !== "pp" ? lastOrder(evId) : null; return lc && lc.ck && !C.demo ? claimByKey(evId, kind, lc) : claimSheet(evId, kind); }   // B405T：付款的這支手機用取票鑰匙直接收票，不用信箱驗證碼
     var lo = kind !== "pp" ? lastOrder(evId) : null;   // B379T：先問後台這筆付了沒；沒付就直接說「還沒收到付款」，不再轉圈等
     if (lo && !C.demo) return orderStatus(evId).then(function (os) {
-      if (os && os.paid === false) return confirmPaid({ kind: "ticket", evId: evId, startMs: lo.t || Date.now(), no: lo.no, email: lo.email, tier: lo.tier || "", mc: lo.mc || "", mq: lo.mq || 0, amt: lo.amt || 0 }, function (os2) { S.ost = os2; awaitRun(evId, kind); });   // B401T：先等後台確認，不馬上說沒付
-      if (os) S.ost = os; awaitRun(evId, kind);
+      if (os && os.paid === false) return confirmPaid({ kind: "ticket", evId: evId, startMs: lo.t || Date.now(), no: lo.no, email: lo.email, tier: lo.tier || "", mc: lo.mc || "", mq: lo.mq || 0, amt: lo.amt || 0 }, function (os2) { S.ost = os2; awaitRun(evId, kind); if (os2 && os2.paid) ecpgDone(evId); });   // B401T：先等後台確認，不馬上說沒付
+      if (os) S.ost = os; awaitRun(evId, kind); if (os && os.paid) ecpgDone(evId);   /* P8：3D 驗證回來（?tkbought）後台說已付款 → E 付款完成頁 */
     });
     awaitRun(evId, kind);
   }
@@ -5226,7 +5269,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       var lo0 = lastOrder(pg.evId); if (pg.kind !== "pp" && lo0 && !C.demo) payCover(true);   // B433T：先等後台回覆，不先回結帳頁
       var askPaid = function () { if (!S.paying) return; if (pg.kind !== "pp") { reopenBuy("ticket", pg.evId, lo0 && lo0.tier, lo0 && lo0.mc, lo0 && lo0.mq); coUnbusy(pg.evId); } payCover(false); sheet('<div class="tk-big"><div class="ic">' + IC_CARD + '</div><div class="tk-eyebrow">Payment</div><h3>剛剛的付款完成了嗎？</h3><div class="tk-hint">綠界如果已經顯示「付款成功」，按下面查看你的票（還沒登入的話會請你輸入信箱收到的驗證碼）。</div>' + holdHTML(pg.t || Date.now()) + '</div><button class="tk-btn p" data-sact="paid-yes">已付款，查看我的票</button><button class="tk-btn g" data-sact="paid-no">還沒付／取消</button>'); S.payAsk = sheetRevision;   /* B563T */ };
       /* B359T：有這筆訂單編號就先問後台；確認已付款就直接進確認／我的票，不用再問「付款完成了嗎」 */
-      if (!C.demo && lastOrder(pg.evId)) { orderStatus(pg.evId).then(function (os) { if (S.paying !== pg) return; if (os && os.paid) { S.paying = null; try { localStorage.removeItem("tk:paying"); } catch (e) {} closeSheet(); return awaitPurchase(pg.evId, pg.kind); }
+      if (!C.demo && lastOrder(pg.evId)) { orderStatus(pg.evId).then(function (os) { if (S.paying !== pg) return; if (os && os.paid) { S.paying = null; try { localStorage.removeItem("tk:paying"); } catch (e) {} closeSheet(); awaitPurchase(pg.evId, pg.kind); return ecpgDone(pg.evId); }   /* P8：3D 驗證回來，後台說已付款 → E 付款完成頁 */
           if (os && os.paid === false) { var lo2 = lastOrder(pg.evId); S.paying = null; return confirmPaid({ kind: "ticket", evId: pg.evId, startMs: pg.t || Date.now(), no: lo2 && lo2.no, email: lo2 && lo2.email, tier: lo2 && lo2.tier || "", mc: lo2 && lo2.mc || "", mq: lo2 && lo2.mq || 0, amt: lo2 && lo2.amt || 0 }, function () { awaitPurchase(pg.evId, pg.kind); }); }   // B379T → B401T：先等後台確認
           askPaid(); }); return; }
       askPaid();
