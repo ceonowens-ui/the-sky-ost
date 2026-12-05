@@ -122,6 +122,15 @@ textarea:focus,input:focus{outline:3px solid rgba(255,255,255,.55);outline-offse
 .bubble{border-radius:22px 22px 22px 8px;padding:14px 15px;font-size:17px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
 .bubble img{max-width:100%;border-radius:14px;display:block;margin-top:10px}
 .bubble audio,.bubble video{width:100%;margin-top:10px;border-radius:14px}
+/* 12/05 SIGNAL 修：清單裡的照片／影片／語音改成帶發文金鑰去抓（以前網址沒帶金鑰，SIGNAL 和隱藏中的檔案一律顯示破圖、不能播） */
+.mbox{margin-top:10px;border-radius:14px;min-height:64px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:var(--mute);font-size:16px}
+.mbox.vid{aspect-ratio:16/9;background:#000}
+.mbox.on{display:block;background:none;min-height:0;aspect-ratio:auto}
+.mbox img{margin-top:0}.mbox video,.mbox audio{margin-top:0}
+.mload{min-height:48px;padding:0 22px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:var(--ink,#fff);font-size:17px;font-weight:600}
+.mfail{padding:14px;text-align:center;color:var(--bad);font-size:16px;line-height:1.5}
+.mfail button{display:block;margin:10px auto 0}
+.attwarn{margin:10px 2px 0;font-size:16px;line-height:1.5;color:#F0C674}
 .meta{font-size:16px;color:var(--mute);margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;white-space:normal}
 .tag{font-size:15px;font-weight:600;border-radius:999px;padding:3px 10px;background:rgba(255,255,255,.1);color:rgba(245,243,248,.86)}
 .tag.signal{background:rgba(167,123,255,.24);color:var(--signal)}
@@ -608,6 +617,9 @@ function showVideo(blob, ext){
       preview();
     }
   };
+  a.onerror = function(){   /* 12/05 SIGNAL 修：這台手機自己都播不出來的影片，先不讓它發出去 */
+    if (S.att && S.att.url === url){ S.att.bad = true; toast("這支影片打不開（格式不支援或檔案壞了），換一支再試"); }
+  };
   S.att = { kind:"video", blob:blob, ext:ext, url:url, dur:"" };
   $("att").className = "attbox glass";
   $("att").innerHTML = '<video controls playsinline webkit-playsinline></video><button class="rm" id="att-x">移除影片</button>';
@@ -719,7 +731,20 @@ $("f-video").onchange = async function(){
     catch(e){ blob = f; S.fastStart = "fallback:" + (e && e.message || e); }   /* 看不懂就原檔照傳 */
   }
   showVideo(blob, ext);
+  /* 12/05 SIGNAL 修：iPhone「高效率」錄的影片是 HEVC，有些 Android、舊電腦的粉絲播不出來 → 先提醒，不擋 */
+  try { if (await isHevc(f)){ var w = document.createElement("p"); w.className = "attwarn";
+    w.textContent = "這支影片是「高效率（HEVC）」格式，部分 Android 粉絲可能播不出來。建議 iPhone「設定 → 相機 → 格式」改成「最相容」再錄。";
+    var ab = $("att"); if (ab && S.att && S.att.kind === "video") ab.insertBefore(w, ab.querySelector(".rm")); } } catch(e){}
 };
+async function isHevc(file){
+  var atoms = await fsTopAtoms(file), mv = atoms.filter(function(a){ return a.type === "moov"; })[0];
+  if (!mv || mv.size > 48 * 1024 * 1024) return false;
+  var u = await fsBytes(file, mv.off, mv.off + mv.size);
+  for (var i = 0; i + 4 <= u.length; i++){
+    if ((u[i] === 0x68 && u[i+1] === 0x76 && u[i+2] === 0x63 && u[i+3] === 0x31) || (u[i] === 0x68 && u[i+1] === 0x65 && u[i+2] === 0x76 && u[i+3] === 0x31)) return true;   /* hvc1／hev1 */
+  }
+  return false;
+}
 
 /* ---------- 錄音 ---------- */
 var rec = null, recTimer = null, recChunks = [];
@@ -771,6 +796,7 @@ $("btn-send").onclick = async function(){
   if (S.sending) return;   /* 上一次還在送，第二下什麼都不做（避免重複貼文） */
   var text = $("text").value.trim();
   if (!text && !S.att) return toast("先寫點字或加個檔案");
+  if (S.att && S.att.bad) return toast("這支影片打不開，換一支再發");   /* 12/05 SIGNAL 修 */
   /* 給所有人看的貼文，發布前再問一次；按取消什麼都不送 */
   if (S.tier !== "signal" && !confirm("這則會給所有人看（不是只給 SIGNAL 付費會員）。確定發布？")) return;
   S.sending = true; var postSent = false;
@@ -786,6 +812,16 @@ $("btn-send").onclick = async function(){
       var ud = await up.json();
       if (!ud.ok) throw new Error(ud.error || "上傳失敗");
       mediaKey = ud.key;
+      /* 12/05 SIGNAL 修：傳完馬上用金鑰問後台一次——檔案在不在、大小對不對。不對就不發文，請他再按一次。
+         這一步本身連不上（網路、瀏覽器擋）就跳過，不擋發文。 */
+      $("send-hint").textContent = "檢查檔案中…";
+      var chk = null;
+      try { chk = await fetch(API + "/media?key=" + encodeURIComponent(mediaKey), { method:"HEAD", headers:{ "X-Feed-Key": S.key }, cache:"no-store" }); } catch(e){ chk = null; }
+      if (chk){
+        var got = Number(chk.headers.get("content-length") || 0);
+        if (!chk.ok) throw new Error("檔案沒有傳上去（" + chk.status + "），請再按一次發布");
+        if (got && got !== S.att.blob.size) throw new Error("檔案沒有完整傳上去（" + got + "／" + S.att.blob.size + "），請再按一次發布");
+      }
     }
     $("send-hint").textContent = "";
     postSent = true;   /* 從這裡開始，連線斷了不代表沒發出去 */
@@ -921,6 +957,50 @@ async function load(){
 }
 
 function mediaURL(key){ return API + "/media?key=" + encodeURIComponent(key) + "&_k=" + Date.now(); }
+/* 12/05 SIGNAL 修：用發文金鑰（X-Feed-Key）抓檔案，做成這支手機自己的網址再顯示。同一個檔案只抓一次。 */
+var MCACHE = {};
+function mediaFetch(key){
+  if (MCACHE[key]) return Promise.resolve(MCACHE[key]);
+  return fetch(API + "/media?key=" + encodeURIComponent(key), { headers:{ "X-Feed-Key": S.key }, cache:"no-store" })
+    .then(function(r){
+      if (!r.ok) throw new Error(r.status === 404 ? "後台找不到這個檔案" : r.status === 403 || r.status === 401 ? "金鑰沒有權限" : "讀不到（" + r.status + "）");
+      return r.blob();
+    })
+    .then(function(b){ if (!b.size) throw new Error("檔案是空的"); return (MCACHE[key] = URL.createObjectURL(b)); });
+}
+function mediaFail(box, msg){
+  box.classList.remove("on");
+  box.innerHTML = '<div class="mfail">' + esc(msg) + '<button type="button" class="mload">重試</button></div>';
+  box.querySelector("button").onclick = function(){ delete MCACHE[box.dataset.mk]; mediaFill(box, true); };
+}
+function mediaFill(box, play){
+  var key = box.dataset.mk, kind = box.dataset.mt;
+  if (kind !== "photo") box.innerHTML = '<span>載入中…</span>';
+  mediaFetch(key).then(function(u){
+    if (!box.isConnected) return;
+    if (kind === "photo"){
+      var im = new Image(); im.alt = "";
+      im.onerror = function(){ mediaFail(box, "這張照片檔案打不開，要重新發一則"); };
+      im.onload = function(){ box.innerHTML = ""; box.classList.add("on"); box.appendChild(im); };
+      im.src = u;
+    } else {
+      var m = document.createElement(kind === "video" ? "video" : "audio");
+      m.controls = true; m.preload = "metadata"; if (kind === "video"){ m.playsInline = true; m.setAttribute("playsinline", ""); }
+      m.onerror = function(){ mediaFail(box, kind === "video" ? "這支影片在這台手機播不出來，要重新發一則" : "這段語音播不出來"); };
+      box.innerHTML = ""; box.classList.add("on"); box.appendChild(m); m.src = u;
+      if (play){ var pr = m.play(); if (pr && pr.catch) pr.catch(function(){}); }
+    }
+  }).catch(function(e){ if (box.isConnected) mediaFail(box, (kind === "photo" ? "照片" : kind === "video" ? "影片" : "語音") + "載不出來：" + (e && e.message || "連線問題")); });
+}
+function mediaHydrate(root){
+  var io = window.IntersectionObserver ? new IntersectionObserver(function(es){
+    es.forEach(function(e){ if (e.isIntersecting){ io.unobserve(e.target); mediaFill(e.target, false); } });
+  }, { rootMargin:"300px" }) : null;
+  Array.prototype.forEach.call(root.querySelectorAll(".mbox[data-mk]"), function(box){
+    if (box.dataset.mt === "photo"){ if (io) io.observe(box); else mediaFill(box, false); }
+    else { var b = box.querySelector(".mload"); if (b) b.onclick = function(){ mediaFill(box, true); }; }   /* 影片、語音按了才下載（檔案大） */
+  });
+}
 
 function render(){
   if (S.filter === "replies") return renderReplies();
@@ -933,9 +1013,10 @@ function render(){
   }
   $("list").innerHTML = list.map(function(p){
     var body = p.text ? esc(p.text) : "";
-    if (p.type === "photo" && p.media) body += '<img loading="lazy" alt="" src="'+mediaURL(p.media)+'">';
-    if (p.type === "voice" && p.media) body += '<audio controls preload="none" src="'+mediaURL(p.media)+'"></audio>';
-    if (p.type === "video" && p.media) body += '<video controls playsinline preload="metadata" src="'+mediaURL(p.media)+'"></video>';   /* 檢查 #11：影片貼文以前在清單裡是空白 */
+    /* 12/05 SIGNAL 修：<img>／<video> 帶不了金鑰 → 先放一個框，再用金鑰抓檔案填進去（mediaHydrate） */
+    if (p.type === "photo" && p.media) body += '<div class="mbox" data-mk="'+esc(p.media)+'" data-mt="photo">照片載入中…</div>';
+    if (p.type === "voice" && p.media) body += '<div class="mbox" data-mk="'+esc(p.media)+'" data-mt="voice"><button type="button" class="mload">▶ 播放語音</button></div>';
+    if (p.type === "video" && p.media) body += '<div class="mbox vid" data-mk="'+esc(p.media)+'" data-mt="video"><button type="button" class="mload">▶ 播放影片</button></div>';
     if (!body) body = '<span style="color:var(--mute)">（空白）</span>';
 
     var tags = p.tier === "signal" ? '<span class="tag signal">SIGNAL 付費會員</span>' : '<span class="tag">所有人</span>';
@@ -973,6 +1054,7 @@ function render(){
   Array.prototype.forEach.call($("list").querySelectorAll("button[data-a]"), function(b){
     b.onclick = function(){ act(b.dataset.a, b.dataset.id, b); };
   });
+  mediaHydrate($("list"));
 }
 
 async function act(a, id, btn){
