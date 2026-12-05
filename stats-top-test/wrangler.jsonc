@@ -1,0 +1,8 @@
+{
+  // 測試用：最常播放前 5 名（只讀）。正式統計 Worker 是 stats/，不要改那邊。
+  "name": "the-sky-stats-top-test",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "d1_databases": [{ "binding": "DB", "database_name": "the-sky-stats", "database_id": "952c6812-59b3-452e-91d8-4b7401cbcf59" }]
+}
