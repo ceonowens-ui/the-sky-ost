@@ -812,6 +812,35 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   /* ---------- P1：站內付 2.0 付款面板 ---------- */
   var ECPG = { sdk: null };
+  /* P6（CÉON 12/05「要，加上去」）：綠界刷卡欄位更好填——
+     1. 標上 iPhone 認得的卡片欄位（autocomplete），可以自動填卡、掃描卡片；
+     2. 卡號打滿 16 碼自動跳到有效期限，期限打滿 4 碼自動跳到安全碼。
+     欄位是綠界畫的、會重畫（例如改選「輸入其他卡號」），所以每次聚焦或輸入時再補標記。 */
+  function ecpgEase(box) {
+    var q = function (sel) { return box.querySelector(sel); };
+    var card = function () { return q('input[name="CardNo"]'); };
+    var exp = function () { return q('input[placeholder="MM / YY"]') || q('input[name*="Expire" i]'); };
+    var cvc = function () { return q('input[placeholder="000"]') || q('input[name*="CVV" i]') || q('input[name*="CVC" i]'); };
+    var holder = function () { return q('input[placeholder*="英文姓名"]') || q('input[placeholder*="name" i]'); };
+    var digits = function (el) { return String(el && el.value || "").replace(/\D/g, "").length; };
+    var mark = function () {
+      [[card(), "cc-number"], [exp(), "cc-exp"], [cvc(), "cc-csc"], [holder(), "cc-name"]].forEach(function (p) {
+        if (!p[0] || p[0].getAttribute("autocomplete") === p[1]) return;
+        p[0].setAttribute("autocomplete", p[1]);
+        if (p[1] !== "cc-name") p[0].setAttribute("inputmode", "numeric");
+      });
+    };
+    var go = function (el) { if (el && el.offsetParent !== null && document.activeElement !== el) el.focus(); };
+    mark();
+    box.addEventListener("focusin", mark, true);
+    box.addEventListener("input", function (ev) {
+      var t = ev.target; mark();
+      setTimeout(function () {   // 等綠界自己把空格、斜線排好再看位數
+        if (t === card() && digits(t) === 16) go(exp());
+        else if (t === exp() && digits(t) === 4) go(cvc());
+      }, 0);
+    }, true);
+  }
   function ecpgLoad(server) {   // jQuery → 綠界 SDK（測試環境／正式各一支），只載一次
     if (ECPG.sdk) return ECPG.sdk;
     var add = function (src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function () { no(new Error("load")); }; document.head.appendChild(s); }); };
@@ -892,7 +921,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var draw = function () {
         window.ECPay.createPayment(g.token, en ? window.ECPay.Language.enUS : window.ECPay.Language.zhTW, function (err2) {
           if (err2) { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; return; }
-          wait.remove(); payBtn.disabled = false;
+          wait.remove(); payBtn.disabled = false; ecpgEase(sh);
         }, "V2");
       };
       if (ECPG.init === g.server) { draw(); return; }   // P5：綠界 SDK 同一頁只能初始化一次，第二次打開面板直接畫欄位（不然會「載入失敗」）
