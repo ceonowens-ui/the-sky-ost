@@ -852,7 +852,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       "#ECPayPayment .ecpay-pl-type{font-size:17px;font-weight:600;color:#F3EEEA}",
       "#ECPayPayment .ecpay-cit-title{font-size:16px;color:rgba(243,238,234,.85)}",
       "#ECPayPayment a{font-size:15px;color:#E8C98A}",
-      "#ECPayPayment .ecpay-ssl-txt{font-size:15px;color:rgba(243,238,234,.6)}"
+      "#ECPayPayment .ecpay-ssl-txt{font-size:15px;color:rgba(243,238,234,.6)}",
+      /* P2：欄位旁的小圖示原本是黑色（黑底上看不到）；「彈性分期服務」那行原本 14px 深灰字 → 調亮、放大到 15px */
+      "#ECPayPayment .ecpay-cit-ic,#ECPayPayment .ecpay-cit-ic:before{color:rgba(243,238,234,.75)}",
+      "#ECPayPayment .ecpay-cit-ic2{filter:invert(1);opacity:.75}",
+      "#ECPayPayment .epc-txt,#ECPayPayment .epc-txt *{font-size:15px;line-height:1.55;color:rgba(243,238,234,.75)}",
+      "#ECPayPayment .epc-txt a{color:#E8C98A}"
     ].join("\n");
     document.head.appendChild(st);
   }
