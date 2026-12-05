@@ -17245,18 +17245,27 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 <style id="pp-css">
 /* 12/05 播放頁 A＋B＋C1（test-play.html）：主畫面 Up Next／Shuffle／留言小圓鈕、Up Next 歌單（兩張專輯切換＋Most played）、Popular 連播 */
 #pp-row{ grid-area:cm; display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0 10px; }
-#pp-row .pp-pill{ appearance:none; -webkit-appearance:none; display:inline-flex; align-items:center; gap:8px; height:46px; padding:0 20px; border-radius:999px;
-  border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#F3EEEA; font:600 16px/1 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif;
-  -webkit-backdrop-filter:blur(18px) saturate(150%); backdrop-filter:blur(18px) saturate(150%); -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
-#pp-row .pp-pill svg{ width:17px; height:17px; flex:none; }
-#pp-row .pp-pill:active{ transform:scale(.96); }
-body.so-mirror #pp-row #cm-btn{ display:none !important; }   /* BEFORE THE SKY 本來就不顯示留言；拿掉空位讓兩顆置中 */
-#pp-row .pp-pill.pp-on{ background:#F3EEEA; color:#141210; border-color:#F3EEEA; }
-#screen-player #pp-row #cm-btn{ grid-area:auto; margin:0 !important; width:46px; height:46px; min-height:46px; padding:0 !important; border-radius:50%; display:grid; place-items:center;
-  border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#F3EEEA; }
-#screen-player #pp-row #cm-btn svg{ width:20px; height:20px; }
+/* 12/05 CÉON：主畫面 Up Next／Shuffle 只要圖案、不要字，三顆圓鈕都是 liquid glass（同 OPEN 的 so-b-glass 做法） */
+#pp-row{ gap:16px; }
+#pp-row .pp-pill, #screen-player #pp-row #cm-btn{ appearance:none; -webkit-appearance:none; position:relative; box-sizing:border-box; width:50px; height:50px; min-height:50px; margin:0 !important; padding:0 !important;
+  border-radius:50%; display:grid; place-items:center; border:0; color:#F3EEEA; grid-area:auto;
+  background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+  -webkit-backdrop-filter:blur(24px) saturate(170%); backdrop-filter:blur(24px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.05), 0 6px 18px rgba(0,0,0,.28);
+  -webkit-tap-highlight-color:transparent; touch-action:manipulation; transition:transform .16s ease, background-color .2s ease; }
+#pp-row .pp-pill::before{ content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+  background:linear-gradient(160deg, rgba(255,255,255,.38), rgba(255,255,255,.06) 55%, rgba(255,255,255,.16));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+#pp-row .pp-pill::after{ content:""; position:absolute; left:-6px; right:-6px; top:-6px; bottom:-6px; }
+#pp-row .pp-pill svg{ width:21px; height:21px; flex:none; position:relative; }
+#pp-row .pp-pill:active, #screen-player #pp-row #cm-btn:active{ transform:scale(.93); }
+#pp-row .pp-pill.pp-on{ background:rgba(243,238,234,.92); color:#141210; }
+#screen-player #pp-row #cm-btn{ border:1px solid rgba(255,255,255,.2); }
+#screen-player #pp-row #cm-btn svg{ width:21px; height:21px; }
 #screen-player #pp-row #cm-btn .cp-caption{ display:none !important; }
-#screen-player #pp-row #cm-btn::after{ left:-4px; right:-4px; top:-4px; bottom:-4px; }
+#screen-player #pp-row #cm-btn::after{ left:-6px; right:-6px; top:-6px; bottom:-6px; }
+body.so-mirror #pp-row #cm-btn{ display:none !important; }   /* BEFORE THE SKY 本來就不顯示留言；拿掉空位讓兩顆置中 */
 .pp-chip{ display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 14px; border-radius:999px; background:rgba(217,178,106,.16); border:1px solid rgba(217,178,106,.45);
   color:#E9CC8E; font:600 15px/1 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif; letter-spacing:0; white-space:nowrap; }
 .pp-chip[hidden]{ display:none !important; }
@@ -17411,8 +17420,8 @@ body.so-mirror #pp-row #cm-btn{ display:none !important; }   /* BEFORE THE SKY �
 
     /* ---------- 主畫面：進度條下面一排 ---------- */
     var row = h("div"); row.id = "pp-row";
-    var upB = h("button", "pp-pill"); upB.type = "button"; upB.innerHTML = ICO.list + "<span>Up Next</span>"; upB.setAttribute("aria-label", "Up Next");
-    var shB = h("button", "pp-pill"); shB.type = "button"; shB.innerHTML = ICO.shuf + "<span>Shuffle</span>"; shB.setAttribute("aria-label", "Shuffle");
+    var upB = h("button", "pp-pill"); upB.type = "button"; upB.innerHTML = ICO.list; upB.setAttribute("aria-label", "Up Next");
+    var shB = h("button", "pp-pill"); shB.type = "button"; shB.innerHTML = ICO.shuf; shB.setAttribute("aria-label", "Shuffle");
     upB.addEventListener("click", function () { open(); });
     shB.addEventListener("click", function () { if (ctx && ctx.kind === "shuffle") clearCtx(); else startShuffle(D().activeAlbum); });
     row.appendChild(upB); row.appendChild(shB);
