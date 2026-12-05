@@ -841,6 +841,61 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       }, 0);
     }, true);
   }
+  /* P7（CÉON 12/05「照這樣改」＝Figma C、D）：
+     C：上面一張金色卡片，跟著打的卡號（只露末四碼）、有效期限、英文姓名出現；銀行名稱用綠界查到的（.ecpay-card-detail），卡別看卡號開頭。
+     D：記住的卡一列一列選（右邊圓圈），最後一列「＋ 用其他卡」；背後其實是去改綠界那個下拉選單。 */
+  function ecpgBrand(d) {
+    if (/^4/.test(d)) return "VISA";
+    if (/^(5[1-5]|2[2-7])/.test(d)) return "Mastercard";
+    if (/^35/.test(d)) return "JCB";
+    if (/^3[47]/.test(d)) return "AMEX";
+    if (/^62/.test(d)) return "UnionPay";
+    return "";
+  }
+  function ecpgDress(sh, en) {
+    var box = sh.querySelector("#ECPayPayment"), rows = sh.querySelector(".ecpg-rows");
+    var q = function (s) { return box.querySelector(s); };
+    var num = sh.querySelector(".ecpg-num"), brand = sh.querySelector(".ecpg-brand"), bank = sh.querySelector(".ecpg-bank"), nm = sh.querySelector(".ecpg-nm"), ex = sh.querySelector(".ecpg-ex");
+    var sel = function () { return q("select#CardID") || q("select.ecpay-CardList"); };
+    var paint = function () {
+      var no = q('input[name="CardNo"]'), d = String(no && no.value || "").replace(/\D/g, ""), h = "";
+      for (var i = 0; i < 16; i++) { if (i && i % 4 === 0) h += '<span class="sp"></span>'; h += '<span' + (i < d.length ? ' class="on"' : "") + ">" + (i < d.length && i >= 12 ? d[i] : "•") + "</span>"; }
+      num.innerHTML = h;
+      brand.textContent = ecpgBrand(d);
+      var det = q(".ecpay-card-detail"), bt = det ? String(det.textContent || "").trim() : "";
+      bank.textContent = d.length >= 6 && bt && !/支援|接受|support|accept/i.test(bt) ? bt : "";
+      var e = q("#CardValid"), n = q("#CardholderName"), ev = e && String(e.value || "").replace(/\s/g, ""), nv = n && String(n.value || "").trim();
+      ex.textContent = ev || "MM/YY"; ex.classList.toggle("on", !!ev);
+      nm.textContent = nv ? nv.toUpperCase() : (en ? "YOUR NAME" : "英文姓名"); nm.classList.toggle("on", !!nv);
+      var s = sel();
+      [].forEach.call(rows.querySelectorAll(".ecpg-row"), function (r) { var on = !!s && r.getAttribute("data-v") === s.value; r.classList.toggle("on", on); r.setAttribute("aria-checked", on ? "true" : "false"); });
+    };
+    var setMode = function () {
+      var s = sel();   // 有記住的卡 → 看下拉選單選了哪個（"0"＝輸入其他卡號）；沒有記住的卡 → 一定是輸入新卡
+      sh.classList.toggle("ecpg-new", s ? s.value === "0" : !!q('input[name="CardNo"]'));
+      paint();
+    };
+    var s0 = sel(), saved = s0 ? [].filter.call(s0.options, function (o) { return o.value && o.value !== "0"; }) : [];
+    if (saved.length) {
+      var h = '<div class="ecpg-lbl">' + (en ? "Pay with" : "付款方式") + "</div>";
+      saved.forEach(function (o) {
+        var t = String(o.textContent || ""), l4 = (t.match(/(\d{4})/) || [])[1] || "", bk = t.replace(/末四碼|\d{4}/g, "").trim();
+        h += '<button type="button" role="radio" class="ecpg-row" data-v="' + esc(o.value) + '"><span class="ecpg-chip"></span><span class="ecpg-rt"><b>' + esc(bk || (en ? "Card" : "信用卡")) + " •••• " + esc(l4) + "</b><i>" + (en ? "Card you used last time" : "上次用的卡") + '</i></span><span class="ecpg-radio"></span></button>';
+      });
+      h += '<button type="button" role="radio" class="ecpg-row" data-v="0"><span class="ecpg-chip plus">＋</span><span class="ecpg-rt"><b>' + (en ? "Use another card" : "用其他卡") + '</b></span><span class="ecpg-radio"></span></button>';
+      rows.innerHTML = h; rows.setAttribute("role", "radiogroup"); sh.classList.add("has-saved");
+      rows.addEventListener("click", function (ev) {
+        var r = ev.target.closest(".ecpg-row"), s = sel(); if (!r || !s) return;
+        s.value = r.getAttribute("data-v");
+        if (window.jQuery) window.jQuery(s).trigger("change"); else s.dispatchEvent(new Event("change", { bubbles: true }));
+        setTimeout(setMode, 0);
+      });
+    }
+    box.addEventListener("input", paint, true);
+    var queued = false;
+    new MutationObserver(function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; setMode(); }); }).observe(box, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "class"] });
+    setMode();
+  }
   function ecpgLoad(server) {   // jQuery → 綠界 SDK（測試環境／正式各一支），只載一次
     if (ECPG.sdk) return ECPG.sdk;
     var add = function (src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function () { no(new Error("load")); }; document.head.appendChild(s); }); };
@@ -860,14 +915,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       "@media (prefers-reduced-motion:reduce){.ecpg-sheet,.ecpg-mask{transition:none}}",
       ".ecpg-grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 14px}",
       ".ecpg-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}",
-      ".ecpg-hd b{display:block;font-size:22px;font-weight:600;line-height:1.3}",
+      ".ecpg-hd{align-items:center}",
+      ".ecpg-hd b{display:block;font-size:26px;font-weight:700;line-height:1.3}",
       ".ecpg-hd span{display:block;font-size:17px;color:rgba(243,238,234,.65);margin-top:4px;line-height:1.4}",
       ".ecpg-x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#F3EEEA;font-size:20px;line-height:44px;-webkit-tap-highlight-color:transparent}",
       ".ecpg-amt{margin:18px 0 6px;padding:16px 18px;border-radius:18px;background:#1d1c21;border:1px solid rgba(255,255,255,.1);display:flex;justify-content:space-between;align-items:baseline;font-size:17px}",
       ".ecpg-amt strong{font-size:28px;font-weight:700;color:#F3EEEA}",
       ".ecpg-box{margin:14px 0 4px;min-height:160px;position:relative}",
       ".ecpg-wait{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;color:rgba(243,238,234,.65)}",
-      ".ecpg-pay{display:block;width:100%;height:58px;margin-top:16px;border:0;border-radius:999px;background:#F3EEEA;color:#111;font:600 18px/58px -apple-system,'PingFang TC',sans-serif;-webkit-tap-highlight-color:transparent}",
+      ".ecpg-pay{display:block;width:100%;height:60px;margin-top:18px;border:0;border-radius:999px;background:#D9B87E;color:#121214;font:700 20px/60px -apple-system,'PingFang TC',sans-serif;-webkit-tap-highlight-color:transparent}",
       ".ecpg-pay:active{transform:scale(.97);opacity:.85}",
       ".ecpg-pay[disabled]{opacity:.45}",
       ".ecpg-safe{margin-top:12px;font-size:15px;line-height:1.5;color:rgba(243,238,234,.6);text-align:center}",
@@ -886,7 +942,59 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       "#ECPayPayment .ecpay-cit-ic,#ECPayPayment .ecpay-cit-ic:before{color:rgba(243,238,234,.75)}",
       "#ECPayPayment .ecpay-cit-ic2{filter:invert(1);opacity:.75}",
       "#ECPayPayment .epc-txt,#ECPayPayment .epc-txt *{font-size:15px;line-height:1.55;color:rgba(243,238,234,.75)}",
-      "#ECPayPayment .epc-txt a{color:#E8C98A}"
+      "#ECPayPayment .epc-txt a{color:#E8C98A}",
+      /* P7：Figma C、D 版 */
+      ".ecpg-sum{margin:16px 0 4px;padding:16px 18px;border-radius:18px;background:#1d1c21}",
+      ".ecpg-new .ecpg-sum{display:none}",
+      ".ecpg-sum b{display:block;font-size:18px;font-weight:500;line-height:1.4}",
+      ".ecpg-kv{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px;font-size:17px;color:#a8a3a1}",
+      ".ecpg-kv span+span{color:#F3EEEA}",
+      ".ecpg-kv.tot{margin-top:12px;padding-top:12px;border-top:1px solid #424047;color:#F3EEEA;font-weight:500}",
+      ".ecpg-kv.tot strong{font-size:22px;font-weight:700}",
+      ".ecpg-rows{display:none;margin-top:16px}",
+      ".has-saved .ecpg-rows{display:block}",
+      ".ecpg-lbl{font-size:17px;font-weight:500;color:#a8a3a1;margin:0 0 10px}",
+      ".ecpg-row{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:13px 18px;margin:0 0 12px;border-radius:16px;background:#1d1c21;border:1px solid #424047;color:#F3EEEA;text-align:left;font:inherit;-webkit-tap-highlight-color:transparent}",
+      ".ecpg-row.on{border:2px solid #D9B87E;padding:12px 17px}",
+      ".ecpg-chip{flex:none;width:53px;height:34px;border-radius:6px;background:linear-gradient(135deg,#D9B87E,#7d6640)}",
+      ".ecpg-chip.plus{background:none;border:1px dashed #6a6670;display:grid;place-items:center;font-size:20px;color:#F3EEEA}",
+      ".ecpg-rt{flex:1;min-width:0}",
+      ".ecpg-rt b{display:block;font-size:19px;font-weight:500;line-height:1.35}",
+      ".ecpg-rt i{display:block;font-style:normal;font-size:15px;color:#a8a3a1;margin-top:2px}",
+      ".ecpg-radio{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #424047;position:relative;box-sizing:border-box}",
+      ".ecpg-row.on .ecpg-radio{border-color:#D9B87E}",
+      ".ecpg-row.on .ecpg-radio:after{content:'';position:absolute;inset:5px;border-radius:50%;background:#D9B87E}",
+      ".ecpg-card{display:none;position:relative;overflow:hidden;height:196px;box-sizing:border-box;margin:16px 0 4px;padding:20px 22px;border-radius:20px;flex-direction:column;justify-content:space-between;background:linear-gradient(135deg,#2a2620,#121115);border:1px solid rgba(217,184,126,.45);color:#F3EEEA}",
+      ".ecpg-new .ecpg-card{display:flex}",
+      ".ecpg-card:before{content:'';position:absolute;width:230px;height:230px;right:-50px;top:-90px;border-radius:50%;background:rgba(217,184,126,.55);filter:blur(60px)}",
+      ".ecpg-card>*{position:relative}",
+      ".ecpg-ct{display:flex;justify-content:space-between;align-items:center;min-height:32px;gap:12px}",
+      ".ecpg-bank{font-size:17px;font-weight:500}",
+      ".ecpg-brand{font-size:26px;font-weight:800;letter-spacing:.5px;color:#fff}",
+      ".ecpg-num{font-size:24px;font-weight:500;letter-spacing:1px;font-variant-numeric:tabular-nums;white-space:nowrap}",
+      ".ecpg-num span{opacity:.35}",
+      ".ecpg-num span.on{opacity:1}",
+      ".ecpg-num .sp{display:inline-block;width:14px}",
+      ".ecpg-cb{display:flex;justify-content:space-between;gap:12px}",
+      ".ecpg-cb small{display:block;font-size:15px;color:rgba(243,238,234,.6)}",
+      ".ecpg-cb b{display:block;font-size:18px;font-weight:500;opacity:.4;margin-top:2px}",
+      ".ecpg-cb b.on{opacity:1}",
+      /* 綠界欄位照 Figma：拿掉上面那條付款方式標題和小圖示，欄位 58 高、正在打的那格金框 */
+      "#ECPayPayment .ecpay-pl-intro{display:none}",
+      "#ECPayPayment .ecpay-pay-list,#ECPayPayment .ecpay-pay-list>li,#ECPayPayment .ecpay-pl-content{border:0;background:transparent;padding:0;margin:0;box-shadow:none}",
+      "#ECPayPayment .ecpay-cit-ic,#ECPayPayment .ecpay-cit-ic2{display:none}",
+      "#ECPayPayment .ecpay-cit-title{font-size:17px;font-weight:500;color:#a8a3a1}",
+      "#ECPayPayment input[type=tel],#ECPayPayment input[type=text]{height:58px;min-height:58px;box-sizing:border-box;border-radius:14px;background:#1d1c21;border:1px solid #424047;color:#F3EEEA;font-size:20px;padding:0 18px}",
+      "#ECPayPayment input[type=tel]:focus,#ECPayPayment input[type=text]:focus{border:2px solid #D9B87E;padding:0 17px;outline:0}",
+      "#ECPayPayment .ecpay-card-detail{display:none}",
+      ".has-saved #ECPayPayment .ecpay-select-tab{display:none}",
+      ".has-saved:not(.ecpg-new) #ECPayPayment dl:has(#CardID){display:none}",
+      "#ECPayPayment .ecpay-cit-item{margin-bottom:12px}",
+      "#ECPayPayment .ecpay-cit-item dt{margin-bottom:8px}",
+      "#ECPayPayment .ecpay-cit-item-box{display:flex;gap:12px;margin-bottom:12px}",
+      "#ECPayPayment .ecpay-cit-item-box>dl{float:none;flex:1 1 0;min-width:0;width:auto;margin:0}",
+      "#ECPayPayment .ecpay-cit-item-box:before,#ECPayPayment .ecpay-cit-item-box:after{display:none}",
+      "#ECPayPayment .ecpay-pay-check>div:last-child .epc-txt{font-size:18px;color:#F3EEEA}"
     ].join("\n");
     document.head.appendChild(st);
   }
@@ -901,12 +1009,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var old = document.getElementById("ecpg-sheet"); if (old) old.remove(); var om = document.querySelector(".ecpg-mask"); if (om) om.remove();
     var mask = document.createElement("div"); mask.className = "ecpg-mask";
     var sh = document.createElement("div"); sh.className = "ecpg-sheet"; sh.id = "ecpg-sheet"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", en ? "Payment" : "付款");
-    sh.innerHTML = '<div class="ecpg-grab"></div><div class="ecpg-hd"><div><b>' + (en ? "Pay by card" : "信用卡付款") + '</b><span></span></div><button type="button" class="ecpg-x" aria-label="' + (en ? "Close" : "關閉") + '">✕</button></div>' +
-      '<div class="ecpg-amt"><span>' + (en ? "Total" : "總金額") + '</span><strong>NT$ ' + Number(g.amount || 0).toLocaleString("en-US") + '</strong></div>' +
+    var amt = Number(g.amount || 0).toLocaleString("en-US"), sn = !pp && b.seatNames && b.seatNames.length ? b.seatNames.join("、") : "";
+    sh.innerHTML = '<div class="ecpg-grab"></div><div class="ecpg-hd"><div><b>' + (en ? "Pay" : "付款") + '</b></div><button type="button" class="ecpg-x" aria-label="' + (en ? "Close" : "關閉") + '">✕</button></div>' +
+      '<div class="ecpg-sum"><b class="ecpg-it"></b><div class="ecpg-kv"><span class="ecpg-st"></span><span>NT$ ' + amt + '</span></div><div class="ecpg-kv tot"><span>' + (en ? "Total" : "應付金額") + '</span><strong>NT$ ' + amt + '</strong></div></div>' +
+      '<div class="ecpg-rows"></div>' +
+      '<div class="ecpg-card" aria-hidden="true"><div class="ecpg-ct"><span class="ecpg-bank"></span><span class="ecpg-brand"></span></div><div class="ecpg-num"></div><div class="ecpg-cb"><div><small>' + (en ? "Card holder" : "持卡人") + '</small><b class="ecpg-nm"></b></div><div style="text-align:right"><small>' + (en ? "Expires" : "有效期限") + '</small><b class="ecpg-ex"></b></div></div></div>' +
       '<div class="ecpg-box"><div id="ECPayPayment"></div><div class="ecpg-wait">' + (en ? "Loading card form…" : "正在準備刷卡欄位…") + '</div></div>' +
       '<button type="button" class="ecpg-pay" disabled>' + (en ? "Pay NT$ " : "付款 NT$ ") + Number(g.amount || 0).toLocaleString("en-US") + '</button>' +
-      '<div class="ecpg-safe">' + (en ? "Card details go straight to ECPay. We never see your card number." : "卡號直接交給綠界加密處理，我們看不到你的卡號。") + '</div>';
-    sh.querySelector(".ecpg-hd span").textContent = g.item || "";
+      '<div class="ecpg-safe">' + (en ? "Card details go straight to ECPay for encryption. We never store your card number." : "卡號直接交給綠界加密，我們不會存你的卡號。") + '</div>';
+    sh.querySelector(".ecpg-it").textContent = g.item || "";
+    sh.querySelector(".ecpg-st").textContent = sn ? (en ? "Seat " : "座位 ") + sn : (en ? "Subtotal" : "小計");
     document.body.appendChild(mask); document.body.appendChild(sh);
     requestAnimationFrame(function () { mask.classList.add("in"); sh.classList.add("in"); });
     var payBtn = sh.querySelector(".ecpg-pay"), wait = sh.querySelector(".ecpg-wait"), done = false;
@@ -921,7 +1033,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var draw = function () {
         window.ECPay.createPayment(g.token, en ? window.ECPay.Language.enUS : window.ECPay.Language.zhTW, function (err2) {
           if (err2) { wait.textContent = en ? "Card form failed to load. Close and try again." : "刷卡欄位載入失敗，請關掉再試一次。"; return; }
-          wait.remove(); payBtn.disabled = false; ecpgEase(sh);
+          wait.remove(); payBtn.disabled = false; ecpgEase(sh); ecpgDress(sh, en);
         }, "V2");
       };
       if (ECPG.init === g.server) { draw(); return; }   // P5：綠界 SDK 同一頁只能初始化一次，第二次打開面板直接畫欄位（不然會「載入失敗」）
