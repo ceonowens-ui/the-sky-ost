@@ -1321,7 +1321,7 @@ async function sendProductEmail(env, email, code, P, amount) {
   return true;
 }
 async function handleEcpayCreate(request, env, url) {
-  let productKey = "", email = "", buyerName = "", backPath = "";
+  let productKey = "", email = "", buyerName = "", backPath = "", embed = false, backOrigin = "";
   if (request.method === "GET") {
     productKey = url.searchParams.get("productKey") || "";
     email = url.searchParams.get("email") || "";
@@ -1334,6 +1334,8 @@ async function handleEcpayCreate(request, env, url) {
       email = b.email || "";
       buyerName = b.name || "";
       backPath = b.back || "";
+      embed = !!b.embed;   /* m-ecpg：App 要在面板裡刷卡（站內付 2.0），不跳綠界的付款頁 */
+      backOrigin = ECPG_BACK_ORIGINS.indexOf(String(b.origin || "")) >= 0 ? String(b.origin) : "";
     } catch {
       return json({ ok: false, message: "bad request" }, 400, request, env);
     }
@@ -1375,6 +1377,11 @@ async function handleEcpayCreate(request, env, url) {
   const tradeDate = now.getUTCFullYear() + "/" + p2(now.getUTCMonth() + 1) + "/" + p2(now.getUTCDate()) + " " + p2(now.getUTCHours()) + ":" + p2(now.getUTCMinutes()) + ":" + p2(now.getUTCSeconds());
   const rand = crypto.getRandomValues(new Uint8Array(3));
   const tradeNo = ("SKY" + Date.now().toString(36) + Array.from(rand).map((b) => (b % 36).toString(36)).join("")).toUpperCase().slice(0, 20);
+  /* PAY1：這台手機的一次性領取密鑰。只有它拿得回兌換碼（我們只存雜湊），付完款就能自動解鎖，不用等信。 */
+  const claimRaw = crypto.getRandomValues(new Uint8Array(32));
+  const claimKey = btoa(String.fromCharCode(...claimRaw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const ecpg = embed ? ecpgConfig(env) : null;
+  if (embed && !ecpg) return json({ ok: false, message: "\u7AD9\u5185\u4ED8\u6B3E\u9084\u6C92\u958B\u901A\u3002\u9084\u6C92\u5EFA\u7ACB\u4ED8\u6B3E\uFF0C\u4E0D\u6703\u6263\u6B3E\u3002" }, 503, request, env);
   await env.CODES.put(orderKey(tradeNo), JSON.stringify({
     merchantTradeNo: tradeNo,
     productKey,
@@ -1390,9 +1397,23 @@ async function handleEcpayCreate(request, env, url) {
     ecpayTradeNo: null,
     redeemCode: null,
     emailSent: false,
+    claimHash: await digest("skyclaim|" + tradeNo + "|" + claimKey),
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-    paidAt: null
+    paidAt: null,
+    ...embed ? { payVia: "ecpg", ecpgBack: (backOrigin || ECPAY_PLAYER_URL.replace(/\/$/, "")) + "/" + (/^[A-Za-z0-9._-]{0,40}$/.test(backPath) ? backPath : "") } : {}
   }));
+  /* m-ecpg：站內付 2.0——先跟綠界要一組 Token，App 用它把綠界的刷卡欄位畫在付款面板裡 */
+  if (embed) {
+    const r = await ecpgCall(ecpg, "GetTokenbyTrade", {
+      RememberCard: 0, PaymentUIType: 2, ChoosePaymentList: "1",
+      OrderInfo: { MerchantTradeDate: tradeDate, MerchantTradeNo: tradeNo, TotalAmount: Number(P.price), ReturnURL: url.origin + "/ecpg-notify", TradeDesc: "THE SKY", ItemName: String(P.itemName || "").replace(/#\d+$/, "").slice(0, 190) },
+      CardInfo: { OrderResultURL: url.origin + "/ecpg-result", Redeem: "0" },
+      ConsumerInfo: { Email: email, Name: String(buyerName || "").replace(/[^\p{L}\p{N} ,.()\/-]/gu, "").slice(0, 40), CountryCode: "158" }
+    });
+    console.log("ecpg-token", tradeNo, r.RtnCode, r.RtnMsg || "");
+    if (String(r.RtnCode) !== "1" || !r.Token) return json({ ok: false, message: "\u4ED8\u6B3E\u7CFB\u7D71\u66AB\u6642\u7121\u6CD5\u9023\u7DDA\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66\u3002\u9084\u6C92\u6263\u6B3E\u3002" }, 503, request, env);
+    return json({ ok: true, ecpg: { token: r.Token, server: ecpg.server, no: tradeNo, amount: Number(P.price), item: String(P.itemName || "").replace(/#\d+$/, "") }, claim: claimKey }, 200, request, env);
+  }
   const params = {
     MerchantID: cfg.merchantId,
     MerchantTradeNo: tradeNo,
@@ -1412,34 +1433,27 @@ async function handleEcpayCreate(request, env, url) {
   };
   params.CheckMacValue = await ecpayCheckMac(params, cfg.hashKey, cfg.hashIV);
   const inputs = Object.entries(params).map(([k, v]) => '<input type="hidden" name="' + k + '" value="' + escapeHtmlAttr(v) + '">').join("");
-  const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>\u524D\u5F80\u7DA0\u754C\u4ED8\u6B3E</title></head><body style="background:#07111F;color:#DDEBFF;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh"><form method="post" action="' + cfg.action + '">' + inputs + "</form><p>\u6B63\u5728\u524D\u5F80\u7DA0\u754C\u5B89\u5168\u4ED8\u6B3E\u9801\u2026</p><script>document.forms[0].submit()</script></body></html>";
+  const html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>\u524D\u5F80\u7DA0\u754C\u4ED8\u6B3E</title></head><body style="background:#07111F;color:#DDEBFF;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh"><form method="post" action="' + cfg.action + '">' + inputs + '</form><script type="application/json" id="sky-order">' + JSON.stringify({ tradeNo, claim: claimKey }) + "</script><p>\u6B63\u5728\u524D\u5F80\u7DA0\u754C\u5B89\u5168\u4ED8\u6B3E\u9801\u2026</p><script>document.forms[0].submit()</script></body></html>";
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", ...corsHeaders(request, env) } });
 }
-async function handleEcpayNotify(request, env) {
-  const bodyText = await request.text();
-  const params = {};
-  for (const [k, v] of new URLSearchParams(bodyText)) params[k] = v;
-  const cfg = ecpayConfig(env);
-  const received = (params.CheckMacValue || "").toUpperCase();
-  const expected = await ecpayCheckMac(params, cfg.hashKey, cfg.hashIV);
-  if (!received || received !== expected) {
-    return new Response("0|CheckMacValue Error", { status: 400, headers: { "content-type": "text/plain" } });
-  }
+/* m-ecpg（CÉON 12/06）：付款成功後要做的事（發兌換碼、寄信、出票）本來寫在綠界的伺服器通知裡；
+   站內付 2.0 的三個入口（按完付款、伺服器通知、3D 驗證回來）要走同一套，所以搬出來共用。 */
+async function ecpayApplyPaid(env, params) {
   if (String(params.RtnCode) === "1") {
     const tradeNo = params.MerchantTradeNo || "";
     const amt = parseInt(params.TradeAmt || params.TotalAmount || "0", 10) || 0;
     const oRaw = tradeNo ? await env.CODES.get(orderKey(tradeNo)) : null;
     if (oRaw) {
       const o = JSON.parse(oRaw);
-      if (o.status === "paid") return new Response("1|OK", { headers: { "content-type": "text/plain" } });
+      if (o.status === "paid") return;
       if (amt !== o.amount) {
         console.log("ecpay-notify amount mismatch", tradeNo, amt, o.amount);
-        return new Response("1|OK", { headers: { "content-type": "text/plain" } });
+        return;
       }
       if (o.unlockType === "meet" || o.unlockType === "pp") {
         await tkOnPaid(env, o, tradeNo, params);
         await env.CODES.put(orderKey(tradeNo), JSON.stringify(o));
-        return new Response("1|OK", { headers: { "content-type": "text/plain" } });
+        return;
       }
       const code = genCode();
       await env.CODES.put(code, JSON.stringify({
@@ -1491,7 +1505,143 @@ async function handleEcpayNotify(request, env) {
       await env.CODES.put("ecpay:tno:" + tradeNo, code);
     }
   }
+}
+async function handleEcpayNotify(request, env) {
+  const bodyText = await request.text();
+  const params = {};
+  for (const [k, v] of new URLSearchParams(bodyText)) params[k] = v;
+  const cfg = ecpayConfig(env);
+  const received = (params.CheckMacValue || "").toUpperCase();
+  const expected = await ecpayCheckMac(params, cfg.hashKey, cfg.hashIV);
+  if (!received || received !== expected) {
+    return new Response("0|CheckMacValue Error", { status: 400, headers: { "content-type": "text/plain" } });
+  }
+  await ecpayApplyPaid(env, params);
   return new Response("1|OK", { headers: { "content-type": "text/plain" } });
+}
+/* ══════════════════════════════════════════════════════════════════
+   m-ecpg（CÉON 12/06「套用那個信用卡往下彈出的新設計」）：專輯／全解鎖／升級改用綠界「站內付 2.0」。
+   刷卡欄位由綠界的 SDK 畫在 App 的付款面板裡（卡號不經過我們、我們也不存）：
+     /ecpay/create（帶 embed:1）→ GetTokenbyTrade 拿 Token → App 畫出刷卡欄位
+     → 按付款 → getPayToken → /ecpg/pay → CreatePayment
+     → 要 3D 驗證就把銀行那頁的網址給 App 整頁跳過去，回來走 /ecpg-result
+     → 綠界伺服器通知走 /ecpg-notify；三個入口都走 ecpayApplyPaid，不會重複發碼
+   沒帶 embed 的照舊跳綠界的付款頁，所以舊的 App 不受影響。
+   環境：三個 ECPG_* 都沒設＝站內付關著，照原本跳綠界的付款頁（所以這張不會改變現在的行為）。
+   要測：設 ECPG_MERCHANT_ID／ECPG_HASH_KEY／ECPG_HASH_IV 為綠界文件公開的站內付測試帳號（ECPG_ENV 留 stage，不會扣款）。
+   要真的收款：CÉON 先跟綠界申請開通站內付 2.0，再換成正式三把金鑰並設 ECPG_ENV=prod。
+   ══════════════════════════════════════════════════════════════════ */
+var ECPG_BACK_ORIGINS = ["https://chance1228.com", "http://localhost:8080"];   // 付款完要回去的網站（本機那個只給模擬器測試用）
+/* 金鑰一律放環境變數，程式裡不寫（ECPG_MERCHANT_ID / ECPG_HASH_KEY / ECPG_HASH_IV）。
+   ECPG_ENV＝stage（預設）接綠界測試環境，填綠界文件公開的站內付測試帳號就能測，不會真的扣款；
+   ECPG_ENV＝prod 才是真的收款。三個都沒設＝站內付關著，App 會自動照原本跳綠界的付款頁。 */
+function ecpgConfig(env) {
+  if (!env.ECPG_MERCHANT_ID || !env.ECPG_HASH_KEY || !env.ECPG_HASH_IV) return null;
+  const prod = String(env.ECPG_ENV || "stage").toLowerCase() === "prod";
+  return { server: prod ? "Prod" : "Stage", base: prod ? "https://ecpg.ecpay.com.tw" : "https://ecpg-stage.ecpay.com.tw", merchantId: String(env.ECPG_MERCHANT_ID), hashKey: String(env.ECPG_HASH_KEY), hashIV: String(env.ECPG_HASH_IV) };
+}
+async function ecpgKey(cfg, use) { return crypto.subtle.importKey("raw", new TextEncoder().encode(cfg.hashKey), { name: "AES-CBC" }, false, [use]); }
+async function ecpgEncrypt(cfg, obj) {   // 綠界：JSON → urlencode → AES-128-CBC（PKCS7）→ Base64
+  const ct = await crypto.subtle.encrypt({ name: "AES-CBC", iv: new TextEncoder().encode(cfg.hashIV) }, await ecpgKey(cfg, "encrypt"), new TextEncoder().encode(ecpayUrlEncode(JSON.stringify(obj))));
+  const b = new Uint8Array(ct);
+  let s = ""; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+async function ecpgDecrypt(cfg, b64) {
+  const bin = Uint8Array.from(atob(String(b64)), (c) => c.charCodeAt(0));
+  const pt = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv: new TextEncoder().encode(cfg.hashIV) }, await ecpgKey(cfg, "decrypt"), bin));
+  return JSON.parse(decodeURIComponent(pt.replace(/\+/g, "%20")));
+}
+async function ecpgCall(cfg, path, data, timeoutMs = 2e4) {
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), timeoutMs);
+  try {
+    const body = { MerchantID: cfg.merchantId, RqHeader: { Timestamp: Math.floor(Date.now() / 1e3) }, Data: await ecpgEncrypt(cfg, { MerchantID: cfg.merchantId, ...data }) };
+    const r = await fetch(cfg.base + "/Merchant/" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ac.signal });
+    const j = await r.json();
+    if (String(j.TransCode) !== "1") return { RtnCode: -1, RtnMsg: "trans " + (j.TransMsg || j.TransCode || r.status) };
+    return j.Data ? await ecpgDecrypt(cfg, j.Data) : { RtnCode: -1, RtnMsg: "no data" };
+  } catch (e) {
+    return { RtnCode: -1, RtnMsg: "network " + String(e && e.message || e).slice(0, 80) };
+  } finally { clearTimeout(tm); }
+}
+function ecpgParams(d) {   // 綠界站內付的結果 → ecpayApplyPaid 認得的欄位
+  const oi = d && d.OrderInfo || {};
+  return { MerchantTradeNo: String(oi.MerchantTradeNo || ""), RtnCode: String(d && d.RtnCode), TradeAmt: String(oi.TradeAmt || ""), TotalAmount: String(oi.TradeAmt || ""), TradeNo: String(oi.TradeNo || ""), PaymentDate: String(oi.PaymentDate || ""), PaymentType: String(oi.PaymentType || "Credit_CreditCard") };
+}
+async function ecpgApply(env, d, src) {
+  const p = ecpgParams(d);
+  if (!p.MerchantTradeNo) return null;
+  const oRaw = await env.CODES.get(orderKey(p.MerchantTradeNo));
+  const o = oRaw ? JSON.parse(oRaw) : null;
+  if (!o || o.payVia !== "ecpg") { console.log("ecpg-apply not-ecpg", p.MerchantTradeNo, src); return null; }
+  if (p.RtnCode === "1" && Number(o.amount) !== Number(p.TradeAmt)) { console.log("ecpg-apply amount", p.MerchantTradeNo, p.TradeAmt, o.amount); return null; }
+  await ecpayApplyPaid(env, p);
+  return o;
+}
+async function handleEcpgPay(request, env) {   // App 按「付款」：拿 PayToken 建交易
+  let b;
+  try { b = JSON.parse(await request.text()); } catch { return json({ ok: false, message: "bad request" }, 400, request, env); }
+  const no = String(b.no || "").slice(0, 20), payToken = String(b.payToken || "").slice(0, 64), email = String(b.email || "").trim().toLowerCase();
+  const oRaw = no ? await env.CODES.get(orderKey(no)) : null;
+  const o = oRaw ? JSON.parse(oRaw) : null;
+  if (!o || o.payVia !== "ecpg" || o.email !== email) return json({ ok: false, message: "找不到這筆付款，請重新按付款。還沒扣款。" }, 404, request, env);
+  if (o.status === "paid") return json({ ok: true, paid: true }, 200, request, env);
+  if (o.status !== "pending") return json({ ok: false, message: "這筆付款已經取消，請重新按付款。還沒扣款。" }, 409, request, env);
+  const cfg = ecpgConfig(env);
+  if (!cfg) return json({ ok: false, message: "站内付款還沒開通" }, 503, request, env);
+  const r = await ecpgCall(cfg, "CreatePayment", { PayToken: payToken, MerchantTradeNo: no }, 3e4);
+  console.log("ecpg-pay", no, r.RtnCode, r.RtnMsg || "", r.ThreeDInfo && r.ThreeDInfo.ThreeDURL ? "3d" : "");
+  if (String(r.RtnCode) !== "1") return json({ ok: false, message: String(r.RtnMsg || "付款沒有成功").slice(0, 80) + "。可以換一張卡再試。" }, 402, request, env);
+  if (r.ThreeDInfo && r.ThreeDInfo.ThreeDURL) return json({ ok: true, threeD: String(r.ThreeDInfo.ThreeDURL) }, 200, request, env);
+  await ecpgApply(env, r, "ecpg-pay");
+  return json({ ok: true, paid: true }, 200, request, env);
+}
+async function handleEcpgNotify(request, env) {   // 綠界伺服器通知（ReturnURL），一定要回 1|OK
+  let j = null;
+  try { j = JSON.parse(await request.text()); } catch (e) { console.log("ecpg-notify bad-body"); return new Response("0|Bad", { status: 400 }); }
+  const cfg = ecpgConfig(env);
+  if (!cfg || !j || !j.Data) return new Response("0|Bad", { status: 400 });
+  let d;
+  try { d = await ecpgDecrypt(cfg, j.Data); } catch (e) { console.log("ecpg-notify decrypt-error"); return new Response("0|Decrypt", { status: 400 }); }   // 解得開＝真的是綠界用這組金鑰送的
+  console.log("ecpg-notify", d.OrderInfo && d.OrderInfo.MerchantTradeNo, d.RtnCode);
+  await ecpgApply(env, d, "ecpg-notify");
+  return new Response("1|OK", { headers: { "content-type": "text/plain" } });
+}
+async function handleEcpgResult(request, env) {   // 3D 驗證完，綠界把人送回來（瀏覽器 POST ResultData）→ 記結果，再回 App
+  let back = ECPAY_PLAYER_URL, d = null;
+  try {
+    const f = new URLSearchParams(await request.text()), raw = f.get("ResultData") || "";
+    const cfg = ecpgConfig(env);
+    let j = null;
+    try { j = JSON.parse(raw); } catch (e) {}
+    if (cfg && j && j.Data) d = await ecpgDecrypt(cfg, j.Data);   // 沒加密的不信，等伺服器通知或 App 自己來問
+    console.log("ecpg-result", d && d.OrderInfo && d.OrderInfo.MerchantTradeNo, d && d.RtnCode);
+    if (d) { const o = await ecpgApply(env, d, "ecpg-result"); if (o && o.ecpgBack) back = o.ecpgBack; }
+  } catch (e) { console.log("ecpg-result error", String(e && e.message || e).slice(0, 80)); }
+  return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="background:#080809;color:#F3EEEA;font:17px -apple-system,sans-serif;display:grid;place-items:center;min-height:90vh">回到 App…<script>location.replace(' + JSON.stringify(back) + ")</script>", { headers: { "content-type": "text/html; charset=utf-8" } });
+}
+/* PAY1：付款後自動解鎖。建單時給這台手機一組高熵領取密鑰（只存在它的 localStorage），
+   付款成功後拿回來換 email＋兌換碼，再走原本的 /verify 解鎖。沒付成功就只回「還在確認」。
+   兌換碼與購買資訊照舊寄 email 當備份。 */
+async function handleOrderClaim(request, env) {
+  let b;
+  try { b = JSON.parse(await request.text()); } catch { return json({ ok: false, message: "bad request" }, 400, request, env); }
+  const no = String(b.tradeNo || "").trim(), claim = String(b.claim || "").trim();
+  if (!/^SKY[A-Z0-9]{5,17}$/.test(no) || !/^[A-Za-z0-9_-]{43}$/.test(claim)) return json({ ok: false, message: "not found" }, 404, request, env);
+  const oRaw = await env.CODES.get(orderKey(no));
+  const o = oRaw ? JSON.parse(oRaw) : null;
+  if (!o || !o.claimHash) return json({ ok: false, message: "not found" }, 404, request, env);
+  if (Date.now() - Date.parse(o.createdAt || 0) > 864e5) return json({ ok: false, message: "expired" }, 410, request, env);
+  const tries = Number(o.claimTries || 0);
+  if (tries > 60) return json({ ok: false, message: "too many" }, 429, request, env);
+  const hash = await digest("skyclaim|" + no + "|" + claim);
+  if (hash !== o.claimHash) {
+    o.claimTries = tries + 1;
+    await env.CODES.put(orderKey(no), JSON.stringify(o));
+    return json({ ok: false, message: "not found" }, 404, request, env);
+  }
+  if (o.status !== "paid" || !o.redeemCode) return json({ ok: true, status: "pending" }, 202, request, env);
+  return json({ ok: true, status: "paid", email: o.email, code: o.redeemCode, productId: o.productId, emailSent: !!o.emailSent }, 200, request, env);
 }
 async function handleCardsSave(request, env) {
   let body;
@@ -1564,6 +1714,10 @@ var worker_default = {
     if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders(request, env) });
     if (url.pathname === "/ecpay/create" && (request.method === "GET" || request.method === "POST")) return handleEcpayCreate(request, env, url);
     if (url.pathname === "/ecpay-notify" && request.method === "POST") return handleEcpayNotify(request, env);
+    if (url.pathname === "/ecpg/pay" && request.method === "POST") return handleEcpgPay(request, env);   // m-ecpg 站內付 2.0
+    if (url.pathname === "/ecpg-notify" && request.method === "POST") return handleEcpgNotify(request, env);
+    if (url.pathname === "/ecpg-result" && request.method === "POST") return handleEcpgResult(request, env);
+    if (url.pathname === "/order/claim" && request.method === "POST") return handleOrderClaim(request, env);   // PAY1：付款後自動解鎖
     if (url.pathname === "/stripe-webhook" && request.method === "POST") return handleStripeWebhook(request, env);
     if (url.pathname === "/verify" && request.method === "POST") return handleVerify(request, env);
     if (url.pathname === "/track" && request.method === "GET") return handleTrack(request, env, url);
