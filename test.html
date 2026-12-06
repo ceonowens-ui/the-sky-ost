@@ -199,6 +199,7 @@ window.SKY_BACK = (function () {
   });
   return { push: push, done: done };
 })();</script>
+<script src="ecpg-sheet.js?v=E1"></script><!-- m-ecpg（CÉON 12/06）：綠界站內付 2.0 的付款面板（從下方滑上來、刷卡欄位在 App 裡）；只有 test.html 載入 -->
 <script src="stats-track.js?v=S3"></script><!-- B292T：匿名使用統計埋點（只在 test.html；送到獨立 the-sky-stats Worker） -->
 <link rel="stylesheet" href="b283-local.css?v=166ed99512a1">
 <script>/* B266T／B267T（只在 test.html）：主畫面 App 第一次打開，整頁還在下載時就先開始「接上收藏」。
@@ -7565,7 +7566,14 @@ window.ALBUM_SWITCH = {
       title: "升級全解鎖 · 補 NT$" + (P.upgradePrice || 500),
       desc: "解鎖 SIGNAL 私訊頻道＋全部獨家影片（含未來更新，頻道至 2027/2，時程暫定）。兌換碼會寄到這個信箱。",
       needConsent: true
-    }, function (email) { goEcpay(P.productKeyUpgrade || "upgrade-799", email); });
+    }, function (email) {
+      var upk = P.productKeyUpgrade || "upgrade-799", uname = "升級全解鎖";
+      if (PAYDEMO) { if (albumPayDemo(upk, P.upgradePrice || 500, uname)) return; }
+      /* m-ecpg：升級也走同一個付款面板（同樣的東西改一次，專輯／全解鎖／升級都一起） */
+      goEcpay(upk, email, "", { ms: 15000, live: function () { return true; },
+        fail: function (k, msg) { toast(msg || "付款頁未能開啟，請確認網路後再試", 4200); },
+        sheet: function (j) { if (!albumPaySheet(j, email, { name: uname, onPaid: function () { payClaimRun(); } })) toast("付款面板載入失敗，請重新整理這一頁再試", 4200); } });
+    });
   });
 
   /* ---------- OWN · Digital Album Pass（收藏卡）---------- */
@@ -7826,7 +7834,7 @@ window.ALBUM_SWITCH = {
         fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: T261 ? "test.html" : "" }),   /* PAY1：付完款回到同一頁（主站白名單） */
+          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: T261 ? "test.html" : "", origin: location.origin, ...(ctl.sheet ? { embed: 1 } : {}) }),   /* PAY1：付完款回到同一頁（主站白名單）。m-ecpg：embed＝在 App 的面板裡刷卡 */
           signal: ac ? ac.signal : undefined
         }).then(function (r) {
           if (dead()) throw { gone: 1 };
@@ -7835,6 +7843,12 @@ window.ALBUM_SWITCH = {
           return r.text();
         }).then(function (html) {
           if (dead()) throw { gone: 1 };
+          /* m-ecpg：後台支援站內付 → 回的是 JSON，不是綠界表單；把付款面板叫起來，人不離開 App。
+             後台還沒支援（或這台拿不到 Token）→ 回的還是表單，照原本整頁跳綠界，流程完全不變。 */
+          if (ctl.sheet && html && html.charAt(0) === "{") {
+            var j = null; try { j = JSON.parse(html); } catch (e) {}
+            if (j && j.ok && j.ecpg) { clearTimeout(tmo); payOrderSet(j.ecpg.no, j.claim || ""); ctl.sheet(j); return; }
+          }
           var doc = new DOMParser().parseFromString(html, "text/html");
           var form = doc.querySelector("form");
           if (!form) throw { net: 1 };
@@ -9457,6 +9471,13 @@ window.ALBUM_SWITCH = {
      回站後拿去 POST /order/claim：主站只在「綠界通知驗簽成功、商品金額訂單都對」時才回 email＋兌換碼（JSON body），
      再走原本的 redeemAny→/verify 解鎖。pending＝通知還沒到 → 有限次重試；查不到／過期／被鎖 → 改走原本「請查看信箱輸入兌換碼」。
      不相信回站網址上的任何參數；兌換碼與購買資訊照舊寄 email 當備份。 */
+  /* m-ecpg：站內付的建單是 JSON 回來的（不是綠界表單），領取資訊直接記下來 */
+  function payOrderSet(tradeNo, claim) {
+    try {
+      if (!/^SKY[A-Z0-9]{5,17}$/.test(tradeNo || "") || !/^[A-Za-z0-9_-]{43}$/.test(claim || "")) return;
+      var m = lsGet(PAYK, null); if (!m) return; m.tno = tradeNo; m.cl = claim; lsSet(PAYK, m);
+    } catch (e) {}
+  }
   function payOrderKeep(doc) {
     try { var j = doc.getElementById("sky-order"); if (!j) return; var o = JSON.parse(j.textContent || "{}");
       if (!/^SKY[A-Z0-9]{5,17}$/.test(o.tradeNo || "") || !/^[A-Za-z0-9_-]{43}$/.test(o.claim || "")) return;
@@ -9671,6 +9692,30 @@ window.ALBUM_SWITCH = {
     if (ts && !ts.classList.contains("hidden")) { ts.classList.add("hidden"); try { history.pushState(Object.assign({}, history.state || {}, { a2ck: 1 }), ""); } catch (e) {} return; }
     A276.popping = true; a2CkClose(); A276.popping = false;
   });
+  /* ---------- m-ecpg（CÉON 12/06）：專輯付款面板（從畫面下方滑上來，刷卡欄位在 App 裡） ----------
+     後台回 JSON（站內付）→ 開面板；後台還沒開通 → 照原本整頁跳綠界，流程不變。
+     付款成功後走原本的 PAY1：拿這台手機的領取密鑰換兌換碼，自動解鎖（兌換碼照舊也會寄到信箱）。
+     ?paydemo=1 ＝只看畫面的預覽：不建單、不連綠界、不扣款，欄位預先填綠界公布的測試卡號。 */
+  var PAYDEMO = T261 && /[?&]paydemo=1(&|$)/.test(location.search);
+  function albumPayApi() { return ((CFG.api && CFG.api.workerBaseUrl) || "").replace(/\/$/, ""); }
+  function albumPaySheet(j, email, o) {
+    if (!window.ecpgSheet) return false;
+    window.ecpgSheet.open({
+      token: j.ecpg.token, server: j.ecpg.server, no: j.ecpg.no, amount: j.ecpg.amount,
+      item: (o && o.name) || j.ecpg.item, sub: window.SKY_LANG === "en" ? "Subtotal" : "小計", email: email,
+      payUrl: albumPayApi() + "/ecpg/pay", z: 115020,
+      cancelUrl: "", demo: !!j.demo, en: window.SKY_LANG === "en",
+      banner: function (t) { toast(t, 3600); },
+      onCancel: function () { if (o && o.onCancel) o.onCancel(); },
+      onPaid: function () { if (o && o.onPaid) o.onPaid(); },
+      onThreeD: function (u) { location.href = u; }
+    });
+    return true;
+  }
+  /* 預覽：不碰後台，直接拿一組假的訂單資料把面板畫出來給 CÉON 看 */
+  function albumPayDemo(pk, price, name) {
+    return albumPaySheet({ demo: true, ecpg: { token: "", server: "Stage", no: "SKYDEMO0001", amount: Number(price) || 0, item: name || "" } }, "preview@example.com", { name: name, onPaid: function () { toast(window.SKY_LANG === "en" ? "Preview: no order was created and nothing was charged" : "預覽：沒有建立訂單，也沒有扣款", 3600); } });
+  }
   function a2CkGo() {
     if (A276.busy || !a2CkEl()) return;
     var v = ($("ck-e").value || "").trim().toLowerCase(), ok = true;
@@ -9681,6 +9726,7 @@ window.ALBUM_SWITCH = {
     else a2CkErr("c", "");
     if (!ok) { var first = !$("ck-err-e").hidden ? $("ck-e") : $("ck-c"); try { first.scrollIntoView({ block: "center", behavior: a2Reduce() ? "auto" : "smooth" }); } catch (e) {} try { first.focus({ preventScroll: true }); } catch (e) {} return; }   /* B335T（P2-10）：焦點到第一個錯誤欄位 */
     if (A276.o.preview) { a2CkStatus('<p class="ck-st-t">預覽</p><p>不會前往付款，也不會建立訂單。</p>'); return; }
+    if (PAYDEMO) { if (albumPayDemo(A276.o.pk, A276.o.price, A276.o.name)) { a2CkStatus(window.SKY_LANG === "en" ? '<p class="ck-st-t">Payment sheet preview</p><p>Look only: no order is created and nothing is charged.</p>' : '<p class="ck-st-t">預覽付款面板</p><p>只看畫面：沒有建立訂單，也不會扣款。</p>'); return; } }
     a2CkStatus("");
     lsSet(NS + ":lastemail", v);   /* 與原本 askEmail 相同：記住，下次不用再打 */
     A276.busy = true;
@@ -9691,7 +9737,16 @@ window.ALBUM_SWITCH = {
     goEcpay(A276.o.pk, v, "", {
       ms: 15000,
       live: function () { return A276.att === att && !!a2CkEl(); },
-      fail: function (k, msg) { if (A276.att === att && a2CkEl()) a2CkFail(k, msg); }
+      fail: function (k, msg) { if (A276.att === att && a2CkEl()) a2CkFail(k, msg); },
+      /* m-ecpg：後台給了站內付 Token → 在結帳頁上面開付款面板（結帳頁留著，關掉面板就回到它） */
+      sheet: function (j) {
+        if (A276.att !== att || !a2CkEl()) return;
+        A276.busy = false;
+        var opened = albumPaySheet(j, v, { name: A276.o.name,
+          onCancel: function () { a2CkBtnReset(); },
+          onPaid: function () { a2CkClose(); payClaimRun(); } });
+        if (!opened) a2CkFail("http", "付款面板載入失敗，請重新整理這一頁再試。");
+      }
     });
   }
   /* 從綠界按「上一頁」回來（bfcache）：結帳頁還在 → 按鈕恢復可按，Email 不清掉 */
