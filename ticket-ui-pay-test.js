@@ -1012,6 +1012,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     ].join("\n");
     document.head.appendChild(st);
   }
+  /* P10（12/07，PR #28 回報「3D 驗證後面板卡住、X 關不掉」；跟 ecpay-paysheet 交付包同一個修法）：
+     跳去銀行 3D 頁前以前把面板標成「已結束」（done），在銀行頁按返回時 Safari 把整頁原封不動拿回來（bfcache），
+     面板還在、付款鈕還在轉圈，X 卻什麼都不做。現在跳轉前只記 leaving（關面板時不取消訂單），
+     頁面被拿回來時直接把面板收掉；付款狀態照舊由 resumePaying 接手。 */
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    var sh = document.getElementById("ecpg-sheet"), m = document.querySelector(".ecpg-mask");
+    if (sh) sh.remove(); if (m) m.remove();
+  });
   function ecpgBanner(t) { try { if (window.skyBanner) { window.skyBanner({ title: sxTr(t), ms: 3600 }); return; } } catch (e) {} toast(t); }
   function ecpgOpen(j, b, ev, pp, mc, email, cpb) {
     var g = j.ecpg, en = sxEN();
@@ -1034,12 +1043,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     sh.querySelector(".ecpg-it").textContent = g.item || "";
     sh.querySelector(".ecpg-st").textContent = sn ? (en ? "Seat " : "座位 ") + sn : (en ? "Subtotal" : "小計");
     document.body.appendChild(mask); document.body.appendChild(sh);
-    requestAnimationFrame(function () { mask.classList.add("in"); sh.classList.add("in"); });
-    var payBtn = sh.querySelector(".ecpg-pay"), wait = sh.querySelector(".ecpg-wait"), done = false;
+    /* P10（12/07，跟 ecpay-paysheet 交付包同一個修法）：先強迫算一次起點（畫面外），再隔兩幀才加 .in。
+       只隔一幀時頁面一忙，起點還沒算出來，面板會直接出現在原地、不是從下面滑上來。 */
+    void sh.offsetHeight;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { mask.classList.add("in"); sh.classList.add("in"); }); });
+    var payBtn = sh.querySelector(".ecpg-pay"), wait = sh.querySelector(".ecpg-wait"), done = false, leaving = false;
     var close = function (cancel) {
       if (done) return; done = true;
       mask.classList.remove("in"); sh.classList.remove("in"); setTimeout(function () { mask.remove(); sh.remove(); }, 400);
-      if (cancel) { api("/ticket/order/cancel", { no: g.no, email: email }).catch(function () {}); try { localStorage.removeItem("tk:lastorder"); } catch (e) {} if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }
+      if (cancel && !leaving) { api("/ticket/order/cancel", { no: g.no, email: email }).catch(function () {}); try { localStorage.removeItem("tk:lastorder"); } catch (e) {} if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }
     };
     mask.addEventListener("click", function () { close(true); });
     sh.querySelector(".ecpg-x").addEventListener("click", function () { close(true); });
@@ -1068,7 +1080,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         fetch(C.api + "/ecpg/pay", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ no: g.no, payToken: info.PayToken, email: email }) })
           .then(function (r) { return r.json(); })
           .then(function (r) {
-            if (r && r.ok && r.threeD) { eSave(); try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {} done = true; pmGo(payBtn, function () { location.href = r.threeD; }); return; }
+            if (r && r.ok && r.threeD) { eSave(); try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {} leaving = true; pmGo(payBtn, function () { location.href = r.threeD; }); return; }
             if (r && r.ok && r.paid) { eSave(); pmDone(payBtn, function () { close(false); closeSheet(); awaitPurchase(b.evId, b.kind); }); return; }
             pmFail(payBtn); ecpgBanner(r && r.message || (en ? "Payment failed. Try another card." : "付款沒有成功，可以換一張卡再試。"));
           }).catch(function () { pmFail(payBtn); ecpgBanner(en ? "Network problem. Please try again." : "網路不穩，請再按一次付款。"); });
