@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>12/27 座位抽獎</title>
+<meta name="claude:search" content="手機用的現場座位抽獎。選好獎品後按抽獎，座位會跑燈，停在一個有買票的座位，顯示幾排幾號。可以設定每種獎品的數量、不在現場就重抽，並留下中獎名單。黑底金色，像電影院的座位圖。">
+<style>
+/* VOICE: 現場主持用，安靜、大字、一眼看懂
+   IDEA: 電影院座位圖＋開獎看板
+   PICTURE: 上方大大的「幾排幾號」，下面是整個影廳的座位圖，抽中的位子亮金色
+   COLOUR and TYPE: 黑底、CHANCE 金 #ecc67f、白字；Noto Sans TC
+   LAYOUT: 一欄：獎品 → 開獎看板 → 座位圖 → 按鈕 → 中獎名單 */
+:root{color-scheme:dark;--bg:#0a0a0b;--card:#17161a;--line:rgba(255,255,255,.16);--ink:#f3efe6;--dim:#b9b2a5;--gold:#ecc67f;--gold2:#b8913f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC",-apple-system,"PingFang TC",sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px;font-weight:700}
+.sub{color:var(--dim);font-size:15px;margin:0 0 16px}
+.prizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.pz{border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:10px 6px;text-align:center;font:inherit;cursor:pointer;min-height:76px}
+.pz b{display:block;font-size:16px;line-height:1.25}
+.pz span{display:block;font-size:15px;color:var(--dim);margin-top:4px}
+.pz[aria-pressed=true]{border-color:var(--gold);background:#231d12}
+.pz[aria-pressed=true] span{color:var(--gold)}
+.pz:disabled{opacity:.4}
+.board{border:1.5px solid var(--line);border-radius:22px;background:radial-gradient(120% 90% at 50% 0%,#2a2215,#121114 70%);padding:18px 14px 14px;text-align:center}
+.what{font-size:17px;color:var(--gold);min-height:26px}
+.seat{font-size:clamp(56px,17vw,88px);font-weight:800;line-height:1.1;letter-spacing:.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.seat.idle{color:#5a554c;font-size:clamp(34px,10vw,48px);font-weight:700;padding:14px 0}
+.seat.win{color:var(--gold);animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.85);opacity:.4}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.note{font-size:16px;color:var(--dim);min-height:24px}
+.map{margin:14px auto 2px;display:grid;gap:3px}
+.row{display:grid;grid-template-columns:repeat(4,1fr) 8px repeat(10,1fr) 8px repeat(4,1fr);gap:3px}
+.c{aspect-ratio:1/1.1;border-radius:3px;background:transparent}
+.c.s{background:#3a3833}.c.x{background:#1c1b1e}.c.out{background:#2a2015}.c.won{background:var(--gold2)}
+.c.hit{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.screen{height:4px;border-radius:4px;background:var(--gold2);margin:0 18% 10px;opacity:.8}
+.btns{display:grid;gap:10px;margin-top:14px}
+button.big{min-height:64px;border:0;border-radius:32px;background:var(--gold);color:#1a1408;font-family:inherit;font-weight:700;font-size:24px;line-height:1;cursor:pointer}
+button.big:disabled{background:#3a3833;color:#8a8478}
+button.ghost{min-height:52px;border:1.5px solid var(--line);border-radius:26px;background:none;color:var(--ink);font-family:inherit;font-weight:600;font-size:18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h2{font-size:20px;margin:26px 0 10px}
+.list{display:grid;gap:8px}
+.w{display:grid;grid-template-columns:2.4em 1fr auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:17px}
+.w i{font-style:normal;color:var(--dim);text-align:right}
+.w b{font-size:19px}.w small{display:block;color:var(--dim);font-size:15px}
+.w.absent{opacity:.55}.w.absent b{text-decoration:line-through}
+.empty{color:var(--dim);font-size:16px}
+details{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}
+summary{font-size:17px;font-weight:600;cursor:pointer}
+.set{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;margin-top:12px}
+.set input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#0f0e11;color:var(--ink);font-family:inherit;font-size:16px;padding:0 10px}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:none;color:var(--ink);font-size:22px;cursor:pointer}
+.step output{min-width:2em;text-align:center;font-size:18px;font-weight:700}
+.toggle{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:16px}
+.toggle input{width:24px;height:24px;accent-color:var(--gold)}
+.danger{margin-top:16px;width:100%}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:9}
+.dlg.on{display:flex}
+.dlg div{background:#1d1c20;border:1px solid var(--line);border-radius:20px;padding:20px;max-width:360px;width:100%;text-align:center}
+.dlg p{font-size:18px;margin:0 0 16px}
+.dlg .btns{grid-template-columns:1fr 1fr}
+@media (prefers-reduced-motion:reduce){.seat.win{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>12/27 座位抽獎</h1>
+  <p class="sub" id="sub"></p>
+
+  <div class="prizes" id="prizes"></div>
+
+  <section class="board" aria-live="polite">
+    <div class="what" id="what"></div>
+    <div class="seat idle" id="seat">按下面抽獎</div>
+    <div class="note" id="note"></div>
+    <div class="map" id="map" aria-hidden="true"></div>
+  </section>
+
+  <div class="btns">
+    <button class="big" id="go">抽獎</button>
+    <button class="ghost" id="redo" hidden>這位不在現場，重抽</button>
+  </div>
+
+  <h2 id="lh">中獎名單</h2>
+  <div class="list" id="list"></div>
+  <div class="btns"><button class="ghost" id="copy">複製中獎名單</button></div>
+
+  <details>
+    <summary>設定獎品和規則</summary>
+    <div id="sets"></div>
+    <label class="toggle"><input type="checkbox" id="one" checked> 同一個人（一起買的票）只能中一次</label>
+    <button class="ghost danger" id="reset">全部清除，重新開始</button>
+  </details>
+</div>
+
+<div class="dlg" id="dlg"><div><p id="dlgt"></p><div class="btns"><button class="ghost" id="no">取消</button><button class="big" id="yes" style="min-height:52px;font-size:18px">確定</button></div></div></div>
+
+<script>
+{
+const DATA = [["2-1", 1], ["2-2", 2], ["2-3", 3], ["2-4", 4], ["2-5", 5], ["2-6", 6], ["2-7", 5], ["2-8", 7], ["2-9", 8], ["2-10", 9], ["2-11", 10], ["2-12", 11], ["2-13", 12], ["2-15", 13], ["2-16", 13], ["2-17", 14], ["2-18", 15], ["3-1", 16], ["3-2", 17], ["3-3", 17], ["3-4", 18], ["3-5", 19], ["3-6", 20], ["3-7", 21], ["3-8", 22], ["3-9", 23], ["3-10", 5], ["3-11", 24], ["3-12", 25], ["3-13", 26], ["3-14", 27], ["3-15", 28], ["3-16", 29], ["3-17", 30], ["4-5", 19], ["4-6", 31], ["4-7", 5], ["4-8", 32], ["4-9", 33], ["4-10", 34], ["4-11", 35], ["4-12", 36], ["4-13", 37], ["5-2", 9], ["5-3", 38], ["5-4", 38], ["5-5", 19], ["5-6", 39], ["5-7", 9], ["5-8", 40], ["5-9", 40], ["5-10", 34], ["5-11", 41], ["5-12", 42], ["5-13", 43], ["5-14", 44], ["5-15", 45], ["5-16", 46], ["5-17", 47], ["5-18", 47], ["6-1", 48], ["6-2", 49], ["6-3", 5], ["6-4", 50], ["6-5", 51], ["6-6", 52], ["6-7", 53], ["6-8", 54], ["6-9", 55], ["6-10", 56], ["6-11", 57], ["6-12", 42], ["6-13", 58], ["6-15", 59], ["6-16", 53], ["6-17", 47], ["6-18", 47], ["7-1", 11], ["7-2", 11], ["7-3", 11], ["7-4", 60], ["7-5", 61], ["7-7", 62], ["7-9", 63], ["7-10", 64], ["7-11", 15], ["7-12", 65], ["7-13", 66], ["7-14", 67], ["7-17", 68], ["7-18", 68], ["8-5", 69], ["8-6", 69], ["8-8", 70], ["8-9", 71], ["8-12", 72], ["8-13", 73], ["8-15", 74], ["8-16", 74], ["9-4", 75], ["9-5", 76], ["9-8", 77], ["9-9", 77], ["9-10", 77], ["9-11", 77], ["9-12", 77], ["9-13", 11], ["9-14", 11], ["9-15", 78], ["9-16", 78], ["9-17", 78], ["9-18", 78], ["10-10", 79]];
+const AT = "12/10 18:00";
+const r = (a, b) => Array.from({length: b - a + 1}, (_, i) => a + i);
+const ROWS = {1: [...r(1,6), ...r(13,18)], 11: r(5,16)};
+for (let x = 2; x <= 10; x++) ROWS[x] = x % 2 ? r(1,18) : [...r(1,13), ...r(15,18)];
+const SOLD = new Map(DATA.map(([s, g]) => [s, g]));
+const name = s => { const [a, b] = s.split("-"); return a + " 排 " + b + " 號"; };
+const KEY = "chance-1227-lottery-" + AT;   // 座位資料更新後換新的紀錄，測試時抽的不會留到正式那天
+const DEF = {prizes: [{id: "apm", name: "APM 商品", n: 13}, {id: "dm", name: "簽名 DM", n: 6}, {id: "stand", name: "人形立牌", n: 1}], one: true, wins: [], cur: "apm"};
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { st = null; }
+if (!st || !st.prizes) st = JSON.parse(JSON.stringify(DEF));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const valid = () => st.wins.filter(w => !w.absent);
+const left = p => p.n - valid().filter(w => w.p === p.id).length;
+let rolling = false, last = null;
+
+// 座位圖
+const cells = {};
+$("map").innerHTML = '<div class="screen"></div>' + Object.keys(ROWS).map(x => {
+  let h = '<div class="row">';
+  for (let s = 1; s <= 18; s++) {
+    if (s === 5 || s === 15) h += "<i></i>";
+    const k = x + "-" + s, has = ROWS[x].includes(s);
+    h += '<i class="c' + (has ? (SOLD.has(k) ? " s" : " x") : "") + '" data-k="' + k + '"></i>';
+  }
+  return h + "</div>";
+}).join("");
+document.querySelectorAll(".c[data-k]").forEach(c => cells[c.dataset.k] = c);
+
+function pool() {
+  const used = new Set(st.wins.map(w => w.s));
+  const groups = new Set(valid().map(w => SOLD.get(w.s)));
+  return DATA.map(d => d[0]).filter(s => !used.has(s) && !(st.one && groups.has(SOLD.get(s))));
+}
+function paintMap(hit) {
+  const won = new Set(valid().map(w => w.s)), out = new Set(st.wins.filter(w => w.absent).map(w => w.s));
+  for (const k in cells) { const c = cells[k]; c.classList.toggle("won", won.has(k)); c.classList.toggle("out", out.has(k)); c.classList.toggle("hit", k === hit); }
+}
+function render() {
+  const total = st.prizes.reduce((a, p) => a + p.n, 0), done = valid().length;
+  $("sub").textContent = "已抽 " + done + " / " + total + " 位｜座位資料 " + AT + "｜可抽 " + pool().length + " 個座位";
+  if (!st.prizes.some(p => p.id === st.cur && left(p) > 0)) { const n = st.prizes.find(p => left(p) > 0); st.cur = n ? n.id : st.cur; }
+  $("prizes").innerHTML = st.prizes.map(p => '<button class="pz" data-id="' + p.id + '" aria-pressed="' + (p.id === st.cur) + '"' + (left(p) <= 0 ? " disabled" : "") + '><b>' + esc(p.name) + '</b><span>剩 ' + Math.max(0, left(p)) + ' / ' + p.n + '</span></button>').join("");
+  const cur = st.prizes.find(p => p.id === st.cur);
+  const canDraw = cur && left(cur) > 0 && pool().length > 0;
+  $("go").disabled = rolling || !canDraw;
+  $("go").textContent = !cur || left(cur) <= 0 ? (done >= total ? "全部抽完了" : "這個獎品抽完了") : pool().length ? "抽 " + cur.name : "沒有可以抽的座位";
+  if (!rolling && !last) { $("what").textContent = cur ? "下一個：" + cur.name : ""; }
+  $("redo").hidden = rolling || !last;
+  const ws = st.wins.slice().reverse();
+  $("list").innerHTML = ws.length ? ws.map((w, i) => '<div class="w' + (w.absent ? " absent" : "") + '"><i>' + (st.wins.length - i) + '</i><div><b>' + name(w.s) + '</b><small>' + esc(w.pn) + (w.absent ? "｜不在現場，已重抽" : "") + '</small></div><i>' + w.t + '</i></div>').join("") : '<p class="empty">還沒有人中獎。</p>';
+  $("sets").innerHTML = st.prizes.map((p, i) => '<div class="set"><input type="text" value="' + esc(p.name) + '" data-i="' + i + '" aria-label="獎品名稱"><div class="step"><button data-d="-1" data-i="' + i + '" aria-label="減一">−</button><output>' + p.n + '</output><button data-d="1" data-i="' + i + '" aria-label="加一">＋</button></div></div>').join("");
+  $("one").checked = st.one;
+  paintMap(last && last.s);
+  save();
+}
+function draw(again) {
+  const cur = st.prizes.find(p => p.id === st.cur);
+  const list = pool(); if (!cur || !list.length || rolling) return;
+  rolling = true; last = null; render();
+  const pick = list[rnd(list.length)];
+  const seat = $("seat"); seat.className = "seat"; $("note").textContent = ""; $("what").textContent = (again ? "重抽：" : "") + cur.name;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const steps = reduce ? 1 : 26; let i = 0;
+  const tick = () => {
+    if (i < steps - 1) { const s = list[rnd(list.length)]; seat.textContent = name(s); paintMap(s); i++; setTimeout(tick, 50 + i * i * 0.45); return; }
+    const t = new Date(); const w = {s: pick, p: cur.id, pn: cur.name, t: String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0")};
+    st.wins.push(w); last = w; rolling = false;
+    seat.textContent = name(pick); seat.className = "seat win";
+    $("note").textContent = "請 " + name(pick) + " 上台領獎";
+    render();
+  };
+  tick();
+}
+$("go").onclick = () => draw(false);
+$("redo").onclick = () => { if (!last) return; last.absent = true; last = null; draw(true); };
+$("prizes").onclick = e => { const b = e.target.closest(".pz"); if (!b || rolling) return; st.cur = b.dataset.id; last = null; const s = $("seat"); s.className = "seat idle"; s.textContent = "按下面抽獎"; $("note").textContent = ""; render(); };
+$("sets").onclick = e => { const b = e.target.closest("button[data-d]"); if (!b) return; const p = st.prizes[b.dataset.i]; const min = st.wins.filter(w => w.p === p.id && !w.absent).length; p.n = Math.max(min, Math.min(99, p.n + Number(b.dataset.d))); render(); };
+$("sets").onchange = e => { const t = e.target; if (t.dataset.i == null) return; const v = t.value.trim(); if (v) st.prizes[t.dataset.i].name = v; render(); };
+$("one").onchange = e => { st.one = e.target.checked; render(); };
+$("copy").onclick = async () => {
+  const txt = "12/27 座位抽獎 中獎名單\n" + valid().map((w, i) => (i + 1) + ". " + w.pn + "｜" + name(w.s) + "｜" + w.t).join("\n");
+  try { await navigator.clipboard.writeText(txt); $("copy").textContent = "已複製"; } catch (e) { $("copy").textContent = "這裡不能複製，請截圖"; }
+  setTimeout(() => $("copy").textContent = "複製中獎名單", 2000);
+};
+let onYes = null;
+const ask = (t, f) => { $("dlgt").textContent = t; onYes = f; $("dlg").classList.add("on"); };
+$("no").onclick = () => $("dlg").classList.remove("on");
+$("yes").onclick = () => { $("dlg").classList.remove("on"); if (onYes) onYes(); };
+$("reset").onclick = () => ask("確定要清除全部中獎紀錄，重新開始嗎？", () => { st = JSON.parse(JSON.stringify(DEF)); last = null; const s = $("seat"); s.className = "seat idle"; s.textContent = "按下面抽獎"; $("note").textContent = ""; render(); });
+render();
+}
+</script>
+</body>
+</html>
