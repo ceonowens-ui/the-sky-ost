@@ -7187,11 +7187,29 @@ window.ALBUM_SWITCH = {
   var pos = lsGet(LS.pos, {});
   /* B489T：跟正式版 B181 一樣——新歌插在 THE SKY 第一首，舊的播放位置往後移一格（只做一次，存檔帶 v:181），續播時間才不會套到別首 */
   if (CFG.albumId === "the-sky" && pos && typeof pos.cur === "number" && !pos.v) { pos.cur = pos.cur + 1; pos.v = 181; lsSet(LS.pos, pos); }
+  /* 12/13（CÉON：「每次進去都是一樣的歌，有點無聊」）：THE SKY 每次打開 App，第一首從新專輯用抽的，
+     主打歌籤多一點，而且跟上一次打開時的第一首不同；之後照專輯順序播，下一首／上一首不變。分享連結 ?track= 照舊。 */
+  var FIRST_WEIGHTS = { 1: 3, 5: 3, 2: 2, 3: 2, 4: 2 };   /* 歌的 n → 籤數：I'm Sorry(n1)、無視(n5) 各 3；The SKY、Don't Wanna Wake Up、shooting star 各 2 */
+  var FIRST_IDX = (function () {
+    if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return -1;
+    var key = NS + ":firstN", lastN = "";
+    try { lastN = localStorage.getItem(key) || ""; } catch (e) {}
+    var pool = [], sum = 0;
+    TRACKS.forEach(function (t, i) { var w = FIRST_WEIGHTS[t.n] || 0; if (w > 0 && String(t.n) !== lastN) { pool.push([i, w]); sum += w; } });
+    if (!pool.length) return -1;
+    var r = Math.random() * sum, k = 0;
+    while (k < pool.length - 1 && (r -= pool[k][1]) >= 0) k++;
+    var i = pool[k][0];
+    try { localStorage.setItem(key, String(TRACKS[i].n)); } catch (e) {}
+    window.__firstSong = { n: TRACKS[i].n, title: TRACKS[i].title, last: lastN };
+    return i;
+  })();
   var state = {
     screen: "player",
     cur: (function () {   /* B340T（CÉON 10/29 14:27）：THE SKY 進 App 一律停在《I'M SORRY》（不再接上次的歌）；分享連結 ?track= 照舊 */
       var last = Math.max(0, Math.min(Number.isInteger(pos.cur) ? pos.cur : 0, TOTAL - 1));
       if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return last;
+      if (FIRST_IDX >= 0) return FIRST_IDX;   /* 12/13：每次開 App 抽第一首 */
       var i = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40（CÉON 12/01「直接播這一首」）：新歌〈無視〉取代 I'M SORRY */
       if (i < 0) i = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); });
       return i >= 0 ? i : last;
@@ -13522,7 +13540,7 @@ window.ALBUM_SWITCH = {
      本來就控制影音的地方（播放鍵、迷你播放列、進度條、歌詞／待播面板、加主畫面教學影片、SIGNAL 影音）不搶，避免重複播放或互相打架。 */
   (function () {
     if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return;
-    var idx = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40：第一次碰螢幕播〈無視〉 */
+    var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
     var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
