@@ -74,6 +74,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
  * ===================================================================== */
 (function () {
   "use strict";
+  /* SV1（CÉON 12/13「外面的那個顯示是對的，但是要把字放在中間」）：SHOP 生日會卡片的「已售完」字放中間。
+     這顆平常是「立即購票｜價格」（左右分開），售完只剩一段字就靠左了。購票流程裡暫時灰掉的「選擇票種」「確認座位」沒動 */
+  (function () {
+    if (document.getElementById("sv1-center")) return;
+    var st = document.createElement("style"); st.id = "sv1-center";
+    st.textContent = "html[data-cta-style] .sv3 .sv3-go.sv3-buy.sv3-sold,.sv3 .sv3-go.sv3-buy.sv3-sold{justify-content:center!important}";
+    (document.head || document.documentElement).appendChild(st);
+  })();
   /* B528T（mobile-native：在 iPhone 模擬器實測，iPhone Safari 從綠界按上一頁回來，結帳頁的捲動位置會被歸零〔離開時 484、回來 0〕，桌機 Chrome 不會）
      英文版：離開時記住結帳頁捲到哪，回來第一時間放回去。這段要最早登記，才會在其他「回來就重畫」的程式之前跑 */
   (function () {
@@ -1677,7 +1685,7 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
           '<div class="sv3-sec-hd"><span class="sv3-sec-num bd">' + esc(T.secTickets) + '</span><i class="sv3-sec-line"></i></div>' +
           '<button class="sv3-block" data-act="' + (_soldSeat ? 'seat-view' : 'open-buy') + '" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut && !_soldSeat ? ' disabled' : '') + '>' +   /* SV1：選位場次售完 → 卡片可以按，打開只能看的座位圖 */
             '<div class="sv3-grid"><div><h2 class="sv3-block-h">' + esc(evName) + '</h2>' + (ev && !_soldOut ? '<p class="sv3-lead">這一次，我們見面吧。</p>' : '') + '</div><div class="sv3-ticket">' + sv3TicketSVG(ev) + '</div></div><p class="sv3-block-m sky-event-facts">' + [evDate ? esc(evDate + ' · 台北時間') : (ev || !S.loading ? '時間待公布' : ''), evVenue ? esc(evVenue) : '', evCapacity ? esc(evCapacity) : '', evPrice].filter(Boolean).join('<br>') + '</p>' +
-            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
+            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + (_soldOut ? ' sv3-sold' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
             (_pre ? cdBoxes('sv3-cdb') + '<span class="pv-gold">' + (sxEN() ? 'See the seat map & event' : '先看座位圖與活動') + ' <i>›</i></span>' : '') +
             (_soldSeat ? '<span class="pv-gold">' + (sxEN() ? 'View the seat map' : '看座位圖') + ' <i>›</i></span>' : '') +   /* SV1 */   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
           '</button>' +
