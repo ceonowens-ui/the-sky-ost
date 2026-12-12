@@ -1,4 +1,4 @@
-/* SV1（只有 test.html 載入，CÉON 12/13）：ticket-ui-shop-design-lock.js 的測試副本＋「生日會售完後座位圖只能看、標出自己的位子」。搜尋 SV1 就是改的地方；轉正時把這幾段搬回 design-lock.js。 */
+/* SV1（只有 test.html 載入，CÉON 12/13）：ticket-ui-shop-design-lock.js 的測試副本＋「生日會售完後座位圖只能看（全部灰色）」＋「已售完」字置中。搜尋 SV1 就是改的地方；轉正時把這幾段搬回 design-lock.js。 */
 /* B283T-local: B282 preserved. SHOP summary now shows date, venue and capacity before sales. */
 /* B282T：還沒開賣時不公布票種詳情與票價（拿掉「查看票券詳情」、詳情視窗也不開）；開賣後自動恢復。 */
 /* B281T（只給 test.html 用的測試檔，b255／t280 原檔不動）：CHANCE 生日會票券頁改成 LA 版（照 10/21 示意圖）；樣式與字型／紙張素材在 ticket-la-t281.css（只有本檔載入）。
@@ -3502,8 +3502,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     else if (T && st.solo) b = '<button type="button" class="la-cta" data-act="buy-go">下一步 <small data-la-total>' + nt(preTotal(ev, T)) + '</small>' + ar + '</button>';
     else if (T) b = '<button type="button" class="la-cta" data-act="buy-go">立即購買 <small>' + nt(T.price) + '</small>' + ar + '</button>';
     else if (st.notOpen) { b = (seatEv(ev) ? '<button type="button" class="la-cta la-seatview pv-gold" data-act="seat-view">' + (sxEN() ? "View the seat map" : "先看座位圖") + ' <i>›</i></button>' : '') + cdBoxes('la-cdb'); }   /* B578T：購票頁也用倒數四格 */   /* B575T：只寫開賣時間；B576T：加倒數 */
-    else if (!any) b = (seatEv(ev) && st.soldOut ? '<button type="button" class="la-cta la-seatview pv-gold" data-act="seat-view">' + (sxEN() ? "View the seat map" : "看座位圖") + ' <i>›</i></button>' : '') +   /* SV1：售完後也能看座位圖 */
-      '<button type="button" class="la-cta ghost" data-act="open-wallet">' + (cv && st.soldOut ? (sxEN() ? 'Sold out · My tickets' : '已售完 · 我的票') : '我的票') + ar + '</button>';
+    else if (!any) b = '<button type="button" class="la-cta ghost" data-act="open-wallet">' + (cv && st.soldOut ? (sxEN() ? 'Sold out · My tickets' : '已售完 · 我的票') : '我的票') + ar + '</button>';
     else b = '<button type="button" class="la-cta" disabled>選擇票種</button>';
     return '<div class="la-foot">' + b + '</div>';
   }
@@ -3641,7 +3640,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (window.SkySeat) return cb();
     if (seatLoadQ) return void seatLoadQ.push(cb);
     seatLoadQ = [cb];
-    var sc = document.createElement("script"); sc.src = (C.base || "") + "seat-picker-seatview-test.js?v=SV1";   /* SV1（測試站）：售完只能看＋標出自己的位子，轉正時改回 seat-picker.js */   // B592（CÉON 11/24 轉正）：選位畫面最下面置中，多一行「剩 N 張」
+    var sc = document.createElement("script"); sc.src = (C.base || "") + "seat-picker-seatview-test.js?v=SV2";   /* SV1（測試站）：售完只能看、全部灰色，轉正時改回 seat-picker.js */   // B592（CÉON 11/24 轉正）：選位畫面最下面置中，多一行「剩 N 張」
     sc.onload = function () { var q = seatLoadQ || []; seatLoadQ = null; q.forEach(function (f) { try { f(); } catch (e) {} }); };
     sc.onerror = function () { var q = seatLoadQ || []; seatLoadQ = null; if (sc.parentNode) sc.parentNode.removeChild(sc); if (q.length === 1 && quiet) return; S.seatOpening = false; coReveal(); msg("#tk-bmsg", "座位圖載入失敗，請再試一次"); }; document.head.appendChild(sc);
   }
@@ -3716,17 +3715,15 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     });
   }
   /* B577T（CÉON 11/15「要，只能看」）：開賣前先看座位圖。不用登入、不能選、不佔位；點位子只提示開賣時間 */
-  /* SV1（CÉON 12/13「售票完成了…還是可以讓用戶點進去看他們的位置」）：全場售完後座位圖也能打開，只能看；
-     有票的人標出自己的位子（這一場有效票的 seatId，幾張都標）。有人退票、剩餘不是 0 就不算售完，照原本購票流程走 */
+  /* SV1（CÉON 12/13）：全場售完後座位圖也能打開，只能看、全部灰色，不標自己的位子。有人退票、剩餘不是 0 就不算售完，照原本購票流程走 */
   function seatSoldOut(ev) { var ts = (ev && ev.tiers) || []; return ts.length ? ts.every(function (t) { return t.left === 0; }) : !!ev && ev.left === 0; }
-  function seatMine(ev) { return validTickets().filter(function (t) { return t.eventId === ev.id && t.seatId; }).map(function (t) { return t.seatId; }); }
   function seatView(ev) {
     if (!ev || !seatEv(ev) || S.seatUI) return;
-    var T = (ev.tiers || [])[0] || {}, en = sxEN(), sold = seatSoldOut(ev), login = !!(S.session || unlockCreds());
+    var T = (ev.tiers || [])[0] || {}, en = sxEN(), sold = seatSoldOut(ev);
     seatLoad(function () {
       if (S.seatUI) return;
-      S.seatUI = SkySeat.open({ en: en, max: 1, price: Number(T.price) || 0, soldView: sold, mine: sold ? seatMine(ev) : [],
-        view: sold ? (en ? "Sold out. The seat map is view only." + (login ? "" : " Sign in to see your seat.") : "全場已售完，座位圖只能看" + (login ? "" : "。登入後會標出你的位子"))
+      S.seatUI = SkySeat.open({ en: en, max: 1, price: Number(T.price) || 0, soldView: sold,
+        view: sold ? (en ? "Sold out. The seat map is view only." : "全場已售完，座位圖只能看")
           : en ? "On sale Nov 22, 1 pm (Taipei). View only for now." : "11月22日下午1點準時開賣，現在只能看",
         viewTip: sold ? (en ? "Sold out. Seats can't be chosen." : "已售完，座位不能選") : en ? "Seats open at 1 pm on Nov 22 (Taipei)." : "11月22日下午1點開賣後才能選位",
         load: function () { return fetch(C.api + "/ticket/seats?event=" + encodeURIComponent(ev.id), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return seatCfgSet(ev.id, j); }); },

@@ -1,4 +1,4 @@
-/* SV1（測試站 test.html 專用，CÉON 12/13）：售完後座位圖只能看，有票的人看到自己的位子（o.mine、o.soldView）。轉正時把這幾段搬回 seat-picker.js。
+/* SV（測試站 test.html 專用，CÉON 12/13）：o.soldView＝全場售完，座位圖只能看、全部灰色（已售出），不標自己的位子。轉正時把這幾段搬回 seat-picker.js。
    選位畫面（CÉON 11/05）：購票時在座位圖點位子。只有場次設了 seatMap 才會載入。
    座位表、誰被買走都以後台 /ticket/seats 為準；這裡只負責顯示和選取，真正鎖位在建立付款時由後台決定。 */
 (function () {
@@ -46,8 +46,6 @@
 .sk-state button{display:block;margin:14px auto 0;min-height:44px;padding:0 20px;border:1px solid #ecc67f;border-radius:22px;background:none;color:#ecc67f;font:inherit;cursor:pointer}\
 @media (prefers-reduced-motion:reduce){.sk-msg{transition:none}}\
 .sk-view{display:block;color:#e7c98a;font-size:16px;font-weight:600;line-height:1.45}\
-.sk-s.me,.sk-s.me:disabled{background:#ecc67f;border:1px solid #ecc67f;color:#1d1915;cursor:pointer}\
-.sk-mine{display:block;margin-top:6px;font-size:18px;font-weight:700;line-height:1.45;color:#ecc67f}\
 .sk-sold .sk-leg{gap:16px;font-size:15px}.sk-sold .sk-leg i{width:16px;height:16px}";
 
   var rowName = {};   // 顯示用排名，由後台給（第 1 排＝A）
@@ -59,10 +57,9 @@
     var goneTx = function (ids) { var n = ids.map(name).join(o.en ? ", " : "、"), many = ids.length > 1; return o.en ? n + (many ? " were" : " was") + " just taken. Pick another seat you like." : n + (many ? " 這些位置" : " 這個位置") + "剛被選走了，再挑一個喜歡的位置吧。"; };
     if (!document.getElementById("sk-seat-css")) { var st = document.createElement("style"); st.id = "sk-seat-css"; st.textContent = CSS; document.head.appendChild(st); }
     var en = !!o.en, T = en
-      ? { title: "Choose seats", back: "Back", L: "Left", C: "Center", R: "Right", screen: "SCREEN", exit: "ENTRANCE", free: "Open", shut: "Not for sale", on: "Yours", off: "Taken", mine: "Your seat", none: "Pick a seat you love. We’ll meet you there.", left: function (n) { return n + (n > 1 ? " seats" : " seat") + " left"; }, ok: "Confirm", seats: " seats", seat: " seat", max: "Up to " + o.max + " per order", wheel: "Wheelchair seats are not sold online. Please contact the organizer.", fail: "Could not load the seat map.", retry: "Try again", load: "Loading seats…" }
-      : { title: "選擇座位", back: "返回", L: "左側", C: "中間", R: "右側", screen: "銀幕", exit: "出入口", free: "可選", shut: "不開放", on: "已選", off: "已售出", mine: "你的位子", none: "選一個喜歡的位置，我們在這裡見。", left: function (n) { return "剩 " + n + " 張"; }, ok: "確認", seats: " 個座位", seat: " 個座位", max: "一筆最多 " + o.max + " 張", wheel: "輪椅席不開放線上選位，請聯繫主辦", fail: "座位圖載入失敗", retry: "再試一次", load: "座位載入中…" };
+      ? { title: "Choose seats", back: "Back", L: "Left", C: "Center", R: "Right", screen: "SCREEN", exit: "ENTRANCE", free: "Open", shut: "Not for sale", on: "Yours", off: "Taken", none: "Pick a seat you love. We’ll meet you there.", left: function (n) { return n + (n > 1 ? " seats" : " seat") + " left"; }, ok: "Confirm", seats: " seats", seat: " seat", max: "Up to " + o.max + " per order", wheel: "Wheelchair seats are not sold online. Please contact the organizer.", fail: "Could not load the seat map.", retry: "Try again", load: "Loading seats…" }
+      : { title: "選擇座位", back: "返回", L: "左側", C: "中間", R: "右側", screen: "銀幕", exit: "出入口", free: "可選", shut: "不開放", on: "已選", off: "已售出", none: "選一個喜歡的位置，我們在這裡見。", left: function (n) { return "剩 " + n + " 張"; }, ok: "確認", seats: " 個座位", seat: " 個座位", max: "一筆最多 " + o.max + " 張", wheel: "輪椅席不開放線上選位，請聯繫主辦", fail: "座位圖載入失敗", retry: "再試一次", load: "座位載入中…" };
     if (o.view) T.title = en ? "Seat map" : "座位圖";   /* S12（CÉON 11/15）：開賣前「只能看」的座位圖：不能選、不佔位、沒有確認鈕 */
-    var mine = (o.mine || []).slice();   /* SV1：自己票上的位子（只在只能看的座位圖用） */
     var own = (o.own || []).slice(), sel = (o.selected || []).slice(), busy = {}, shut = {}, map = null, timer = 0, msgT = 0, closed = false;
     var el = document.createElement("div");
     el.className = "sk-seat" + (document.getElementById("tk-test-banner") ? " sk-tb" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", T.title);
@@ -71,18 +68,14 @@
       '<div class="sk-map"><div class="sk-state">' + T.load + '</div></div>' +
       '<div class="sk-leg"><span><i></i>' + T.free + '</span><span><i class="on"></i>' + T.on + '</span><span><i class="off"></i>' + T.off + '</span><span class="sk-shut" hidden><i class="x"></i>' + T.shut + '</span></div>' +
       '<div class="sk-foot"><div class="sk-left" hidden></div><div class="sk-sel" aria-live="polite"></div><button type="button" class="sk-ok" data-k="ok" disabled></button></div><div class="sk-msg" role="status"></div>';
-    if (o.soldView) {   /* SV1：售完只能看：沒有「可選」；「已選」改成「你的位子」，沒有票就不顯示 */
-      el.classList.add("sk-sold");
-      var lg = el.querySelectorAll(".sk-leg span");
-      lg[0].hidden = true; lg[1].lastChild.textContent = T.mine; lg[1].hidden = !mine.length;
-    }
     document.body.appendChild(el);
+    if (o.soldView) { el.classList.add("sk-sold"); var lg = el.querySelectorAll(".sk-leg span"); lg[0].hidden = lg[1].hidden = true; }   /* SV：圖例只留「已售出／不開放」 */
     var leftEl = el.querySelector(".sk-left"), leftT = 0, mapEl = el.querySelector(".sk-map"), selEl = el.querySelector(".sk-sel"), okEl = el.querySelector(".sk-ok"), msgEl = el.querySelector(".sk-msg"), tabs = el.querySelector(".sk-tabs");
     el.querySelector("h2").focus({ preventScroll: true });
 
     function say(t, ms) { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(function () { msgEl.classList.remove("on"); }, ms || 2600); }
     function foot() {
-      if (o.view) { selEl.innerHTML = '<span class="sk-view">' + o.view + '</span>' + (map && mine.length ? '<span class="sk-mine">' + T.mine + (en ? ": " : "　") + mine.slice().sort(order).map(name).join(en ? ", " : "、") + '</span>' : ''); okEl.hidden = true; okEl.style.display = "none"; return; }
+      if (o.view) { selEl.innerHTML = '<span class="sk-view">' + o.view + '</span>'; okEl.hidden = true; okEl.style.display = "none"; return; }
       var n = sel.length;
       var left = seatsLeft();   // B592（CÉON 11/24 轉正，測試 V2-6）：沒選位時，在提示下面寫還剩幾個位子（照座位圖現在的空位算，賣掉就跟著變）
       selEl.innerHTML = n ? sel.slice().sort(order).map(name).join(en ? ", " : "、") : "<small>" + T.none + "</small>" + (left > 0 ? '<span class="sk-remain">' + T.left(left) + "</span>" : "");
@@ -95,10 +88,9 @@
       Object.keys(map.rows).forEach(function (r) { (map.rows[r] || []).forEach(function (s) { var k = r + "-" + s; if (!shut[k] && !busy[k] && own.indexOf(k) < 0) c++; }); });
       return c;
     }
-    function isOff(id) { return mine.indexOf(id) >= 0 ? false : !!shut[id] || !!o.soldView || !!busy[id] && sel.indexOf(id) < 0; }   /* SV1：售完只能看時，除了自己的位子全部像已售出 */
     function seatBtn(id, r, s) {
-      var me = mine.indexOf(id) >= 0, x = !!shut[id] && !me, off = isOff(id);   // B452T：前四排不開放，不顯示座位號；SV1：自己的位子就算在不開放的排也照常顯示
-      return '<button type="button" class="sk-s' + (x ? " x" : "") + (me ? " me" : "") + '" data-k="seat" data-id="' + id + '" aria-pressed="' + (me || sel.indexOf(id) >= 0) + '" aria-label="' + name(id) + (me ? " " + T.mine : x ? " " + T.shut : "") + '"' + (off ? " disabled" : "") + ">" + (x ? "" : s) + "</button>";
+      var x = !!shut[id], off = x || !!o.soldView || !!busy[id] && sel.indexOf(id) < 0;   /* SV：售完全部灰色 */   // B452T：前四排不開放，不顯示座位號
+      return '<button type="button" class="sk-s' + (x ? " x" : "") + '" data-k="seat" data-id="' + id + '" aria-pressed="' + (sel.indexOf(id) >= 0) + '" aria-label="' + name(id) + (x ? " " + T.shut : "") + '"' + (off ? " disabled" : "") + ">" + (x ? "" : s) + "</button>";
     }
     function block(r, list, cols) {
       var h = list.map(function (s) { return seatBtn(r + "-" + s, r, s); });
@@ -126,8 +118,8 @@
     }
     function paint() {
       mapEl.querySelectorAll(".sk-s[data-id]").forEach(function (b) {
-        var id = b.getAttribute("data-id"), on = sel.indexOf(id) >= 0 || mine.indexOf(id) >= 0;
-        b.setAttribute("aria-pressed", String(on)); b.disabled = isOff(id);
+        var id = b.getAttribute("data-id"), on = sel.indexOf(id) >= 0;
+        b.setAttribute("aria-pressed", String(on)); b.disabled = !!shut[id] || !!o.soldView || !!busy[id] && !on;
       });
       foot();
     }
@@ -156,17 +148,11 @@
         if (closed) return;
         if (!j || !j.ok) throw 0;
         setBusy(j.busy);
-        if (first) { map = j; rowName = j.rowName || {}; (j.closed || []).forEach(function (k) { shut[k] = 1; }); el.querySelector(".sk-shut").hidden = !(j.closed || []).length; draw(); go(mineSide() || "C", true); } else paint();
+        if (first) { map = j; rowName = j.rowName || {}; (j.closed || []).forEach(function (k) { shut[k] = 1; }); el.querySelector(".sk-shut").hidden = !(j.closed || []).length; draw(); go("C", true); } else paint();
       }).catch(function () {
         if (closed || !first) return;
         mapEl.innerHTML = '<div class="sk-state">' + T.fail + '<button type="button" data-k="retry">' + T.retry + "</button></div>";
       });
-    }
-    function mineSide() {   /* SV1：一打開就捲到自己位子那一側 */
-      if (!mine.length || !map) return "";
-      var m = /^(\d+)-(\d+)$/.exec(mine.slice().sort(order)[0]); if (!m) return "";
-      var all = map.rows[m[1]] || [], n = Number(m[2]);
-      return all.length && all[0] > 4 ? "C" : n <= 4 ? "L" : n >= 15 ? "R" : "C";
     }
     function go(b, now) {
       var w = mapEl.scrollWidth - mapEl.clientWidth, mid = mapEl.querySelectorAll(".sk-blk")[1], x = b === "L" ? 0 : b === "R" ? w : mid ? Math.min(w, Math.max(0, mid.offsetLeft - 24)) : w / 2;
@@ -198,7 +184,7 @@
         if (document.startViewTransition && !calm) { try { document.startViewTransition(done); } catch (e3) { done(); } } else done();
         return; }
       if (k === "seat") {
-        if (o.view) { var vid = b.getAttribute("data-id"); return say(mine.indexOf(vid) >= 0 ? T.mine + (en ? ": " : "　") + name(vid) : (o.viewTip || o.view)); }   // S12：只能看；SV1：點自己的位子說是你的位子
+        if (o.view) return say(o.viewTip || o.view);   // S12：只能看
         var id = b.getAttribute("data-id"), i = sel.indexOf(id);
         if (i >= 0) sel.splice(i, 1);
         else if (acctLeft != null && acctLeft < o.max && sel.length >= acctLeft) return say(acctTx(), 4000);
