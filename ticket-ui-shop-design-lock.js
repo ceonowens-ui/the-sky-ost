@@ -73,6 +73,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
  * ===================================================================== */
 (function () {
   "use strict";
+  /* SV1（CÉON 12/13「外面的那個顯示是對的，但是要把字放在中間」）：SHOP 生日會卡片的「已售完」字放中間。
+     這顆平常是「立即購票｜價格」（左右分開），售完只剩一段字就靠左了。購票流程裡暫時灰掉的「選擇票種」「確認座位」沒動 */
+  (function () {
+    if (document.getElementById("sv1-center")) return;
+    var st = document.createElement("style"); st.id = "sv1-center";
+    st.textContent = "html[data-cta-style] .sv3 .sv3-go.sv3-buy.sv3-sold,.sv3 .sv3-go.sv3-buy.sv3-sold{justify-content:center!important}";
+    (document.head || document.documentElement).appendChild(st);
+  })();
   /* B528T（mobile-native：在 iPhone 模擬器實測，iPhone Safari 從綠界按上一頁回來，結帳頁的捲動位置會被歸零〔離開時 484、回來 0〕，桌機 Chrome 不會）
      英文版：離開時記住結帳頁捲到哪，回來第一時間放回去。這段要最早登記，才會在其他「回來就重畫」的程式之前跑 */
   (function () {
@@ -1645,6 +1653,7 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
     var evPrice = _minP ? '<span class="num">NT$' + _minP.toLocaleString('en-US') + '</span>' + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' and up' : ' 起') : (sxEN() ? ' each' : ' ／張')) : '';   // B460T：只有一種票價不寫「起」
     /* B250T：還沒開賣 → 先不放任何介紹，只留「入場票 · N 席」；開賣後自動恢復 */
     var _pre = ev && !_onSale && !_soldOut;
+    var _soldSeat = !!(ev && _soldOut && seatEv(ev));   /* SV1：選位場次售完，卡片改成打開只能看的座位圖 */
     /* B475T（CÉON 11/10）：12/27 生日會的 SHOP 背景換成生日會海報，跟舊照片一樣滿版、同樣位置。
        海報下方「CHANCE 生日會／日期／地點」那段裁掉不用，文字照舊。舊照片留著，別的場次照舊用。 */
     var _bg = ev && v2EvOk(ev.id, ev) ? BDAY_POSTER : A.portrait;
@@ -1673,10 +1682,11 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
         '</section>' +
         (ticketsVisible() ? '<section class="sv3-sec" id="sv3-tickets">' +
           '<div class="sv3-sec-hd"><span class="sv3-sec-num bd">' + esc(T.secTickets) + '</span><i class="sv3-sec-line"></i></div>' +
-          '<button class="sv3-block" data-act="open-buy" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut ? ' disabled' : '') + '>' +
+          '<button class="sv3-block" data-act="' + (_soldSeat ? 'seat-view' : 'open-buy') + '" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut && !_soldSeat ? ' disabled' : '') + '>' +   /* SV1：選位場次售完 → 卡片可以按，打開只能看的座位圖 */
             '<div class="sv3-grid"><div><h2 class="sv3-block-h">' + esc(evName) + '</h2>' + (ev && !_soldOut ? '<p class="sv3-lead">這一次，我們見面吧。</p>' : '') + '</div><div class="sv3-ticket">' + sv3TicketSVG(ev) + '</div></div><p class="sv3-block-m sky-event-facts">' + [evDate ? esc(evDate + ' · 台北時間') : (ev || !S.loading ? '時間待公布' : ''), evVenue ? esc(evVenue) : '', evCapacity ? esc(evCapacity) : '', evPrice].filter(Boolean).join('<br>') + '</p>' +
-            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
-            (_pre ? cdBoxes('sv3-cdb') + '<span class="pv-gold">' + (sxEN() ? 'See the seat map & event' : '先看座位圖與活動') + ' <i>›</i></span>' : '') +   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
+            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + (_soldOut ? ' sv3-sold' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
+            (_pre ? cdBoxes('sv3-cdb') + '<span class="pv-gold">' + (sxEN() ? 'See the seat map & event' : '先看座位圖與活動') + ' <i>›</i></span>' : '') +
+            (_soldSeat ? '<span class="pv-gold">' + (sxEN() ? 'View the seat map' : '看座位圖') + ' <i>›</i></span>' : '') +   /* SV1 */   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
           '</button>' +
         '</section>' +
         '<div class="sv3-divide"></div>' : '') +   /* B310T：票券區塊可隱藏 */
@@ -3629,7 +3639,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (window.SkySeat) return cb();
     if (seatLoadQ) return void seatLoadQ.push(cb);
     seatLoadQ = [cb];
-    var sc = document.createElement("script"); sc.src = (C.base || "") + "seat-picker.js?v=S13";   // B592（CÉON 11/24 轉正）：選位畫面最下面置中，多一行「剩 N 張」
+    var sc = document.createElement("script"); sc.src = (C.base || "") + "seat-picker.js?v=S14";   /* SV1（CÉON 12/13 轉正）：售完只能看、全部灰色 */   // B592（CÉON 11/24 轉正）：選位畫面最下面置中，多一行「剩 N 張」
     sc.onload = function () { var q = seatLoadQ || []; seatLoadQ = null; q.forEach(function (f) { try { f(); } catch (e) {} }); };
     sc.onerror = function () { var q = seatLoadQ || []; seatLoadQ = null; if (sc.parentNode) sc.parentNode.removeChild(sc); if (q.length === 1 && quiet) return; S.seatOpening = false; coReveal(); msg("#tk-bmsg", "座位圖載入失敗，請再試一次"); }; document.head.appendChild(sc);
   }
@@ -3704,14 +3714,17 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     });
   }
   /* B577T（CÉON 11/15「要，只能看」）：開賣前先看座位圖。不用登入、不能選、不佔位；點位子只提示開賣時間 */
+  /* SV1（CÉON 12/13）：全場售完後座位圖也能打開，只能看、全部灰色，不標自己的位子。有人退票、剩餘不是 0 就不算售完，照原本購票流程走 */
+  function seatSoldOut(ev) { var ts = (ev && ev.tiers) || []; return ts.length ? ts.every(function (t) { return t.left === 0; }) : !!ev && ev.left === 0; }
   function seatView(ev) {
     if (!ev || !seatEv(ev) || S.seatUI) return;
-    var T = (ev.tiers || [])[0] || {}, en = sxEN();
+    var T = (ev.tiers || [])[0] || {}, en = sxEN(), sold = seatSoldOut(ev);
     seatLoad(function () {
       if (S.seatUI) return;
-      S.seatUI = SkySeat.open({ en: en, max: 1, price: Number(T.price) || 0,
-        view: en ? "On sale Nov 22, 1 pm (Taipei). View only for now." : "11月22日下午1點準時開賣，現在只能看",
-        viewTip: en ? "Seats open at 1 pm on Nov 22 (Taipei)." : "11月22日下午1點開賣後才能選位",
+      S.seatUI = SkySeat.open({ en: en, max: 1, price: Number(T.price) || 0, soldView: sold,
+        view: sold ? (en ? "Sold out. The seat map is view only." : "全場已售完，座位圖只能看")
+          : en ? "On sale Nov 22, 1 pm (Taipei). View only for now." : "11月22日下午1點準時開賣，現在只能看",
+        viewTip: sold ? (en ? "Sold out. Seats can't be chosen." : "已售完，座位不能選") : en ? "Seats open at 1 pm on Nov 22 (Taipei)." : "11月22日下午1點開賣後才能選位",
         load: function () { return fetch(C.api + "/ticket/seats?event=" + encodeURIComponent(ev.id), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return seatCfgSet(ev.id, j); }); },
         onClose: function () { S.seatUI = null; } });
     });
@@ -4824,7 +4837,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (act === "buy-go") { var bev = buyEv(); if (!bev || !S.buySel) return; return seatGate(bev, function () { createOrder(bev.id, S.buySel); if (isSolo(bev)) { S.buy.mb = !!S.pre.mb; S.buy.mh = !!S.pre.mh; S.buy.mq = S.pre.mq || 1; mEnsure(bev.id, function () { var L = layerEl("checkout"), box = L && L.querySelector("#tkm-pre"); if (box && S.buy && S.buy.evId === bev.id) box.outerHTML = mPreRows(bev); }); } var goL = openLayer("checkout", seatEv(bev) ? { hold: true } : null); if (seatEv(bev)) seatOpen(); return goL; /* B500T：直接進座位圖 */ }); }
     if (act === "pre-m") return preMToggle(b.getAttribute("data-k"));
     if (act === "pre-mq") { var qev = buyEv(); if (!qev) return; S.pre.mq = Math.max(1, Math.min(mQ(qev.id, S.pre) + Number(b.getAttribute("data-d") || 0), mQMax(qev.id, S.pre))); hap(6); return preMToggle(""); }
-    if (act === "seat-view") { seatView(buyEv()); return; }   /* B577T */
+    if (act === "seat-view") { e.stopPropagation(); var sve = b.getAttribute("data-ev"); seatView(sve ? eventById(sve) : buyEv()); return; }   /* B577T；SV1：SHOP 卡片售完時帶 data-ev 直接開座位圖 */
     if (act === "buy-remind") { evReload();   /* B575T：不再跳登入，只重抓一次 */   /* B563T：按「尚未開賣」也重抓一次，開賣了下面那頁就會變 */ return; }
     if (act === "co-pay") { return startPayment(); }
     if (act === "co-terms") return coTermsTap();
