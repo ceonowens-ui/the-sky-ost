@@ -1,5 +1,4 @@
-/* SV（CÉON 12/13 轉正）：o.soldView＝全場售完，座位圖只能看、全部灰色（已售出），不標自己的位子。
-   選位畫面（CÉON 11/05）：購票時在座位圖點位子。只有場次設了 seatMap 才會載入。
+/* 選位畫面（CÉON 11/05）：購票時在座位圖點位子。只有場次設了 seatMap 才會載入。
    座位表、誰被買走都以後台 /ticket/seats 為準；這裡只負責顯示和選取，真正鎖位在建立付款時由後台決定。 */
 (function () {
   if (window.SkySeat) return;
@@ -45,8 +44,7 @@
 .sk-state{padding:60px 24px;text-align:center;color:#cfc8ba;font-size:15px;line-height:1.6}\
 .sk-state button{display:block;margin:14px auto 0;min-height:44px;padding:0 20px;border:1px solid #ecc67f;border-radius:22px;background:none;color:#ecc67f;font:inherit;cursor:pointer}\
 @media (prefers-reduced-motion:reduce){.sk-msg{transition:none}}\
-.sk-view{display:block;color:#e7c98a;font-size:16px;font-weight:600;line-height:1.45}\
-.sk-sold .sk-leg{gap:16px;font-size:15px}.sk-sold .sk-leg i{width:16px;height:16px}";
+.sk-view{display:block;color:#e7c98a;font-size:16px;font-weight:600;line-height:1.45}";
 
   var rowName = {};   // 顯示用排名，由後台給（第 1 排＝A）
   function name(id) { var m = /^(\d+)-(\d+)$/.exec(id || ""); return !m ? "" : (rowName[m[1]] || m[1]) + m[2]; }
@@ -69,7 +67,6 @@
       '<div class="sk-leg"><span><i></i>' + T.free + '</span><span><i class="on"></i>' + T.on + '</span><span><i class="off"></i>' + T.off + '</span><span class="sk-shut" hidden><i class="x"></i>' + T.shut + '</span></div>' +
       '<div class="sk-foot"><div class="sk-left" hidden></div><div class="sk-sel" aria-live="polite"></div><button type="button" class="sk-ok" data-k="ok" disabled></button></div><div class="sk-msg" role="status"></div>';
     document.body.appendChild(el);
-    if (o.soldView) { el.classList.add("sk-sold"); var lg = el.querySelectorAll(".sk-leg span"); lg[0].hidden = lg[1].hidden = true; }   /* SV：圖例只留「已售出／不開放」 */
     var leftEl = el.querySelector(".sk-left"), leftT = 0, mapEl = el.querySelector(".sk-map"), selEl = el.querySelector(".sk-sel"), okEl = el.querySelector(".sk-ok"), msgEl = el.querySelector(".sk-msg"), tabs = el.querySelector(".sk-tabs");
     el.querySelector("h2").focus({ preventScroll: true });
 
@@ -89,7 +86,7 @@
       return c;
     }
     function seatBtn(id, r, s) {
-      var x = !!shut[id], off = x || !!o.soldView || !!busy[id] && sel.indexOf(id) < 0;   /* SV：售完全部灰色 */   // B452T：前四排不開放，不顯示座位號
+      var x = !!shut[id], off = x || !!busy[id] && sel.indexOf(id) < 0;   // B452T：前四排不開放，不顯示座位號
       return '<button type="button" class="sk-s' + (x ? " x" : "") + '" data-k="seat" data-id="' + id + '" aria-pressed="' + (sel.indexOf(id) >= 0) + '" aria-label="' + name(id) + (x ? " " + T.shut : "") + '"' + (off ? " disabled" : "") + ">" + (x ? "" : s) + "</button>";
     }
     function block(r, list, cols) {
@@ -119,7 +116,7 @@
     function paint() {
       mapEl.querySelectorAll(".sk-s[data-id]").forEach(function (b) {
         var id = b.getAttribute("data-id"), on = sel.indexOf(id) >= 0;
-        b.setAttribute("aria-pressed", String(on)); b.disabled = !!shut[id] || !!o.soldView || !!busy[id] && !on;
+        b.setAttribute("aria-pressed", String(on)); b.disabled = !!shut[id] || !!busy[id] && !on;
       });
       foot();
     }
