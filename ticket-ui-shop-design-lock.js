@@ -1653,7 +1653,7 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
     var evPrice = _minP ? '<span class="num">NT$' + _minP.toLocaleString('en-US') + '</span>' + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' and up' : ' 起') : (sxEN() ? ' each' : ' ／張')) : '';   // B460T：只有一種票價不寫「起」
     /* B250T：還沒開賣 → 先不放任何介紹，只留「入場票 · N 席」；開賣後自動恢復 */
     var _pre = ev && !_onSale && !_soldOut;
-    var _soldSeat = !!(ev && _soldOut && seatEv(ev));   /* SV1：選位場次售完，卡片改成打開只能看的座位圖 */
+    var _soldSeat = !!(ev && _soldOut && seatEv(ev));   /* SV2（CÉON 12/13 選 A）：選位場次售完，卡片照原本進活動頁（規則都在），活動頁底部才有「看座位圖」 */
     /* B475T（CÉON 11/10）：12/27 生日會的 SHOP 背景換成生日會海報，跟舊照片一樣滿版、同樣位置。
        海報下方「CHANCE 生日會／日期／地點」那段裁掉不用，文字照舊。舊照片留著，別的場次照舊用。 */
     var _bg = ev && v2EvOk(ev.id, ev) ? BDAY_POSTER : A.portrait;
@@ -1682,11 +1682,11 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
         '</section>' +
         (ticketsVisible() ? '<section class="sv3-sec" id="sv3-tickets">' +
           '<div class="sv3-sec-hd"><span class="sv3-sec-num bd">' + esc(T.secTickets) + '</span><i class="sv3-sec-line"></i></div>' +
-          '<button class="sv3-block" data-act="' + (_soldSeat ? 'seat-view' : 'open-buy') + '" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut && !_soldSeat ? ' disabled' : '') + '>' +   /* SV1：選位場次售完 → 卡片可以按，打開只能看的座位圖 */
+          '<button class="sv3-block" data-act="open-buy" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut && !_soldSeat ? ' disabled' : '') + '>' +   /* SV2：選位場次售完 → 卡片還是能按，進活動頁 */
             '<div class="sv3-grid"><div><h2 class="sv3-block-h">' + esc(evName) + '</h2>' + (ev && !_soldOut ? '<p class="sv3-lead">這一次，我們見面吧。</p>' : '') + '</div><div class="sv3-ticket">' + sv3TicketSVG(ev) + '</div></div><p class="sv3-block-m sky-event-facts">' + [evDate ? esc(evDate + ' · 台北時間') : (ev || !S.loading ? '時間待公布' : ''), evVenue ? esc(evVenue) : '', evCapacity ? esc(evCapacity) : '', evPrice].filter(Boolean).join('<br>') + '</p>' +
             '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + (_soldOut ? ' sv3-sold' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
             (_pre ? cdBoxes('sv3-cdb') + '<span class="pv-gold">' + (sxEN() ? 'See the seat map & event' : '先看座位圖與活動') + ' <i>›</i></span>' : '') +
-            (_soldSeat ? '<span class="pv-gold">' + (sxEN() ? 'View the seat map' : '看座位圖') + ' <i>›</i></span>' : '') +   /* SV1 */   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
+            (_soldSeat ? '<span class="pv-gold">' + (sxEN() ? 'See the event & seat map' : '看活動與座位圖') + ' <i>›</i></span>' : '') +   /* SV2 */   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
           '</button>' +
         '</section>' +
         '<div class="sv3-divide"></div>' : '') +   /* B310T：票券區塊可隱藏 */
@@ -3500,8 +3500,9 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (T && seatEv(ev)) b = '<button type="button" class="la-cta" data-act="buy-go">選擇座位 <small>' + nt(T.price) + '／張</small>' + ar + '</button>';   // B435T：選位場次先選位，張數由選的位子決定，這裡只寫單價
     else if (T && st.solo) b = '<button type="button" class="la-cta" data-act="buy-go">下一步 <small data-la-total>' + nt(preTotal(ev, T)) + '</small>' + ar + '</button>';
     else if (T) b = '<button type="button" class="la-cta" data-act="buy-go">立即購買 <small>' + nt(T.price) + '</small>' + ar + '</button>';
-    else if (st.notOpen) { b = (seatEv(ev) ? '<button type="button" class="la-cta la-seatview pv-gold" data-act="seat-view">' + (sxEN() ? "View the seat map" : "先看座位圖") + ' <i>›</i></button>' : '') + cdBoxes('la-cdb'); }   /* B578T：購票頁也用倒數四格 */   /* B575T：只寫開賣時間；B576T：加倒數 */
-    else if (!any) b = '<button type="button" class="la-cta ghost" data-act="open-wallet">' + (cv && st.soldOut ? (sxEN() ? 'Sold out · My tickets' : '已售完 · 我的票') : '我的票') + ar + '</button>';
+    else if (st.notOpen && !st.soldOut) { b = (seatEv(ev) ? '<button type="button" class="la-cta la-seatview pv-gold" data-act="seat-view">' + (sxEN() ? "View the seat map" : "先看座位圖") + ' <i>›</i></button>' : '') + cdBoxes('la-cdb'); }   /* B578T：購票頁也用倒數四格 */   /* B575T：只寫開賣時間；B576T：加倒數 */
+    else if (!any) b = (seatEv(ev) && st.soldOut ? '<button type="button" class="la-cta la-seatview pv-gold" data-act="seat-view">' + (sxEN() ? "View the seat map" : "看座位圖") + ' <i>›</i></button>' : '') +   /* SV2（CÉON 12/13）：售完後在活動頁看座位圖，跟開賣前「先看座位圖」同一顆 */
+      '<button type="button" class="la-cta ghost" data-act="open-wallet">' + (cv && st.soldOut ? (sxEN() ? 'Sold out · My tickets' : '已售完 · 我的票') : '我的票') + ar + '</button>';
     else b = '<button type="button" class="la-cta" disabled>選擇票種</button>';
     return '<div class="la-foot">' + b + '</div>';
   }
