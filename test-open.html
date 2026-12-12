@@ -7428,6 +7428,7 @@ window.ALBUM_SWITCH = {
     if (audio.paused) requestPlayback(); else { playbackRequest++; audio.pause(); }
   }
   function next() {
+    if (window.SkyMix && window.SkyMix.next()) return;   /* 12/13 混播：兩張專輯照籤數抽下一首（mix-play-test.js） */
     var i = state.cur;
     do { i = (i + 1) % TOTAL; } while (!skyPlayable(TRACKS[i]) && i !== state.cur);
     if (!skyPlayable(TRACKS[i])) { toast("其餘曲目需解鎖完整專輯"); return; }
@@ -7438,17 +7439,24 @@ window.ALBUM_SWITCH = {
   var _warmKey = "";
   function warmNext() {
     if (loopOne || !window.fetch) return;
-    var i = state.cur, n = 0;
-    do { i = (i + 1) % TOTAL; n++; } while (isLocked(TRACKS[i]) && n < TOTAL);
-    if (i === state.cur || isLocked(TRACKS[i])) return;
-    var k = state.cur + ">" + i; if (_warmKey === k) return; _warmKey = k;
-    var u = srcFor(TRACKS[i]); if (!u) return;
+    var i = state.cur, n = 0, u = "", from = state.cur;
+    var pk = window.SkyMix && window.SkyMix.peek();   /* 12/13 混播：先抽好下一首，再暖那一首 */
+    if (pk) {
+      from = pk.from; i = pk.album + ":" + pk.i;
+      if (pk.album === CFG.albumId) { if (isLocked(TRACKS[pk.i])) return; u = srcFor(TRACKS[pk.i]); } else u = pk.url || "";
+    } else {
+      do { i = (i + 1) % TOTAL; n++; } while (isLocked(TRACKS[i]) && n < TOTAL);
+      if (i === state.cur || isLocked(TRACKS[i])) return;
+      u = srcFor(TRACKS[i]);
+    }
+    var k = from + ">" + i; if (_warmKey === k) return; _warmKey = k;
+    if (!u) return;
     try {
       var ctl = window.AbortController ? new AbortController() : null;
       fetch(u, { mode: "no-cors", credentials: "omit", signal: ctl ? ctl.signal : undefined })
         .then(function () { if (ctl) ctl.abort(); }).catch(function () {});
       if (ctl) setTimeout(function () { try { ctl.abort(); } catch (e) {} }, 4000);
-      window.__warmNext = { from: state.cur, to: i, at: Date.now() };   /* 測試用（唯讀） */
+      window.__warmNext = { from: from, to: i, at: Date.now() };   /* 測試用（唯讀） */
     } catch (e) {}
   }
   audio.addEventListener("timeupdate", function () {
@@ -7457,6 +7465,7 @@ window.ALBUM_SWITCH = {
   });
   function prev() {
     if (audio.currentTime > 3) { audio.currentTime = 0; return; }
+    if (window.SkyMix && window.SkyMix.prev()) return;   /* 12/13 混播：照播過的順序往回 */
     var i = state.cur;
     do { i = (i - 1 + TOTAL) % TOTAL; } while (!skyPlayable(TRACKS[i]) && i !== state.cur);
     if (!skyPlayable(TRACKS[i])) return;
@@ -7659,6 +7668,7 @@ window.ALBUM_SWITCH = {
       seekSong: function (s) { var t = TRACKS[state.cur]; if (audio.__skyPreview && t && SKY_PREVIEW[t.n]) s -= (SKY_PREVIEW[t.n].start || 0); var d = audio.duration; if (!audio.src || !isFinite(d)) return; if (s < 0 || s > d) return; try { audio.currentTime = s; } catch (e) {} if (audio.paused) togglePlay(); fire(); },
       next: function () { next(); fire(); },
       prev: function () { prev(); fire(); },
+      warm: function () { warmNext(); },   /* 12/13 混播：BEFORE THE SKY 在播時也預熱抽好的下一首 */
       onTime: function (fn) { if (typeof fn === "function") audio.addEventListener("timeupdate", fn); },
       split: cpSplitLyrics, validTimes: cpValidTimes,   /* 第二個播放器（BEFORE THE SKY）解析歌詞用 */
       media: function () { try { updateMediaSession(); } catch (e) {} },   /* 主播放器重新出聲時把鎖定畫面拿回來 */
@@ -15805,6 +15815,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     A.addEventListener("ended", function () { var lb = document.getElementById("btn-loop"); if (lb && lb.classList.contains("on")) { try { A.currentTime = 0; } catch (e) {} A.play().catch(function () {}); return; } G.next(); });   /* 12/05：BEFORE THE SKY 也照「單曲重複」 */
     A.addEventListener("play", function () { if (window.skyFeedGuard) window.skyFeedGuard(A); });
     timeFns.forEach(function (fn) { A.addEventListener("timeupdate", fn); });
+    A.addEventListener("timeupdate", function () { var d = A.duration, m = window.__skyEngine; if (isFinite(d) && d > 30 && A.currentTime / d > 0.7 && m && m.warm) m.warm(); });   /* 12/13 混播：播到 70% 預熱下一首 */
     function media(t) {
       if (!("mediaSession" in navigator) || !t) return;
       try {
@@ -15839,8 +15850,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
       time: function () { var d = A.duration; return { t: A.currentTime || 0, d: isFinite(d) ? d : 0, song: A.currentTime || 0, preview: false }; },
       seek: function (s) { var d = A.duration; if (!A.src || !isFinite(d)) return; try { A.currentTime = Math.max(0, Math.min(s, d - 0.2)); } catch (e) {} fire(); },
       seekSong: function (s) { var d = A.duration; if (!A.src || !isFinite(d) || s < 0 || s > d) return; try { A.currentTime = s; } catch (e) {} if (A.paused) G.play(cur); fire(); },
-      next: function () { G.play((cur + 1) % N); },
-      prev: function () { if (A.currentTime > 3) { A.currentTime = 0; return; } G.play((cur - 1 + N) % N); },
+      next: function () { if (window.SkyMix && window.SkyMix.next()) return; G.play((cur + 1) % N); },   /* 12/13 混播 */
+      prev: function () { if (A.currentTime > 3) { A.currentTime = 0; return; } if (window.SkyMix && window.SkyMix.prev()) return; G.play((cur - 1 + N) % N); },
       onTime: function (fn) { A.addEventListener("timeupdate", fn); },
       lyrics: function (i, cb) {
         var t = cfg.tracks[i], m = window.__skyEngine; if (!t || !m || !m.split) { cb(null); return; }
@@ -17261,5 +17272,6 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 })();
 
 </script>
+<script src="mix-play-test.js?v=M1"></script><!-- 12/13 混播：新舊專輯照籤數混著播（只在測試頁） -->
 </body>
 </html>
