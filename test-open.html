@@ -180,6 +180,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <script src="app-i18n-en.js?v=B570T"></script>
 <script>/* V2-42（CÉON 12/01 定的英文歌名／介紹）：〈無視〉英文版顯示 PAY NO MIND。每一句歌詞（#cp-lyrics .cp-line）加進不翻譯名單，歌詞照原文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"無視":"PAY NO MIND","無視枷鎖 無視節奏":"Past the chains, past the beat."});</script>
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
+<script>/* 12/13 測試站：登入入口＋Face ID 的英文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"買過的專輯、票、SIGNAL 會自動打開。":"Albums, tickets and SIGNAL you bought open automatically.","用 Face ID 登入":"Sign in with Face ID","或用 Email 收驗證碼":"Or get a code by email","下次用 Face ID 登入？":"Use Face ID next time?","不用再收驗證碼，看一下手機就登入。":"No more codes. Just look at your phone to sign in.","好":"OK","先不要":"Not now","Face ID 登入":"Face ID sign-in","已開啟，看一下手機就登入":"On. Look at your phone to sign in","還沒開啟":"Not turned on","關掉 Face ID 登入？":"Turn off Face ID sign-in?","之後用 Email 收驗證碼登入。":"You'll sign in with an email code instead.","關掉":"Turn off","Face ID 設定好了":"Face ID is set up","下次打開登入，看一下手機就好。":"Next time, just look at your phone to sign in.","Face ID 沒有設定成功":"Face ID wasn't set up","這次還是用 Email 登入，之後可以在 OWN 再開。":"You're signed in with email. You can turn it on later in OWN.","Face ID 登入已關掉":"Face ID sign-in is off","再按一次「用 Face ID 登入」":"Tap \"Sign in with Face ID\" again","Face ID 沒有成功，請用 Email 收驗證碼":"Face ID didn't work. Get a code by email instead","沒有完成 Face ID，可以再試一次，或用 Email 收驗證碼":"Face ID wasn't finished. Try again or get a code by email","帳號":"Account"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
@@ -4658,6 +4659,19 @@ body.sky-agree-on #a2tip{visibility:hidden}
 #skyWN .wn-k{display:block;font:700 17px/1.4 -apple-system,"PingFang TC",sans-serif;color:#F0DCA8;margin-bottom:4px}
 #skyWN .wn-row p{margin:0;font:400 17px/1.6 -apple-system,"PingFang TC",sans-serif;color:#EFE8DC;text-shadow:0 1px 10px rgba(0,0,0,.6)}
 </style>
+<style id="fid-1213">/* 12/13 測試站（CÉON「都做，然后在测试板上先给我」）：A 試聽結束的登入鈕、B PLAY 右上角人頭、登入框的 Face ID */
+.sky-cta .sky-cta-login{flex:none;margin-top:14px;white-space:nowrap;font:500 16px/1 -apple-system,"PingFang TC",sans-serif;letter-spacing:.02em;color:#F7EFE3;padding:12px 20px;border-radius:999px;border:1px solid rgba(247,239,227,.32);background:rgba(20,16,14,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.sky-cta .sky-cta-login[hidden]{display:none!important}
+.sky-me{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + 12px);right:16px;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#F7EFE3;border:1px solid rgba(247,239,227,.28);background:rgba(20,16,14,.32);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sky-me svg{width:22px;height:22px}
+.sky-me.on{border:1.5px solid #D9B977;color:#F0DCA8}
+.sky-me img{width:100%;height:100%;object-fit:cover;display:block;visibility:visible!important;opacity:1!important;position:static!important;animation:none!important;transform:none!important;object-position:center!important}   /* 封面區的 img 預設藏起來（等封面載好），頭像不受影響 */
+.sky-me:active{transform:scale(.94)}
+.a2m .m-b.m-fidb{margin-top:14px}
+.a2m .m-b .m-fid{display:flex;align-items:center;justify-content:center;gap:10px}
+.a2m .m-fid svg{width:24px;height:24px;flex:none}
+.a2m .m-or{margin:20px 0 0;text-align:center;font-size:16px;color:#CFC6B8}
+</style>
 </head>
 <body>
 <script>/* B223V：登記所有 new Audio() 實例（只登記，不改行為），供迷你播放列讀播放狀態 */
@@ -4680,6 +4694,8 @@ body.sky-agree-on #a2tip{visibility:hidden}
         </div>
         <!-- 專輯切換指示點（左右滑也可切換；app.js 依 ALBUM_SWITCH 渲染） -->
         <div id="album-switch" class="hidden"></div>
+        <!-- 12/13 測試站 B：右上角人頭（沒登入＝開登入框；已登入＝頭像或金框人頭，點了到 OWN 帳號） -->
+        <button type="button" class="sky-me" id="sky-me" aria-label="帳號"></button>
       </div>
 
       <!-- Now Playing 毛玻璃卡片 -->
@@ -7290,16 +7306,22 @@ window.ALBUM_SWITCH = {
           '<i class="sky-cta-div" aria-hidden="true"></i><span class="sky-cta-txt">' + (window.SKY_LANG === "en" ? "Own This Album" : "擁有這張專輯") + '</span>' +
           '<svg class="sky-cta-arr" viewBox="0 0 20 12" aria-hidden="true" focusable="false"><path d="M1 6h17.2M13.2 1.4 18.2 6l-5 4.6" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
         c.querySelector(".sky-cta-go").addEventListener("click", function (e) { e.stopPropagation(); go("purchase"); });
+        if (host === "cover-card") {   /* 12/13 測試站 A：試聽聽完才出現「已購買？用 Email 登入」，按了開同一個 Email 驗證碼登入框 */
+          var lg = document.createElement("button"); lg.type = "button"; lg.className = "sky-cta-login"; lg.textContent = "已購買？用 Email 登入";
+          lg.addEventListener("click", function (e) { e.stopPropagation(); try { window.skyAcct.entry(); } catch (er) {} });
+          c.appendChild(lg);
+        }
         h.appendChild(c);
       }
       if (host === "cp-queue") { var rail = $("cp-carousel"); if (rail) { c.style.top = rail.offsetTop + "px"; c.style.height = rail.offsetHeight + "px"; } }
       c.hidden = false;
+      var lgb = c.querySelector(".sky-cta-login"); if (lgb) { var signed = false; try { signed = window.skyAcct.signedIn(); } catch (e) {} lgb.hidden = signed; }
       if (host === "cp-queue" && rail) { var card = rail.querySelector('[aria-pressed="true"]') || rail.children[0]; if (card && card.offsetWidth) c.querySelector(".sky-cta-go").style.maxWidth = Math.max(240, card.offsetWidth - 20) + "px"; }   /* B297T：TRACKS 頁不超出封面 */
       if (fresh) { var gb = c.querySelector(".sky-cta-go"); gb.classList.add("is-flash"); clearTimeout(gb.__ft); gb.__ft = setTimeout(function () { gb.classList.remove("is-flash"); }, 1000); }   /* B297T：試聽結束時玻璃亮 1 秒就恢復，不持續動畫 */
       skyCtaFit(c);
       if (host === "cover-card") {   /* B296T：按鈕放在畫面正中間；只有會蓋到下面歌名時才往上讓 */
         var nh = document.querySelector(".np-card .np-head"), cr = h.getBoundingClientRect(), go2 = c.querySelector(".sky-cta-go");
-        var bh = go2.offsetHeight || 66, pad = 48;
+        var lgv = c.querySelector(".sky-cta-login:not([hidden])"), bh = (go2.offsetHeight || 66) + (lgv ? lgv.offsetHeight + 14 : 0), pad = 48;   /* 12/13：下面多一顆登入鈕時一起算高度，不壓到歌名 */
         var limit = (nh ? nh.getBoundingClientRect().top : cr.bottom) - cr.top - 18;   /* 歌名上緣（相對封面）；B297T 間距 14→18，照設計圖 */
         var want = window.innerHeight / 2 - cr.top - bh / 2;                            /* 畫面正中間 */
         var top = Math.max(44, Math.min(want, limit - bh));
@@ -9679,6 +9701,7 @@ window.ALBUM_SWITCH = {
   function a2UnlockEl() { return $("a2unlock"); }
   function a2UnlockClose(silent) {
     var w = a2UnlockEl(); if (!w) return;
+    try { AC.entry = false; if (PKS.next) { var pn = PKS.next; PKS.next = null; PKS.reg = null; setTimeout(pn, 0); } } catch (e) {}   /* 12/13：從 A／B 打開的字只用這一次；問 Face ID 時按返回＝先不要，照原本接著做 */
     try { AC.after = ""; } catch (e) {}   /* V2-31：頁面關掉就忘掉「登入完要接著做什麼」，下次從別的入口登入才不會跑錯地方 */
     var pg = w.classList.contains("a2pg");
     try { if (window.visualViewport) { visualViewport.removeEventListener("resize", A267.vv); visualViewport.removeEventListener("scroll", A267.vv); } } catch (e) {}
@@ -9763,7 +9786,7 @@ window.ALBUM_SWITCH = {
       return;
     }
     /* V2-17（CÉON 11/29）：Email 驗證碼登入取代兌換碼。login＝輸入 Email；otp＝輸入 6 位數；nofind＝這個 Email 還沒有紀錄。兌換碼（form）留著當備用 */
-    if (state === "login" || state === "otp" || state === "nofind") { acctPaint(card, state, opt, badge + x, pg); return; }
+    if (state === "login" || state === "otp" || state === "nofind" || state === "pkask" || state === "pkoff") { acctPaint(card, state, opt, badge + x, pg); return; }
     var bad = state === "bad";
     card.innerHTML = badge + x + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3>' + (pg ? '<p class="m-s pg-sub">輸入購買時的 Email 與信中的兌換碼。</p>' : '') +
       '<form class="m-f" novalidate><label for="a2u-e">購買時的 Email</label><input id="a2u-e" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (bad ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
@@ -9786,6 +9809,10 @@ window.ALBUM_SWITCH = {
     if (a === "resend") { acctSend(true); return; }
     if (a === "buy") { a2UnlockClose(); try { go("purchase"); } catch (x) {} return; }
     if (a === "retry") { a2UnlockSubmit(A267.vals.e, A267.vals.c); return; }
+    if (a === "pk") { pkLogin(); return; }   /* 12/13 測試站：Face ID */
+    if (a === "pkyes") { pkYes(); return; }
+    if (a === "pkno") { pkNo(); return; }
+    if (a === "pkoffyes") { pkOff(); return; }
   }
   function a2UnlockGo() {
     var w = a2UnlockEl(); if (!w) return;
@@ -9861,13 +9888,26 @@ window.ALBUM_SWITCH = {
   function acctEsc(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function acctPaint(card, state, opt, head, pg) {
     var err = opt.err || "";
+    if (state === "pkask") {   /* 12/13 測試站：Email 驗證碼登入成功後問一次 */
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">下次用 Face ID 登入？</h3><p class="m-s pg-sub">不用再收驗證碼，看一下手機就登入。</p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="pkyes">好</button><button type="button" class="m-link" data-u="pkno">先不要</button></div>';
+      return;
+    }
+    if (state === "pkoff") {
+      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">關掉 Face ID 登入？</h3><p class="m-s pg-sub">之後用 Email 收驗證碼登入。</p>' +
+        '<div class="m-b"><button type="button" class="pri" data-u="pkoffyes">關掉</button><button type="button" class="m-link" data-u="close">先不要</button></div>';
+      return;
+    }
     if (state === "login") {
-      card.innerHTML = head + '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3><p class="m-s pg-sub">用購買時的 Email 登入，買過的專輯、SIGNAL 會自動打開。</p>' +
+      var fid = pkReady();
+      if (fid) pkPrep();
+      card.innerHTML = head + (AC.entry ? '<h3 id="a2u-t" class="m-t">用 Email 登入</h3><p class="m-s pg-sub">買過的專輯、票、SIGNAL 會自動打開。</p>' : '<h3 id="a2u-t" class="m-t">開啟你的專輯</h3><p class="m-s pg-sub">用購買時的 Email 登入，買過的專輯、SIGNAL 會自動打開。</p>') +
+        (fid ? '<div class="m-b m-fidb"><button type="button" class="pri m-fid" data-u="pk">' + PK_SVG + '用 Face ID 登入</button></div><p class="m-or">或用 Email 收驗證碼</p>' : '') +
         '<form class="m-f" novalidate><label for="a2u-le">Email</label><input id="a2u-le" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"' + (err ? ' aria-invalid="true" aria-describedby="a2u-err"' : '') + '>' +
         '<p class="m-err" id="a2u-err" role="alert"' + (err ? '' : ' hidden') + '><b>⚠ ' + acctEsc(err) + '</b></p>' +
-        '<div class="m-b"><button type="submit" class="pri">寄驗證碼給我</button><button type="button" class="m-link" data-u="form">我有兌換碼</button></div></form>';
+        '<div class="m-b"><button type="submit"' + (fid ? '' : ' class="pri"') + '>寄驗證碼給我</button><button type="button" class="m-link" data-u="form">我有兌換碼</button></div></form>';
       var le = card.querySelector("#a2u-le"); le.value = AC.e || A267.vals.e || acctKnownEmail();   /* V2-24：App 記得的 Email 直接帶入 */
-      if (opt.focus !== false) setTimeout(function () { try { le.focus({ preventScroll: true }); } catch (e) {} }, 40);
+      if (opt.focus !== false && !fid) setTimeout(function () { try { le.focus({ preventScroll: true }); } catch (e) {} }, 40);   /* 有 Face ID 時不先叫出鍵盤 */
       return;
     }
     if (state === "otp") {
@@ -9918,14 +9958,25 @@ window.ALBUM_SWITCH = {
     AC.busy = true; a2UnlockPaint("wait");
     acctPost("/ticket/login", { email: AC.e, otp: otp }).then(function (j) {
       if (!j || !j.ok || !j.session) { AC.busy = false; a2UnlockPaint("otp", { err: j && j.error === "otp_wrong" ? "驗證碼不對，請再看一次信" : j && j.error === "otp_expired" ? "驗證碼過期了，請按重寄" : "登入沒有成功，請再試一次" }); return; }
+      acctSignedIn(j, false);
+    }).catch(function () { AC.busy = false; a2UnlockPaint("otp", { err: "暫時連不上，請再試一次" }); });
+  }
+  /* 12/13：Email 驗證碼或 Face ID 登入成功後都走這裡（存登入→Email 登入的先問一次 Face ID→照原本把買過的打開） */
+  function acctSignedIn(j, viaPk) {
       try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
+      if (j.email) AC.e = j.email;
+      try { meIconPaint(); } catch (e) {}
+      if (viaPk) { AC.busy = false; acctAfterLogin(); return; }
+      pkMaybeAsk(acctAfterLogin);
+  }
+  function acctAfterLogin() {
+      AC.busy = true; if (a2UnlockEl()) a2UnlockPaint("wait");
       acctRestore(true, function (n, why) {
         AC.busy = false;
         if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
         if (why === "net" || why === "fail") { if (!a2UnlockEl()) a2UnlockOpen({ state: "login", focus: false, page: true }); a2UnlockPaint("login", { err: why === "fail" ? "找到你的購買，但這次沒有打開，請再試一次" : "暫時連不上，請再試一次", focus: false }); return; }
         if (!a2UnlockEl()) a2UnlockOpen({ state: "nofind", focus: false }); else a2UnlockPaint("nofind");
       });
-    }).catch(function () { AC.busy = false; a2UnlockPaint("otp", { err: "暫時連不上，請再試一次" }); });
   }
   /* 手上已經有的碼（已解鎖的手機）→ 記進帳號；不會改動這支手機的解鎖 */
   function acctHeld() {
@@ -9964,7 +10015,112 @@ window.ALBUM_SWITCH = {
       acctRestore(false);
     } catch (e) {}
   }, 4000);
-  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); } };
+  /* ---------- 12/13 測試站：Face ID／通行密鑰登入（測試後台 m116 /ticket/passkey/*）----------
+     設定：Email 驗證碼登入成功後問一次「下次用 Face ID 登入？」（手機不支援就不問）；OWN 設定也可以開／關。
+     登入：登入框最上面「用 Face ID 登入」（這支手機設定過才出現），不用打 Email；失敗、取消、後台不認得都回 Email 驗證碼。
+     iPhone 規定 Face ID 視窗要在手指按下的同一刻叫出來，所以 challenge 先拿好（5 分鐘內有效）。 */
+  var PKF = "sky:pk", PKA = "sky:pkAsk";
+  var PKS = { ok: null, opt: null, optAt: 0, optBusy: false, reg: null, next: null };
+  var PK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5a3.5 3.5 0 005 0"/></svg>';
+  function pkB2u(buf) { var u = new Uint8Array(buf), s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function pkU2b(s) { s = String(s).replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
+  function pkLS(k, v) { try { if (v === undefined) return localStorage.getItem(k) || ""; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return ""; }
+  (function () {   /* 這支手機能不能用 Face ID／Touch ID（不能就整套不出現） */
+    try {
+      if (!window.PublicKeyCredential || !navigator.credentials || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) { PKS.ok = false; return; }
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (v) { PKS.ok = !!v; }, function () { PKS.ok = false; });
+    } catch (e) { PKS.ok = false; }
+  })();
+  function pkReady() { return PKS.ok === true && pkLS(PKF) === "1"; }
+  function pkPrep() {   /* 先拿登入用的 challenge */
+    if (PKS.optBusy || (PKS.opt && Date.now() - PKS.optAt < 240000)) return;
+    PKS.optBusy = true;
+    acctPost("/ticket/passkey/login/options", {}).then(function (j) { PKS.optBusy = false; if (j && j.ok && j.options) { PKS.opt = j.options; PKS.optAt = Date.now(); } }, function () { PKS.optBusy = false; });
+  }
+  function pkLogin() {
+    var w = a2UnlockEl(); if (!w || AC.busy) return;
+    var o = PKS.opt; PKS.opt = null;
+    if (!o || Date.now() - PKS.optAt > 240000) { pkPrep(); a2UnlockPaint("login", { err: "再按一次「用 Face ID 登入」", focus: false }); return; }
+    var pr;
+    try { pr = navigator.credentials.get({ publicKey: { challenge: pkU2b(o.challenge), rpId: o.rpId, timeout: o.timeout || 120000, userVerification: "required", allowCredentials: [] } }); } catch (e) { pr = Promise.reject(e); }
+    pr.then(function (c) {
+      if (!c) throw new Error("none");
+      AC.busy = true; a2UnlockPaint("wait");
+      var r = c.response;
+      return acctPost("/ticket/passkey/login/verify", { response: { id: c.id, rawId: pkB2u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || undefined, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+        response: { clientDataJSON: pkB2u(r.clientDataJSON), authenticatorData: pkB2u(r.authenticatorData), signature: pkB2u(r.signature), userHandle: r.userHandle ? pkB2u(r.userHandle) : undefined } } }).then(function (j) {
+        if (j && j.ok && j.session) { a2st({ unlockVia: "passkey" }); acctSignedIn(j, true); return; }
+        AC.busy = false;
+        if (j && j.error === "unknown_credential") pkLS(PKF, null);   /* 後台不認得（被關掉、或不是這個後台建的）：這支手機也忘掉，之後不再出現按鈕 */
+        pkPrep(); a2UnlockPaint("login", { err: "Face ID 沒有成功，請用 Email 收驗證碼", focus: false });
+      });
+    }).catch(function (e) {
+      AC.busy = false; pkPrep();
+      if (a2UnlockEl()) a2UnlockPaint("login", { err: e && e.name === "NotAllowedError" ? "沒有完成 Face ID，可以再試一次，或用 Email 收驗證碼" : "Face ID 沒有成功，請用 Email 收驗證碼", focus: false });
+    });
+  }
+  /* Email 驗證碼登入成功後：手機支援、還沒設定、沒問過 → 問一次；其他情況直接 next() */
+  function pkMaybeAsk(next, force) {
+    if (PKS.ok !== true || (!force && (pkLS(PKF) === "1" || pkLS(PKA)))) { next(); return; }
+    acctPost("/ticket/passkey/reg/options", { session: acctSess() }).then(function (j) {
+      if (!j || !j.ok || !j.options) { next(); return; }
+      PKS.reg = j.options; PKS.next = next; AC.busy = false;
+      if (!a2UnlockEl()) a2UnlockOpen({ state: "pkask", focus: false }); else a2UnlockPaint("pkask");
+    }, function () { next(); });
+  }
+  function pkNext() { var n = PKS.next; PKS.next = null; PKS.reg = null; if (n) n(); }
+  function pkNo() { pkLS(PKA, "1"); pkNext(); }
+  function pkYes() {
+    var o = PKS.reg; if (!o) { pkNo(); return; }
+    pkLS(PKA, "1");
+    var pr;
+    try {
+      pr = navigator.credentials.create({ publicKey: { rp: o.rp, user: { id: pkU2b(o.user.id), name: o.user.name, displayName: o.user.displayName }, challenge: pkU2b(o.challenge), pubKeyCredParams: o.pubKeyCredParams, timeout: o.timeout || 120000,
+        excludeCredentials: (o.excludeCredentials || []).map(function (c) { return { type: "public-key", id: pkU2b(c.id), transports: c.transports }; }), authenticatorSelection: o.authenticatorSelection, attestation: "none" } });
+    } catch (e) { pr = Promise.reject(e); }
+    var ok = function () { pkLS(PKF, "1"); if (window.skyBanner) window.skyBanner({ id: "pkok", title: "Face ID 設定好了", body: "下次打開登入，看一下手機就好。" }); };
+    var bad = function () { if (window.skyBanner) window.skyBanner({ id: "pkbad", title: "Face ID 沒有設定成功", body: "這次還是用 Email 登入，之後可以在 OWN 再開。" }); };
+    pr.then(function (c) {
+      if (!c) throw new Error("none");
+      if (a2UnlockEl()) a2UnlockPaint("wait");
+      var r = c.response;
+      return acctPost("/ticket/passkey/reg/verify", { session: acctSess(), response: { id: c.id, rawId: pkB2u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || undefined, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
+        response: { clientDataJSON: pkB2u(r.clientDataJSON), attestationObject: pkB2u(r.attestationObject), transports: r.getTransports ? r.getTransports() : [] } } }).then(function (j) { if (j && j.ok) ok(); else bad(); });
+    }).catch(function () { bad(); }).then(function () { try { ownSetPaint(); } catch (e) {} pkNext(); });
+  }
+  function pkOff() {
+    var w = a2UnlockEl(); if (w) a2UnlockPaint("wait");
+    acctPost("/ticket/passkey/remove", { session: acctSess() }).catch(function () { return null; }).then(function () {
+      pkLS(PKF, null); PKS.opt = null;
+      if (a2UnlockEl()) a2UnlockClose(true);
+      if (window.skyBanner) window.skyBanner({ id: "pkoffok", title: "Face ID 登入已關掉", body: "之後用 Email 收驗證碼登入。" });
+      try { ownSetPaint(); } catch (e) {}
+    });
+  }
+  /* OWN 設定「Face ID 登入」那一列 */
+  function pkRowTap() {
+    if (!acctSess()) { a2OwnRedeemPage(); return; }
+    if (pkLS(PKF) === "1") { a2UnlockOpen({ state: "pkoff", focus: false }); return; }
+    pkMaybeAsk(function () { if (a2UnlockEl()) a2UnlockClose(true); }, true);
+  }
+  /* B：PLAY 右上角人頭 */
+  function meIconPaint() {
+    var b = $("sky-me"); if (!b) return;
+    var signed = !!acctSess(), av = signed ? pkLS("sky:avatar") : "";
+    b.classList.toggle("on", signed && !av);
+    b.innerHTML = av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 20.6c1.2-4 4.4-6.2 8.2-6.2s7 2.2 8.2 6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  }
+  function acctEntry() { AC.entry = true; a2OwnRedeemPage(); }   /* 從 A／B 打開：標題用「用 Email 登入」 */
+  try {
+    meIconPaint();
+    $("sky-me").addEventListener("click", function (e) {
+      e.stopPropagation(); try { hap(8); } catch (x) {}
+      if (!acctSess()) { acctEntry(); return; }
+      go("purchase");   /* 已登入：到 OWN，帳號那張卡在最上面 */
+      setTimeout(function () { var a = $("os-acc"); if (a) try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 350);
+    });
+  } catch (e) {}
+  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); }, entry: acctEntry, signedIn: function () { return !!acctSess(); } };
 
   /* V2-32（CÉON 12/01 改選 B，Figma「OWN 分頁（三個版本）」的 B）：已擁有專輯的 OWN 頁＝上面一列專輯（封面、名稱、播放鍵）＋兩組清單「我的專輯」「設定」。
      只重排畫面：按鈕的 id 和原本的功能都不變。 */
@@ -10064,7 +10220,8 @@ window.ALBUM_SWITCH = {
     share: '<path d="M12 15V4M12 4l-4 4M12 4l4 4M5 12v6.5A1.5 1.5 0 006.5 20h11a1.5 1.5 0 001.5-1.5V12"/>',
     swap: '<path d="M4 8h14M18 8l-3.5-3.5M18 8l-3.5 3.5M20 16H6M6 16l3.5-3.5M6 16l3.5 3.5"/>',
     star: '<path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/>',
-    play: '<path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" stroke="none"/>'
+    play: '<path d="M8 5.5v13l11-6.5-11-6.5z" fill="currentColor" stroke="none"/>',
+    face: '<path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 15.5a3.5 3.5 0 005 0"/>'
   };
   function osShown(id) { var b = $(id); return !!(b && !b.hidden && !b.classList.contains("hidden") && b.style.display !== "none"); }   /* 原本那顆按鈕有沒有出現（照原本的規則決定這一列要不要出現） */
   function osI(k, c) { return '<svg class="' + (c || "os-ic") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + OS_IC[k] + '</svg>'; }
@@ -10113,6 +10270,8 @@ window.ALBUM_SWITCH = {
     var pr = $("os-push"), canHome = !!(A2 && A2.mobile && !A2.standalone);
     pr.hidden = !pb && !(canHome && window.SKY_PUSH_ON);   /* B599：推播還沒開就不顯示這一列（以前點了只會叫人加入主畫面，加了又消失） */
     t("os-push", L("通知", "Notifications"), pb ? (pst === "已開啟" || pst === "On" ? L("已開啟，有新動態會告訴你", "On. We'll tell you about updates") : pst === "已關閉" || pst === "Off" ? L("已關閉", "Off") : L("還沒開啟", "Not turned on yet")) : L("加入主畫面後就能開啟", "Add to Home Screen first"));
+    var fr = $("os-fid"); if (fr) { fr.hidden = !(PKS.ok === true && acctSess()); t("os-fid", L("Face ID 登入", "Face ID sign-in"), pkLS(PKF) === "1" ? L("已開啟，看一下手機就登入", "On. Look at your phone to sign in") : L("還沒開啟", "Not turned on")); }   /* 12/13 測試站 */
+    try { meIconPaint(); } catch (e) {}
     t("os-rules", L("使用規則", "Rules & Policies"), L("專輯、票券與退費", "Album, tickets and refunds"));
     t("os-priv", L("隱私權政策", "Privacy Policy"), L("我們怎麼使用你的資料", "How we use your data"));
     var oh = $("om-home"); $("os-home").hidden = !!(oh && oh.hidden);
@@ -10145,7 +10304,7 @@ window.ALBUM_SWITCH = {
       '<div class="os-card">' + osRow("os-acard", "wallet") + osRow("os-share", "share") + osRow("os-xfer", "swap") + osRow("os-up", "star") + '</div>' +
       '<p class="os-note" id="os-xnote" hidden></p>' +
       '<p class="os-sec" id="os-sec2"></p>' +
-      '<div class="os-card">' + osRow("os-lang", "globe") + '<div class="os-seg" id="os-lang-seg" hidden><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></div>' + osRow("os-push", "bell") + '</div>' +
+      '<div class="os-card">' + osRow("os-lang", "globe") + '<div class="os-seg" id="os-lang-seg" hidden><button type="button" data-l="zh">中文</button><button type="button" data-l="en">English</button></div>' + osRow("os-push", "bell") + osRow("os-fid", "face") + '</div>' +
       '<div class="os-card">' + osRow("os-rules", "book") + osRow("os-priv", "doc") + '</div>' +
       '<div class="os-card">' + osRow("os-home", "home") + osRow("os-code", "ticket") + '</div>' +
       '<button type="button" class="os-out" id="os-out"></button>' +
@@ -10174,6 +10333,7 @@ window.ALBUM_SWITCH = {
       if ($("a2-push")) { clk("a2-push"); setTimeout(ownSetPaint, 1200); setTimeout(ownSetPaint, 5000); return; }
       if (window.skyBanner) window.skyBanner({ id: "ospush", title: window.SKY_LANG === "en" ? "Add to Home Screen first" : "先把 App 加入主畫面", body: window.SKY_LANG === "en" ? "Open it from your Home Screen, then turn on notifications here." : "從主畫面打開 App，再回到這裡開啟通知。", ms: 5000 });
     });
+    tap("os-fid", function () { pkRowTap(); });   /* 12/13 測試站：Face ID 開／關 */
     tap("os-rules", function () { if (window.__openTerms) window.__openTerms("rules"); });
     tap("os-priv", function () { if (window.__openTerms) window.__openTerms("privacy"); });
     tap("os-home", function () { clk("om-home"); });
@@ -13549,7 +13709,7 @@ window.ALBUM_SWITCH = {
     var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -16232,7 +16392,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i); notify();
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
