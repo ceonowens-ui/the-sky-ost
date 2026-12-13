@@ -7187,11 +7187,34 @@ window.ALBUM_SWITCH = {
   var pos = lsGet(LS.pos, {});
   /* B489T：跟正式版 B181 一樣——新歌插在 THE SKY 第一首，舊的播放位置往後移一格（只做一次，存檔帶 v:181），續播時間才不會套到別首 */
   if (CFG.albumId === "the-sky" && pos && typeof pos.cur === "number" && !pos.v) { pos.cur = pos.cur + 1; pos.v = 181; lsSet(LS.pos, pos); }
+  /* 12/13（CÉON：「每次進去都是一樣的歌，有點無聊」）：THE SKY 每次打開 App，第一首從新專輯用抽的，
+     主打歌籤多一點，而且跟上一次打開時的第一首不同；之後照專輯順序播，下一首／上一首不變。分享連結 ?track= 照舊。 */
+  var FIRST_WEIGHTS = { 1: 3, 5: 3, 2: 2, 3: 2, 4: 2 };   /* THE SKY 歌的 n → 籤數：I'm Sorry(n1)、無視(n5) 各 3；The SKY、Don't Wanna Wake Up、shooting star 各 2 */
+  var FIRST_OLD = "classics", FIRST_OLD_W = 1;            /* 舊專輯 BEFORE THE SKY 每首 1 籤（新歌還是比較常抽到） */
+  var FIRST_IDX = (function () {
+    if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return -1;
+    var key = NS + ":firstN", last = "";
+    try { last = localStorage.getItem(key) || ""; } catch (e) {}
+    var pool = [], sum = 0;
+    function add(album, i, w) { if (w > 0 && album + ":" + i !== last) { pool.push([album, i, w]); sum += w; } }
+    TRACKS.forEach(function (t, i) { add("the-sky", i, FIRST_WEIGHTS[t.n] || 0); });
+    var old = null; try { old = ALBUM_LIBRARY[FIRST_OLD]; } catch (e) {}
+    if (old && old.tracks && old.tracks.every(function (t) { return t.free && t.audioPath; })) old.tracks.forEach(function (t, i) { add(FIRST_OLD, i, FIRST_OLD_W); });
+    if (!pool.length) return -1;
+    var r = Math.random() * sum, k = 0;
+    while (k < pool.length - 1 && (r -= pool[k][2]) >= 0) k++;
+    var p = pool[k];
+    try { localStorage.setItem(key, p[0] + ":" + p[1]); } catch (e) {}
+    window.__firstSong = { album: p[0], i: p[1], last: last };
+    if (p[0] !== "the-sky") { window.__firstGuest = { album: p[0], i: p[1] }; return -1; }   /* 抽到舊歌：交給 BEFORE THE SKY 播放器（SkyOpen 那段） */
+    return p[1];
+  })();
   var state = {
     screen: "player",
     cur: (function () {   /* B340T（CÉON 10/29 14:27）：THE SKY 進 App 一律停在《I'M SORRY》（不再接上次的歌）；分享連結 ?track= 照舊 */
       var last = Math.max(0, Math.min(Number.isInteger(pos.cur) ? pos.cur : 0, TOTAL - 1));
       if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return last;
+      if (FIRST_IDX >= 0) return FIRST_IDX;   /* 12/13：每次開 App 抽第一首 */
       var i = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40（CÉON 12/01「直接播這一首」）：新歌〈無視〉取代 I'M SORRY */
       if (i < 0) i = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); });
       return i >= 0 ? i : last;
@@ -13522,7 +13545,8 @@ window.ALBUM_SWITCH = {
      本來就控制影音的地方（播放鍵、迷你播放列、進度條、歌詞／待播面板、加主畫面教學影片、SIGNAL 影音）不搶，避免重複播放或互相打架。 */
   (function () {
     if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return;
-    var idx = TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* V2-40：第一次碰螢幕播〈無視〉 */
+    if (window.__firstGuest) return;   /* 12/13：這次抽到舊歌 → 由 BEFORE THE SKY 播放器負責第一次碰螢幕就播 */
+    var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
     var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
@@ -15834,6 +15858,10 @@ body.sky-agree-on #a2tip{visibility:hidden}
         var p = A.play(); if (p && p.catch) p.catch(function () { fire(); });
         media(t); fire();
       },
+      cue: function (i) {   /* 12/13：開 App 抽到這首 → 主畫面先停在這首（不出聲），第一次碰螢幕再播 */
+        var t = cfg.tracks[i]; if (!t) return;
+        guestOn = true; cur = i; A.src = t.audioPath; fire();
+      },
       pause: function () { A.pause(); fire(); },
       onChange: function (fn) { if (typeof fn === "function") subs.push(fn); },
       time: function () { var d = A.duration; return { t: A.currentTime || 0, d: isFinite(d) ? d : 0, song: A.currentTime || 0, preview: false }; },
@@ -16197,6 +16225,29 @@ body.sky-agree-on #a2tip{visibility:hidden}
     depth: function () { return stack.length; }     /* 額外：測試用 */
   };
   try { window.dispatchEvent(new CustomEvent("skyopen:ready")); } catch (e) {}
+
+  /* 12/13：開 App 第一首抽到 BEFORE THE SKY → 主畫面先顯示那首，第一次碰螢幕就播（跟 THE SKY 第一首的做法一樣） */
+  (function () {
+    var f = window.__firstGuest; if (!f) return;
+    var g = guestFor(f.album); if (!g || !g.cue) return;
+    g.cue(f.i); notify();
+    var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
+    var SKIP = OWNS + ",#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
+    var armed = true;
+    function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
+    function kick(e) {
+      if (!armed) return;
+      if (window.__noAutoStart) { disarm(); return; }
+      var m = main();
+      if (!guestOn || g.cur() !== f.i || g.isPlaying() || (m && m.isPlaying())) { disarm(); return; }   /* 已經在播別的，或使用者自己選了別首 → 不管 */
+      var t = e.target && e.target.closest ? e.target : null;
+      if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }
+      disarm();
+      try { g.play(f.i); window.__autoStart = { at: Date.now(), via: e.type, album: f.album }; } catch (_) {}
+    }
+    document.addEventListener("touchend", kick, true);
+    document.addEventListener("click", kick, true);
+  })();
 
   /* ---------- 分頁島：開著時點任何分頁 → 先收 OPEN；PLAY 就停在主播放器，別的分頁收完再過去 ---------- */
   document.addEventListener("click", function (ev) {
