@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script>window.SKY_SW = "sw.js"; window.SKY_SW_SCOPE = "./"; window.SKY_PUSH_SRC = "prod";</script><!-- B602：推播用哪一支背景程式、訂閱記成哪一群 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <link rel="icon" href="assets/images/icon-32.png">
@@ -862,6 +863,10 @@ body.has-rpbar #screen-mood.feedwrap{padding-bottom:calc(168px + env(safe-area-i
 .nav-dot { position: absolute; top: 5px; right: 15px; width: 8px; height: 8px;
            border-radius: 50%; background: #FF5A76;
            box-shadow: 0 0 7px rgba(255,90,118,.85); pointer-events: none; }
+/* B602（V2-18，CÉON 11/29）：紅點改成數字（有幾則新的）；字 15px，不做小字 */
+.nav-dot.n { width: auto; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box; top: -2px; right: 4px;
+             border-radius: 12px; font: 700 15px/24px -apple-system, "PingFang TC", sans-serif; color: #fff; text-align: center;
+             box-shadow: 0 0 0 2px rgba(10,8,6,.92), 0 0 8px rgba(255,90,118,.7); }
 .tr-sub { margin-top: 3px; font-family: var(--font-label); font-size: 10.5px; letter-spacing: 1.5px;
           color: rgba(255,255,255,.45); }
 .tr-action { flex: none; display: flex; align-items: center; }
@@ -10562,19 +10567,30 @@ window.ALBUM_SWITCH = {
       .then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; });
   }
   function pushLive(op) { if (op && op !== P325.op) throw new Error("stale"); }
-  function pushOk() { return T261 && !window.SKY_LOCAL_PREVIEW && ("serviceWorker" in navigator) && !!window.PushManager && !!window.Notification; }
+  function pushOk() { return !window.SKY_LOCAL_PREVIEW && ("serviceWorker" in navigator) && !!window.PushManager && !!window.Notification; }
   function pushPerm() { try { return Notification.permission; } catch (e) { return "default"; } }
   function pushU8(s) { s = String(s || "").replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  /* B602（照 B598）：用正式的 sw.js（測試頁用自己的 sw-feedbadge-t.js）。問一下正在跑的背景程式會不會收推播：
+     舊版不會 → 不顯示「通知」、不訂閱；等粉絲按「有新版本」更新後才出現 */
+  function pushPing(reg) {
+    var w = reg && reg.active; if (!w || !window.MessageChannel) return Promise.resolve(false);
+    return new Promise(function (res) {
+      var ch = new MessageChannel(), t = setTimeout(function () { res(false); }, 2000);
+      ch.port1.onmessage = function (e) { clearTimeout(t); res(!!(e.data && e.data.push)); };
+      try { w.postMessage({ type: "PUSH_PING" }, [ch.port2]); } catch (e) { clearTimeout(t); res(false); }
+    });
+  }
   function pushReg() {
     if (P325.reg) return Promise.resolve(P325.reg);
-    return navigator.serviceWorker.register("sw-test.js", { scope: "./test.html" }).then(function (reg) {
-      P325.reg = reg;
+    return navigator.serviceWorker.register(window.SKY_SW || "sw.js", { scope: window.SKY_SW_SCOPE || "./" }).then(function (reg) {
       if (reg.active) return reg;
       return new Promise(function (res) {
         var w = reg.installing || reg.waiting; if (!w) return res(reg);
         var t = setTimeout(function () { res(reg); }, 8000);
         w.addEventListener("statechange", function () { if (w.state === "activated") { clearTimeout(t); res(reg); } });
       });
+    }).then(function (reg) {
+      return pushPing(reg).then(function (ok) { P325.swOk = ok; if (!ok) throw new Error("oldsw"); P325.reg = reg; return reg; });
     });
   }
   function pushKey() {
@@ -10584,7 +10600,7 @@ window.ALBUM_SWITCH = {
   function pushSave(sub, op) {
     pushLive(op);
     return pushFetchJSON(PUSH_BASE + "/subscribe", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sub: sub.toJSON(), src: "test", lang: window.SKY_LANG || "zh", unlocked: !!state.unlocked, standalone: !!A2.standalone }) })
+      body: JSON.stringify({ sub: sub.toJSON(), src: window.SKY_PUSH_SRC || "prod", lang: window.SKY_LANG || "zh", unlocked: !!state.unlocked, standalone: !!A2.standalone }) })
       .then(function (j) { pushLive(op); if (!j || !j.ok) throw new Error("save"); lsSet(PUSHK, Object.assign(lsGet(PUSHK, {}) || {}, { on: 1, at: Date.now() })); return sub; });
   }
   function pushSubscribe(op) {
@@ -10607,7 +10623,7 @@ window.ALBUM_SWITCH = {
   }
   /* 一定要在按鈕的點擊裡直接叫 requestPermission（iPhone 規定要使用者親手按） */
   function pushTurnOn(from) {
-    if (!pushOk() || P325.busy) return;
+    if (!pushOk() || P325.busy || P325.swOk !== true) return;
     var en = window.SKY_LANG === "en";
     var p = pushPerm();
     if (p === "denied") { toast(en ? "Notifications are off. Turn them on in Settings → Notifications → THE SKY." : "通知被關掉了，請到 iPhone「設定 → 通知 → THE SKY」打開", 4200); return; }
@@ -10630,7 +10646,7 @@ window.ALBUM_SWITCH = {
   }
   function pushLater() { try { sessionStorage.setItem(PUSHK + ":later", "1"); } catch (e) {} var s = lsGet(PUSHK, {}) || {}; s.no = (s.no || 0) + 1; s.laterAt = Date.now(); lsSet(PUSHK, s); }
   function pushTipMaybe(n) {
-    if (!pushOk() || !A2.standalone || pushPerm() !== "default") return;
+    if (!pushOk() || P325.swOk !== true || !A2.standalone || pushPerm() !== "default") return;
     try { if (sessionStorage.getItem(PUSHK + ":later")) return; } catch (e) {}
     var s = lsGet(PUSHK, {}) || {};
     if (!T261 && ((s.no || 0) >= 3 || (s.laterAt && Date.now() - s.laterAt < 7 * 864e5))) return;   /* 轉正後：7 天一次、最多 3 次；test.html 每次新開都問，方便測 */
@@ -10641,6 +10657,7 @@ window.ALBUM_SWITCH = {
   }
   function pushOwnRow() {
     if (!pushOk()) return;
+    if (P325.swOk !== true) { var old = $("a2-push"); if (old && old.parentNode) old.parentNode.removeChild(old); return; }   /* B602：背景程式還沒更新到會收推播的版本 → 先不顯示 */
     var box = document.querySelector("#unlock-done-view .pass-cta"); if (!box) return;
     var en = window.SKY_LANG === "en", p = pushPerm(), on = p === "granted" && (lsGet(PUSHK, {}) || {}).on;
     var b = $("a2-push");
@@ -10663,16 +10680,17 @@ window.ALBUM_SWITCH = {
     if (!pushOk()) return;
     pushBadgeReset();
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") pushBadgeReset(); });
-    if (pushPerm() === "granted") {
-      /* 已允許：確認訂閱還在、一天回報一次（換手機／重裝會重新登記） */
-      var s = lsGet(PUSHK, {}) || {};
-      if (!s.on || !s.at || Date.now() - s.at > 864e5) pushSubscribe().catch(function () {});
-      else pushReg().catch(function () {});
-    } else if (A2.standalone) {
-      pushReg().catch(function () {}); pushKey().catch(function () {});   /* 先準備好，按下「開啟通知」時才不會等 */
-      setTimeout(pushTipMaybe, 5000);
-    }
-    pushOwnRow();
+    pushReg().then(function () {
+      pushOwnRow();
+      if (pushPerm() === "granted") {
+        /* 已允許：確認訂閱還在、一天回報一次（換手機／重裝會重新登記） */
+        var s = lsGet(PUSHK, {}) || {};
+        if (!s.on || !s.at || Date.now() - s.at > 864e5) pushSubscribe().catch(function () {});
+      } else if (A2.standalone) {
+        pushKey().catch(function () {});   /* 先準備好，按下「開啟通知」時才不會等 */
+        setTimeout(pushTipMaybe, 5000);
+      }
+    }, function () { pushOwnRow(); });   /* B602：舊版背景程式 → 不顯示，等更新 */
   }
   setTimeout(function () { try { pushBoot(); } catch (e) {} }, 0);
 
@@ -11764,6 +11782,25 @@ window.ALBUM_SWITCH = {
     if (add) { e.stopPropagation(); e.preventDefault(); rxGuard(); openRxPick(add, add.getAttribute("data-rxadd")); return; }
     if (!(e.target.closest && e.target.closest(".rxpick"))) closeRxPick();
   }, true);
+  /* B602（V2-18）：上次進 FEED 之後，Chance 又發了幾則（看得到的）。第一次用、還沒有已讀時間 → 0（只顯示紅點，不亂算） */
+  function feedUnreadN() {
+    var seenTs = 0; try { seenTs = Number(localStorage.getItem(SEENTS_KEY) || 0) || 0; } catch (e) {}
+    if (!seenTs) return 0;
+    var n = 0; try { FEED_LIVE_POSTS.forEach(function (p) { if (p && !p.locked && Number(p.ts || 0) > seenTs) n++; }); } catch (e) {}
+    return n;
+  }
+  /* B602（V2-18）：離開 App 時，主畫面圖示上的數字＝還沒看的則數（有開通知的人才看得到；打開 App 會歸零，推播來了再往上加） */
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "hidden") return;
+    try {
+      if (!feedUnlockedQ() || !document.getElementById("__navDot")) return;
+      var n = feedUnreadN() || 1;
+      if (navigator.setAppBadge && window.Notification && Notification.permission === "granted") navigator.setAppBadge(n).catch(function () {});
+      var rq = indexedDB.open("sky-push", 1);   /* 推播的計數從這個數字往上加 */
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("kv"); };
+      rq.onsuccess = function () { try { var db = rq.result, tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(n, "badge"); tx.oncomplete = function () { db.close(); }; } catch (e) {} };
+    } catch (e) {}
+  });
   function feedNewsSeen() {
     try { localStorage.setItem(FEEDSEEN_KEY, feedFingerprint()); } catch (e) {}
     try {                                            /* B154T：記下已讀到的最新時間，供未讀分隔線用 */
@@ -11822,7 +11859,13 @@ window.ALBUM_SWITCH = {
     try { seen = localStorage.getItem(FEEDSEEN_KEY) || ""; } catch (e) {}
     if (!feedHasNew(fp, seen)) { if (d) d.remove(); return false; }
     var btn = document.querySelector('.navbtn[data-screen="mood"]');
-    if (btn && !d) { d = document.createElement("span"); d.id = "__navDot"; d.className = "nav-dot"; btn.appendChild(d); }
+    if (btn && !d) { d = document.createElement("span"); d.id = "__navDot"; btn.appendChild(d); }
+    if (d) {   /* B602（V2-18）：算得出幾則新的就顯示數字；第一次用、算不出來＝只有紅點 */
+      var un = feedUnreadN();
+      d.className = un > 0 ? "nav-dot n" : "nav-dot";
+      d.textContent = un > 0 ? (un > 99 ? "99+" : String(un)) : "";
+      d.setAttribute("aria-label", window.SKY_LANG === "en" ? (un > 0 ? un + " new" : "New") : (un > 0 ? un + " 則新訊息" : "有新訊息"));
+    }
     return true;
   }
   function feedNewsCheck() {
@@ -14709,7 +14752,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B601</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B602</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -14895,7 +14938,7 @@ window.skyBanner = function (o) {
 
   window.addEventListener("load", function () {
     if (/\/test\.html$/i.test(location.pathname)) return;   /* B261T：測試版不註冊、不更新共用的 sw.js */
-    (window.SKY_LOCAL_PREVIEW ? Promise.reject(new Error("Local review: service worker disabled")) : navigator.serviceWorker.register("sw.js")).then(function (reg) {
+    (window.SKY_LOCAL_PREVIEW ? Promise.reject(new Error("Local review: service worker disabled")) : navigator.serviceWorker.register(window.SKY_SW || "sw.js", { scope: window.SKY_SW_SCOPE || "./" })).then(function (reg) {
       if (reg.waiting && navigator.serviceWorker.controller) showBanner(reg);
       reg.addEventListener("updatefound", function () {
         var nw = reg.installing;
@@ -17242,7 +17285,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
  * 每支手機只出現一次（localStorage sky:wn）。第一次打開、還沒同意過條款的新用戶不出現（他們沒有「更新」）。
  * 等開場、條款卡、解鎖頁、其他提示都關掉才出來，不會疊在一起。測試：網址加 ?wn=1 再看一次。 */
 (function () {
-  var V = "2026-12-04", KEY = "sky:wn";
+  var V = "2026-12-19", KEY = "sky:wn";   /* B602：換成這次的更新內容，每支手機再跳一次 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   if (/[?&]wn=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -17266,12 +17309,12 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       '<span class="ag-pill">' + T("已更新", "UPDATED") + '</span>' +
       '<h2 class="ag-t">' + T("這次更新了什麼", "What's new") + '</h2>' +
       '<div class="wn-list">' +
-        '<div class="wn-row"><span class="wn-k">' + T("音樂", "Music") + '</span><p>' +
-          T("音樂重新整理過了。點 OPEN，兩張專輯都在同一頁，選歌、看歌詞都在這裡。",
-            "Music has been reorganised. Tap OPEN to find both albums on one page, with songs and lyrics in one place.") + '</p></div>' +
-        '<div class="wn-row"><span class="wn-k">' + T("生日會", "Birthday") + '</span><p>' +
-          T("12/27 生日會當天流程更新了：幾點領小卡和海報、幾點入場、HI FIVE 手環。到 SHOP 的生日會頁，點「Birthday Party Info」就能看。",
-            "The 12/27 birthday party schedule is updated: when to pick up photo cards and posters, entry time and the HI FIVE wristband. Open the birthday party in SHOP and tap “Birthday Party Info”.") + '</p></div>' +
+        '<div class="wn-row"><span class="wn-k">FEED</span><p>' +
+          T("Chance 發新訊息時，FEED 上的紅點會顯示有幾則新的。",
+            "When Chance posts, the red dot on FEED shows how many new messages there are.") + '</p></div>' +
+        '<div class="wn-row"><span class="wn-k">' + T("通知", "Alerts") + '</span><p>' +
+          T("把 THE SKY 加到主畫面，到 OWN 打開「通知」：Chance 發新訊息會通知你，主畫面的圖示也會顯示數字。",
+            "Add THE SKY to your Home Screen and turn on Notifications in OWN: you'll be notified when Chance posts, and the app icon shows a number.") + '</p></div>' +
       '</div>' +
       '<button type="button" class="ag-go">' + T("知道了", "Got it") + '</button></div>';
     document.body.appendChild(el); document.body.classList.add("sky-agree-on");
