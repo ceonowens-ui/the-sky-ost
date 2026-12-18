@@ -17303,7 +17303,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
  * 每支手機只出現一次（localStorage sky:wn）。第一次打開、還沒同意過條款的新用戶不出現（他們沒有「更新」）。
  * 等開場、條款卡、解鎖頁、其他提示都關掉才出來，不會疊在一起。測試：網址加 ?wn=1 再看一次。 */
 (function () {
-  var V = "2026-12-19", KEY = "sky:wn";   /* B602：換成這次的更新內容，每支手機再跳一次 */
+  var V = "2026-12-04", KEY = "sky:wn";
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   if (/[?&]wn=1\b/.test(location.search)) { try { localStorage.removeItem(KEY); } catch (e) {} }
@@ -17327,12 +17327,12 @@ document.addEventListener("touchstart", function () {}, { passive: true });
       '<span class="ag-pill">' + T("已更新", "UPDATED") + '</span>' +
       '<h2 class="ag-t">' + T("這次更新了什麼", "What's new") + '</h2>' +
       '<div class="wn-list">' +
-        '<div class="wn-row"><span class="wn-k">FEED</span><p>' +
-          T("Chance 發新訊息時，FEED 上的紅點會顯示有幾則新的。",
-            "When Chance posts, the red dot on FEED shows how many new messages there are.") + '</p></div>' +
-        '<div class="wn-row"><span class="wn-k">' + T("通知", "Alerts") + '</span><p>' +
-          T("把 THE SKY 加到主畫面，到 OWN 打開「通知」：Chance 發新訊息會通知你，主畫面的圖示也會顯示數字。",
-            "Add THE SKY to your Home Screen and turn on Notifications in OWN: you'll be notified when Chance posts, and the app icon shows a number.") + '</p></div>' +
+        '<div class="wn-row"><span class="wn-k">' + T("音樂", "Music") + '</span><p>' +
+          T("音樂重新整理過了。點 OPEN，兩張專輯都在同一頁，選歌、看歌詞都在這裡。",
+            "Music has been reorganised. Tap OPEN to find both albums on one page, with songs and lyrics in one place.") + '</p></div>' +
+        '<div class="wn-row"><span class="wn-k">' + T("生日會", "Birthday") + '</span><p>' +
+          T("12/27 生日會當天流程更新了：幾點領小卡和海報、幾點入場、HI FIVE 手環。到 SHOP 的生日會頁，點「Birthday Party Info」就能看。",
+            "The 12/27 birthday party schedule is updated: when to pick up photo cards and posters, entry time and the HI FIVE wristband. Open the birthday party in SHOP and tap “Birthday Party Info”.") + '</p></div>' +
       '</div>' +
       '<button type="button" class="ag-go">' + T("知道了", "Got it") + '</button></div>';
     document.body.appendChild(el); document.body.classList.add("sky-agree-on");
