@@ -609,7 +609,9 @@ function manualAsk(x) {
   $("mcLine").textContent = [x.seatName ? "座位 " + x.seatName : "", x.p4 ? "手機末 " + x.p4 : "", x.seat ? "No." + x.seat : "", x.owner || ""].filter(Boolean).join(" · ") || "請核對票號與對方出示的票";
   $("mcId").textContent = x.id; $("mcSt").textContent = ST[x.status] || x.status || "";
   const can = x.status === "valid";
-  $("mcGo").disabled = !can; $("mcGo").textContent = can ? "確認放行" : "不能放行（" + (ST[x.status] || x.status) + "）";
+  const pr = !x.off && x.status === "used" ? pend().find((y) => y.id === x.id) : null;   /* 12/18：這支手機送出過、沒收到結果的票 */
+  if (pr) $("mcSt").textContent = "已入場。這支手機 " + Math.max(1, Math.round((Date.now() - (pr.at || Date.now())) / 60000)) + " 分鐘前送出過這張票，當時沒有收到結果。按下面的按鈕問後台是不是那一次；也可以用這支手機重掃對方的 QR。";
+  $("mcGo").disabled = !can && !pr; $("mcGo").textContent = can ? "確認放行" : pr ? "問後台是不是這支手機那一次" : "不能放行（" + (ST[x.status] || x.status) + "）";
 }
 async function manualSearch() {
   const q = $("manualId").value.trim(); if (!q) return;
@@ -623,7 +625,7 @@ async function manualSearch() {
   if (run !== manualRun) return;   /* B563T */
   if (j && j.ok) {
     setNet("ok");
-    if (j.results.length === 1 && j.results[0].status !== "valid") pendDel(j.results[0].id);   /* 查到已入場或不能入場，待確認就有答案了 */
+    if (j.results.length === 1 && j.results[0].status !== "valid" && j.results[0].status !== "used") pendDel(j.results[0].id);   /* 查到作廢、退票，待確認就有答案了。12/18：查到「已入場」不清掉——那可能就是這支手機沒收到結果的那一次，清掉之後再掃會變成紅色「已使用」把本人擋下來；留著，讓工作人員用同一個編號問後台 */
     $("manualMsg").textContent = j.results.length ? "找到 " + j.results.length + " 筆，點一筆核對：" : "查無符合的票。轉讓來的票請改用座位（例如 H12）或票號查。"; return manualRender(j.results);
   }
   $("manualMsg").textContent = j && (j.error === "forbidden" || j.__http === 403) ? "現場鑰匙失效，請重新登入。" : "查詢失敗，再按一次或通知主管。";
@@ -641,7 +643,7 @@ async function manualCheckin() {
   const id = x.id;
   $("manualSheet").classList.remove("show"); manualConfirmHide();
   if (DEMO) { const i = DEMO_T.findIndex((t) => t.id === id); return i < 0 ? show("bad", "不可入場", "請找主管協助", "查無此票", null, id) : handleCode(demoQrOf(i)); }
-  if (x.off || !navigator.onLine) { setNet("down"); if (offlineBlock()) return stopped(id); return offlineAdmit({ id, op: opFor(id), who: x }); }   /* B485T：離線查到、核對過的，直接離線放行 */
+  if (x.off || !navigator.onLine) { setNet("down"); if (x.status !== "valid") { lastCode = ""; return show("stop", "網路中斷", "暫停放行・請通知主管", "還沒問到後台。恢復連線後再查一次這張票。", null, id); }   /* 12/18：「已入場＋待確認」的票只能問後台，剛好斷線就暫停，不能離線放行 */ if (offlineBlock()) return stopped(id); return offlineAdmit({ id, op: opFor(id), who: x }); }   /* B485T：離線查到、核對過的，直接離線放行 */
   const how = "可能已經核銷。請重新查這張票，看狀態再決定。";
   if (offDone(id, x)) return;   /* B563T：跟掃碼一樣，這支手機離線放行過、還沒補傳完的票不再放第二次 */
   const op = opFor(id); busy = true;   /* B473T：手動放行也帶 op（逾時後再放行或重掃不會變成「已使用」）；送出期間鏡頭不收票，結果不會互相蓋掉 */
