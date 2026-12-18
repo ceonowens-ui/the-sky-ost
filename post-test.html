@@ -224,6 +224,13 @@ textarea:focus,input:focus{outline:3px solid rgba(255,255,255,.55);outline-offse
     </div>
   </div>
   <button class="btn-ink" style="margin-top:16px" data-go="compose">＋ 寫新貼文</button>
+  <!-- 12/19 CÉON：「手機鎖定畫面通知」——只發推播、不發貼文 -->
+  <button class="btn-ink" id="btn-po" style="background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)">只發推播通知（不發貼文）</button>
+  <div id="po-box" class="hide">
+    <input type="text" id="po-text" maxlength="60" placeholder="通知上的字，最多 60 字" aria-label="推播通知的字" style="margin-top:12px">
+    <p class="hint" id="po-hint" style="margin-top:8px">只會跳在已經打開通知的手機上（鎖定畫面），不會出現在 FEED。</p>
+    <button class="btn-ink" id="btn-po-send">送出推播</button>
+  </div>
   <div class="tiles">
     <button class="tile glass" data-go="list-live"><span class="ico c-live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span><span class="tl">已發布</span><span class="n"><b id="n-live">–</b><small>則</small></span></button>
     <button class="tile glass" data-go="list-pending"><span class="ico c-pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span class="tl">待審核 <span class="rdot hide" id="dot-pending"></span></span><span class="n"><b id="n-pending">–</b><small>則</small></span></button>
@@ -521,17 +528,38 @@ async function pushStats(){
   try {
     var r = await fetch(PUSH + "/stats", { headers:{ "X-Feed-Key": S.key } });
     var d = await r.json();
+    if (d.ok) S.pushCount = d.count;
     $("push-hint").textContent = d.ok ? ("推播：" + d.count + " 人開了通知" + (d.last ? "，上次 " + when(d.last.at) : "")) : "推播：讀不到";
   } catch(e){ $("push-hint").textContent = "推播後台暫時連不上"; }
 }
+/* 12/19：只發推播（不發貼文）。送之前問一次人數，送出後收不回來 */
+$("btn-po").onclick = function(){ var open = $("po-box").classList.toggle("hide") === false; if (open) $("po-text").focus(); };
+if (TEST) $("btn-po").classList.add("hide");
+$("btn-po-send").onclick = async function(){
+  var t = $("po-text").value.trim(), b = this;
+  if (!t){ $("po-hint").textContent = "先寫通知上的字"; return; }
+  var n = S.pushCount;
+  if (!window.confirm("要把這則通知送給" + (n != null ? " " + n + " 支" : "所有開了通知的") + "手機嗎？\n\n「" + t + "」\n\n送出後收不回來。")) return;
+  b.disabled = true; $("po-hint").textContent = "推播中…";
+  var pr = await pushSend(function(x){ $("po-hint").textContent = "推播中… 已送 " + (x.sent || 0) + " / 共 " + (x.total || 0) + " 支"; }, t);
+  b.disabled = false;
+  var miss = Number(pr.failed) > 0 ? "（" + pr.failed + " 支沒送到）" : "";
+  $("po-hint").textContent = pr.ok ? "已推播給 " + (pr.sent || 0) + " 支手機" + miss
+    : pr.err === "unauthorized" ? "金鑰不對，推播沒送出"
+    : pr.wait ? "推播太頻繁，" + pr.wait + " 秒後再試"
+    : pr.partial ? "推播中途停了：已送 " + (pr.sent || 0) + " / 共 " + (pr.total || 0) + " 支" + miss
+    : "推播沒送出" + (pr.err ? "（" + pr.err + "）" : "");
+  if (pr.ok) $("po-text").value = "";
+  pushStats();
+};
 /* 推播分批（照 post.html B564T）：/send 回 {ok, job, total, sent, gone, failed, done, next}；done 是 false 就一直打 /send-more {job} */
 function pushPost(path, payload){
   return fetch(PUSH + path, { method:"POST", headers:{ "X-Feed-Key": S.key, "Content-Type":"application/json" }, body: JSON.stringify(payload) })
     .then(function(r){ return r.json().catch(function(){ return { ok:false, err:"HTTP " + r.status }; }); });
 }
 function pushWait(ms){ return new Promise(function(res){ setTimeout(res, ms); }); }
-async function pushSend(onProg){
-  var body = $("push-text").value.trim() || "CHANCE 發了新動態", d;
+async function pushSend(onProg, only){   /* only：「只發推播」那一格的字 */
+  var body = (only || $("push-text").value.trim()) || "CHANCE 發了新動態", d;
   try { d = await pushPost("/send", { title:"THE SKY", body: body }); }
   catch(e){ return { ok:false, err:"net" }; }
   if (!d || !d.ok) return d || { ok:false };
