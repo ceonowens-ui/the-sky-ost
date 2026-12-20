@@ -653,7 +653,7 @@ body.no-nav #toast { bottom: calc(34px + env(safe-area-inset-bottom)); }
 #__updWN{position:fixed;z-index:100003;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 12px);max-width:353px;margin:0 auto;box-sizing:border-box;padding:12px 8px 12px 18px;border-radius:23px;
   background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.96);
   box-shadow:0 14px 36px rgba(40,26,8,.3),inset 0 0 0 .5px rgba(255,255,255,.75);color:#342D25;font-family:'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none;
-  opacity:0;transform:translateY(-10px) scale(.98);transform-origin:top center;transition:opacity .28s,transform .4s cubic-bezier(.2,.9,.25,1.08)}
+  opacity:0;transform:translateY(8px) scale(.98);transform-origin:bottom center;transition:opacity .28s,transform .4s cubic-bezier(.2,.9,.25,1.08)}
 #__updWN.in{opacity:1;transform:none}
 #__updWN .wn2-h{display:flex;align-items:center;gap:8px}
 #__updWN .wn2-t{flex:1;margin:0;font-size:19px;line-height:30px;font-weight:680;color:#241D14}
@@ -13636,8 +13636,17 @@ window.skyUpd = (function () {
     el.querySelector(".wn2-t").textContent = T("這次更新了什麼", "What's new");
     var rs = el.querySelectorAll(".wn2-r");
     WN.rows.forEach(function (r, i) { rs[i].firstChild.outerHTML = IC[r[0]]; rs[i].querySelector("p").textContent = EN() ? r[2] : r[1]; });
-    el.querySelector(".wn2-x").addEventListener("click", function () { el.classList.remove("in"); setTimeout(function () { el.remove(); }, 300); });
+    function place() {   /* B603T（Figma 第 2 版）：PLAY 畫面卡片下緣在歌名區上方 10px，不蓋歌名和播放鍵；找不到歌名或空間不夠就靠上 */
+      if (!el.parentNode) { window.removeEventListener("resize", place); return; }
+      el.style.top = ""; var min = el.getBoundingClientRect().top;
+      var lb = document.getElementById("np-label"), r = lb && lb.getBoundingClientRect();
+      if (!r || !r.height || r.top <= 0 || r.top > window.innerHeight) return;
+      var top = r.top - 10 - el.offsetHeight;
+      if (top > min) el.style.top = Math.round(top) + "px";
+    }
+    el.querySelector(".wn2-x").addEventListener("click", function () { el.classList.remove("in"); window.removeEventListener("resize", place); setTimeout(function () { el.remove(); }, 300); });
     document.body.appendChild(el);
+    place(); window.addEventListener("resize", place);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); }); });
   }
   function restart(preview) {
