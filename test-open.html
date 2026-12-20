@@ -7294,6 +7294,7 @@ window.ALBUM_SWITCH = {
   /* B295T：試聽結束 → 主頁封面正中間、TRACKS 頁目前封面正中間出現大按鈕「解鎖完整專輯 →」＋「再聽一次」。
      只有按鈕可以點，其他地方照常可以滑（主頁換專輯、TRACKS 換歌）；按播放或換歌就收起。 */
   function skyCta(show) {
+    if (window.SKY_BUY_SHEET) show = false;   /* B604T：試聽結束改成購買專輯視窗，不再顯示舊的「擁有這張專輯」按鈕 */
     ["cover-card", "cp-queue"].forEach(function (host) {
       var h = $(host); if (!h) return;
       var c = h.querySelector(":scope > .sky-cta");
@@ -7397,7 +7398,7 @@ window.ALBUM_SWITCH = {
   var loopOne = false;
   try { loopOne = localStorage.getItem(NS + ":loop1") === "1"; } catch (e) {}
   audio.addEventListener("ended", function () {
-    if(audio.__skyPreview){skyPreviewEnded=true;state.playing=false;renderPlayState();skyPreviewUI();return;}
+    if(audio.__skyPreview){skyPreviewEnded=true;state.playing=false;renderPlayState();skyPreviewUI();try{if(window.skyBuySheet)window.skyBuySheet.ended(TRACKS[state.cur]);}catch(e){}return;}   /* B604T：試聽 30 秒真的播完 → 購買專輯視窗 */
     if (window.__luckEarn) window.__luckEarn("song");
     if (loopOne) { try { audio.currentTime = 0; } catch (e) {} audio.play().catch(function () {}); return; }
     next();
@@ -8408,6 +8409,11 @@ window.ALBUM_SWITCH = {
     window.open(link, "_blank");
   });
   $("btn-goto-player").addEventListener("click", function () { go("player"); });
+  /* B604T：試聽結束購買視窗按「購買專輯」＝選 299 專輯方案，打開原本的結帳頁（Email、同意、付款都照原本；不自動送出） */
+  window.skyBuyAlbum = {
+    price: function () { var P = CFG.payment || {}; return { cur: P.currency || "NT$", n: P.basicPrice }; },
+    go: function () { state.selectedPlan = "basic"; go("purchase"); setTimeout(function () { try { renderPlans(); $("btn-checkout").click(); } catch (e) {} }, 380); }
+  };
   /* B74：已購專輯者的兌換入口（補 500 升級後拿到的碼從這裡輸入） */
   $("btn-redeem-owned").addEventListener("click", function () {
     hap(8); a2OwnRedeemPage();
@@ -9980,8 +9986,12 @@ window.ALBUM_SWITCH = {
       acctRestore(true, function (n, why) {
         AC.busy = false;
         if (n > 0) { a2st({ unlockVia: "email" }); if (a2UnlockEl()) a2UnlockClose(true); return; }
-        if (why === "net" || why === "fail") { if (!a2UnlockEl()) a2UnlockOpen({ state: "login", focus: false, page: true }); a2UnlockPaint("login", { err: why === "fail" ? "找到你的購買，但這次沒有打開，請再試一次" : "暫時連不上，請再試一次", focus: false }); return; }
-        if (!a2UnlockEl()) a2UnlockOpen({ state: "nofind", focus: false }); else a2UnlockPaint("nofind");
+        /* B604T（CÉON 12/21）：免費登入——沒有購買也是正常登入，不顯示「還沒找到你的購買」；同步失敗也不當成沒買 */
+        if (a2UnlockEl()) a2UnlockClose(true);
+        var en4 = window.SKY_LANG === "en";
+        if (window.skyBanner) window.skyBanner({ id: "acctin", title: en4 ? "Signed in" : "已登入",
+          body: why === "net" || why === "fail" ? (en4 ? "We couldn't check your purchases just now. We'll try again automatically." : "購買紀錄暫時沒有同步，下次打開 App 會自動再試。") : "", ms: 3600 });
+        try { if (window.skyFirstLogin) window.skyFirstLogin.done(); } catch (e) {}
       });
   }
   /* 手上已經有的碼（已解鎖的手機）→ 記進帳號；不會改動這支手機的解鎖 */
@@ -9994,6 +10004,7 @@ window.ALBUM_SWITCH = {
   /* 登入後：先把手上的碼記進帳號，再拿帳號裡所有的碼，這支手機還沒有的一組一組解鎖。cb(解鎖了幾組, 原因) */
   function acctRestore(loud, cb) {
     var sess = acctSess(); if (!sess) { if (cb) cb(0, "nosess"); return; }
+    AC.sync = "busy"; var cb0 = cb; cb = function (n, why) { AC.sync = why === "net" || why === "fail" ? "bad" : ""; if (cb0) cb0(n, why); };   /* B604T：同步中／失敗時，試聽結束不跳購買 */
     var held = acctHeld();
     var linkP = held.length ? acctPost("/account/link", { session: sess, codes: held }).catch(function () { return null; }) : Promise.resolve(null);
     linkP.then(function () { return acctPost("/account/codes", { session: sess }); }).then(function (j) {
@@ -10182,7 +10193,28 @@ window.ALBUM_SWITCH = {
       setTimeout(function () { var a = $("os-acc"); if (a) try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 350);
     });
   } catch (e) {}
-  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); }, entry: acctEntry, signedIn: function () { return !!acctSess(); } };
+  window.skyAcct = { restore: acctRestore, open: function () { a2OwnRedeemPage(); }, entry: acctEntry, signedIn: function () { return !!acctSess(); },
+    /* B604T：首次開啟的 Email 登入頁、OWN 帳號區用（同一套 /ticket/otp、/ticket/login、同一個登入後流程） */
+    email: function () { return acctKnownEmail(); },
+    known: function () { var sk = ""; try { sk = localStorage.getItem("chance.single.v1") || ""; } catch (e) {} return !!(acctSess() || osLoggedIn() || sk || state.unlocked); },
+    sync: function () { return AC.sync || ""; },
+    fid: function () { return { ok: PKS.ok === true, on: pkLS(PKF) === "1" }; },
+    fidRow: function () { pkRowTap(); },
+    code: function () { a2OwnRedeemPage({ state: "form" }); },
+    signOut: function () { osSignOut(); },
+    send: function (email) {
+      return acctPost("/ticket/otp", { email: email, purpose: "app" }).then(function (j) {
+        if (j && j.ok && j.sent !== false) { AC.e = email; AC.sentAt = Date.now(); return { ok: true }; }
+        return { ok: false, err: j && j.error === "rate" ? "一分鐘內只能寄一次，請稍等" : j && j.error === "rate_ip" ? "寄太多次了，請過 10 分鐘再試" : j && j.error === "bad_email" ? "Email 格式不對" : "驗證碼沒有寄出去，請再試一次", rate: !!(j && j.error === "rate") };
+      }, function () { return { ok: false, err: "暫時連不上，請再試一次" }; });
+    },
+    verify: function (email, otp) {
+      return acctPost("/ticket/login", { email: email, otp: otp }).then(function (j) {
+        if (!j || !j.ok || !j.session) return { ok: false, err: j && j.error === "otp_wrong" ? "驗證碼不對，請再看一次信" : j && j.error === "otp_expired" ? "驗證碼過期了，請按重新寄送" : "登入沒有成功，請再試一次" };
+        AC.e = j.email || email; acctSignedIn(j, false); return { ok: true };
+      }, function () { return { ok: false, err: "暫時連不上，請再試一次" }; });
+    }
+  };
 
   /* V2-32（CÉON 12/01 改選 B，Figma「OWN 分頁（三個版本）」的 B）：已擁有專輯的 OWN 頁＝上面一列專輯（封面、名稱、播放鍵）＋兩組清單「我的專輯」「設定」。
      只重排畫面：按鈕的 id 和原本的功能都不變。 */
@@ -10353,6 +10385,20 @@ window.ALBUM_SWITCH = {
       $("op-save").textContent = L("儲存", "Save"); $("op-nick").placeholder = L("你的名字或暱稱", "Your name or nickname");
     }
   }
+  /* B604T：登出（原本 OWN「登出」那段，抽出來給未購帳號區共用，內容不變） */
+  function osSignOut() {
+      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
+    try {
+      [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
+      /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
+         用 Email 登入（或兌換碼）就全部回來；抽到的卡留著（買過的人雲端有備份）。仍然不呼叫後台 */
+      [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta"].forEach(function (k) { localStorage.removeItem(k); });
+      for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
+      localStorage.setItem("tk:loggedout", "1");
+    } catch (e) {}
+    try { sessionStorage.setItem("sky:osOut", "1"); sessionStorage.setItem("sky-lang-back", "purchase"); } catch (e) {}
+    location.reload();   /* 重新打開一次，整個 App（含票務）都換成登出的樣子 */
+  }
   function ownSetInit() {
     var sec = $("screen-purchase"), menu = $("own-menu"); if (!sec || !menu) return;
     if ($("own-set-view")) { ownSetPaint(); return; }
@@ -10411,17 +10457,7 @@ window.ALBUM_SWITCH = {
         clearTimeout(sureT); sureT = setTimeout(ownSetPaint, 4050); return;
       }
       clearTimeout(sureT); OS_SURE = 0;
-      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
-      try {
-        [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
-        /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
-           用 Email 登入（或兌換碼）就全部回來；抽到的卡留著（買過的人雲端有備份）。仍然不呼叫後台 */
-        [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta"].forEach(function (k) { localStorage.removeItem(k); });
-        for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
-        localStorage.setItem("tk:loggedout", "1");
-      } catch (e) {}
-      try { sessionStorage.setItem("sky:osOut", "1"); sessionStorage.setItem("sky-lang-back", "purchase"); } catch (e) {}
-      location.reload();   /* 重新打開一次，整個 App（含票務）都換成登出的樣子 */
+      osSignOut();
     });
     /* 帳號卡 → 編輯個人資料 */
     var draft = null;
@@ -14167,7 +14203,7 @@ window.ALBUM_SWITCH = {
       var art=t.artwork||CFG.coverImage||""; if($("cp-thumb").getAttribute("src")!==art)$("cp-thumb").src=art;
       panel.style.setProperty("--cp-art",'url('+JSON.stringify(CFG.coverImage||art)+')');
       $("btn-play").setAttribute("aria-label",audio.paused||audio.error?"播放":"暫停");skyPreviewUI();
-      if(audio.__skyPreview&&skyPreviewEnded){ if(mode==="lyrics"&&!lyrPreviewNoted){lyrPreviewNoted=true;message("30 秒試聽結束 · 解鎖完整專輯可以聽全部");} } else lyrPreviewNoted=false;   /* B286T */
+      if(audio.__skyPreview&&skyPreviewEnded){ if(mode==="lyrics"&&!lyrPreviewNoted&&!window.SKY_BUY_SHEET){lyrPreviewNoted=true;message("30 秒試聽結束 · 解鎖完整專輯可以聽全部");} } else lyrPreviewNoted=false;   /* B286T */
       if(mode==="lyrics")loadLyrics(); if(mode==="queue")renderQueue(); refreshProgress();
     }
     $("cp-thumb").addEventListener("error",function(){if(this.getAttribute("src")!==CFG.coverImage)this.src=CFG.coverImage;});
@@ -17572,6 +17608,651 @@ document.addEventListener("touchstart", function () {}, { passive: true });
   if (document.readyState === "complete") start(); else window.addEventListener("load", start);
 })();
 
+</script>
+<style id="b604t-css">
+/* B604T（CÉON 12/21「合併這個…加上之前重新設計的專輯頁…全部都合併起來」，GPT 1 App 交接「登入與無框專輯整合」）：只在 test-open.html。
+   ① 首次開啟 Email 登入頁 ② v01 無框雙專輯 OPEN＋專輯內頁 ③ 試聽 30 秒播完＝購買專輯 NT$299 視窗 ④ 已登入沒買的人 OWN 帳號區。字都 ≥15px。 */
+#so-root .so-page.v1-pg { background:#0A0B0F; }
+#so-root .v1-scroll { color:#F6F3EC; font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif; }
+#so-root .v1-scroll::before { content:""; position:absolute; left:0; right:0; top:0; height:540px; pointer-events:none; z-index:0;
+  background:radial-gradient(320px 320px at 32px 130px, rgba(143,180,222,.27), transparent 70%), linear-gradient(180deg,#243344 0%,#172331 34%,#0e131b 70%,#0A0B0F 100%); }
+#so-root .v1-scroll.v1-old::before { background:radial-gradient(320px 320px at 32px 130px, rgba(131,113,99,.33), transparent 70%), linear-gradient(180deg,#272427 0%,#1b181c 34%,#101014 70%,#0A0B0F 100%); }
+#so-root .v1-scroll > * { position:relative; z-index:1; }
+#so-root .v1-scroll [hidden] { display:none !important; }
+#so-root .v1-btn { border:0; padding:0; margin:0; background:none; color:inherit; font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#so-root .v1-btn:active { transform:scale(.97); opacity:.75; }
+#so-root .v1-top { display:flex; align-items:center; justify-content:space-between; padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 0; height:44px; box-sizing:content-box; }
+#so-root .v1-circ { width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.067); box-shadow:inset 0 0 0 .8px rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; }
+#so-root .v1-circ svg { width:22px; height:22px; }
+#so-root .v1-brand { font:400 19px/1 "Bodoni Moda",Georgia,serif; letter-spacing:3.2px; color:#F6F3EC; padding-left:3px; }
+#so-root .v1-tabs { display:flex; justify-content:space-between; margin:20px 20px 0; border-bottom:1px solid rgba(255,255,255,.14); }
+#so-root .v1-tab { position:relative; padding:6px 0 12px; font-size:16px; line-height:22px; color:#D0D6DC; white-space:nowrap; }
+#so-root .v1-tab.on { color:#F2D39C; }
+#so-root .v1-tab.on::after { content:""; position:absolute; left:50%; bottom:-1.5px; width:33px; height:2.5px; margin-left:-16.5px; border-radius:2px; background:#F2D39C; }
+#so-root .v1-sec { margin:0 20px; padding:20px 0 0; }
+#so-root .v1-sec + .v1-sec { border-top:1px solid rgba(255,255,255,.14); margin-top:18px; }
+#so-root .v1-sec[hidden] { display:none; }
+#so-root .v1-h { display:flex; align-items:center; gap:14px; margin:0 0 16px; }
+#so-root .v1-h h2 { margin:0; font-size:22px; line-height:30px; font-weight:600; color:#F6F3EC; }
+#so-root .v1-h.big h2 { font-size:24px; }
+#so-root .v1-rule { flex:1; height:1px; background:rgba(211,198,172,.4); }
+#so-root .v1-star { width:16px; height:22px; color:#F2D39C; flex:none; }
+#so-root .v1-more { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:15px; color:#B9BEC6; min-height:44px; }
+#so-root .v1-more svg { width:10px; height:14px; }
+#so-root .v1-albums { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+#so-root .v1-alb { text-align:left; display:flex; flex-direction:column; min-width:0; }
+#so-root .v1-alb-art { width:100%; aspect-ratio:3/4; border-radius:7px; overflow:hidden; box-shadow:inset 0 0 0 .7px rgba(255,255,255,.16); background:#111; }
+#so-root .v1-alb-art img { width:100%; height:100%; object-fit:cover; display:block; }
+#so-root .v1-alb-art.old img { object-position:50% 12%; }
+#so-root .v1-alb-t { margin-top:12px; font-size:17px; line-height:22px; font-weight:600; color:#F6F3EC; letter-spacing:.05px; }
+#so-root .v1-alb-s { margin-top:4px; font-size:15px; line-height:21px; color:#B9BEC6; }
+#so-root .v1-row { display:flex; align-items:center; gap:15px; width:100%; text-align:left; padding:8px 0; min-height:60px; }
+#so-root .v1-row + .v1-row { border-top:1px solid rgba(255,255,255,.1); }
+#so-root .v1-row-art { flex:none; width:51px; height:51px; border-radius:5px; overflow:hidden; background:#111; box-shadow:inset 0 0 0 .7px rgba(255,255,255,.16); }
+#so-root .v1-row-art.lg { width:70px; height:70px; border-radius:6px; }
+#so-root .v1-row-art img { width:100%; height:100%; object-fit:cover; display:block; }
+#so-root .v1-row-n { flex:none; width:22px; text-align:center; font-size:15px; color:#B9BEC6; }
+#so-root .v1-row-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+#so-root .v1-row-t { font-size:17px; line-height:22px; font-weight:500; color:#F6F3EC; overflow-wrap:anywhere; }
+#so-root .v1-row-t.b { font-size:18px; font-weight:600; }
+#so-root .v1-row-s { font-size:15px; line-height:20px; color:#B9BEC6; }
+#so-root .v1-row.cur .v1-row-t { color:#F2D39C; }
+#so-root .v1-play { flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#B9BEC6; }
+#so-root .v1-play svg { width:18px; height:18px; fill:currentColor; }
+#so-root .v1-play.big { width:46px; height:46px; border-radius:50%; background:#F5EBDD; color:#101217; }
+#so-root .v1-play.big svg { width:20px; height:20px; margin-left:2px; }
+#so-root .v1-play.big[data-icon="pause"] svg { margin-left:0; }
+#so-root .v1-search { display:none; align-items:center; gap:10px; margin:16px 20px 0; }
+#so-root .v1-scroll.v1-searching .v1-search { display:flex; }
+#so-root .v1-scroll.v1-searching .v1-tabs, #so-root .v1-scroll.v1-has-q .v1-content { display:none; }
+#so-root .v1-search label { flex:1; display:flex; align-items:center; gap:8px; height:46px; padding:0 14px; border-radius:23px; background:rgba(255,255,255,.08); box-shadow:inset 0 0 0 1px rgba(255,255,255,.16); }
+#so-root .v1-search label svg { width:18px; height:18px; flex:none; }
+#so-root .v1-search input { flex:1; min-width:0; border:0; outline:0; background:none; color:#F6F3EC; font:400 17px/1 -apple-system,"PingFang TC",sans-serif; -webkit-appearance:none; appearance:none; }
+#so-root .v1-search input::placeholder { color:#B2BBCA; }
+#so-root .v1-search .v1-btn { font-size:16px; color:#F2D39C; min-height:44px; }
+#so-root .v1-results { margin:8px 20px 0; }
+#so-root .v1-empty { padding:20px 0; font-size:16px; color:#B9BEC6; }
+/* ③ 專輯內頁 */
+#so-root .v1a-head { display:flex; gap:21px; margin:22px 20px 0; align-items:flex-start; }
+#so-root .v1a-cover { flex:none; width:144px; aspect-ratio:3/4; border-radius:6px; overflow:hidden; background:#101014; box-shadow:0 20px 48px rgba(3,5,8,.44), inset 0 0 0 .7px rgba(255,255,255,.16); }
+#so-root .v1a-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+#so-root .v1a-cover.old img { object-position:50% 12%; }
+#so-root .v1a-info { flex:1; min-width:0; padding-top:24px; }
+#so-root .v1a-orn { display:flex; align-items:center; gap:8px; }
+#so-root .v1a-orn i { flex:1; height:1px; background:rgba(244,213,165,.4); }
+#so-root .v1a-t { margin:14px 0 0; font:400 36px/1.08 "Bodoni Moda",Georgia,serif; letter-spacing:-.6px; color:#F6F3EC; overflow-wrap:anywhere; }
+#so-root .v1a-t.two { font-size:33px; letter-spacing:0; }
+#so-root .v1a-n { margin-top:12px; font-size:16px; line-height:22px; color:#E0E3E7; }
+#so-root .v1a-st { margin-top:6px; font-size:15px; line-height:21px; color:#F2D39C; }
+#so-root .v1a-act { display:flex; gap:11px; margin:25px 20px 0; }
+#so-root .v1a-pill { flex:1; height:48px; border-radius:24px; display:flex; align-items:center; justify-content:center; gap:12px; font-size:17px; font-weight:500; }
+#so-root .v1a-pill svg { width:18px; height:18px; }
+#so-root .v1a-pri { background:#F7EEE0; color:#111418; }
+#so-root .v1a-pri svg { fill:currentColor; }
+#so-root .v1a-sec { background:rgba(255,255,255,.04); box-shadow:inset 0 0 0 1px rgba(255,255,255,.33); color:#F6F3EC; }
+#so-root .v1a-list { list-style:none; margin:14px 20px 0; padding:0; }
+#so-root .v1a-row { display:flex; align-items:center; width:100%; min-height:64px; padding:9px 0; text-align:left; gap:0; }
+#so-root .v1a-li + .v1a-li .v1a-row { box-shadow:inset 89px 0 0 #0A0B0F00; }
+#so-root .v1a-li + .v1a-li { background:linear-gradient(rgba(255,255,255,.13),rgba(255,255,255,.13)) no-repeat 89px 0 / calc(100% - 89px) 1px; }
+#so-root .v1a-num { flex:none; width:22px; margin-right:7px; text-align:center; font-size:15px; color:#B9BEC6; }
+#so-root .v1a-art { flex:none; width:46px; height:46px; border-radius:6px; overflow:hidden; background:#111; box-shadow:inset 0 0 0 .7px rgba(255,255,255,.16); margin-right:14px; }
+#so-root .v1a-art img { width:100%; height:100%; object-fit:cover; display:block; }
+#so-root .v1a-tx { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+#so-root .v1a-nm { font-size:17px; line-height:22px; font-weight:500; color:#F6F3EC; overflow-wrap:anywhere; }
+#so-root .v1a-sb { font-size:15px; line-height:20px; color:#B9BEC6; }
+#so-root .v1a-row.cur .v1a-nm, #so-root .v1a-row.cur .v1a-num { color:#F2D39C; }
+#so-root .v1a-row.cur .v1a-sb.st { color:#F2D39C; }
+#so-root .v1a-end { flex:none; min-width:44px; height:44px; display:flex; align-items:center; justify-content:flex-end; color:#D1D2D3; font-size:15px; }
+#so-root .v1a-end svg { width:18px; height:18px; fill:currentColor; }
+#so-root .v1a-end.txt { color:#B9BEC6; }
+#so-root .v1a-eq { display:flex; align-items:center; gap:2px; height:22px; }
+#so-root .v1a-eq i { width:2.4px; border-radius:1px; background:#F2D39C; animation:v1eq 1s ease-in-out infinite; }
+#so-root .v1a-eq i:nth-child(1){height:8px;animation-delay:-.2s}#so-root .v1a-eq i:nth-child(2){height:15px;animation-delay:-.5s}#so-root .v1a-eq i:nth-child(3){height:21px}#so-root .v1a-eq i:nth-child(4){height:12px;animation-delay:-.7s}#so-root .v1a-eq i:nth-child(5){height:6px;animation-delay:-.35s}
+#so-root .v1a-eq.off i { animation:none; }
+@keyframes v1eq { 0%,100% { transform:scaleY(1); } 50% { transform:scaleY(.45); } }
+@media (prefers-reduced-motion: reduce) { #so-root .v1a-eq i { animation:none; } }
+#so-root .so-n-end { display:none !important; }   /* ④ 正在播放頁的「Preview ended」換成購買專輯視窗 */
+
+/* ③ 試聽結束：購買專輯視窗 */
+#b604-buy { position:fixed; inset:0; z-index:99970; font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif; color:#F6F3EC; }
+#b604-buy .bb-bg { position:absolute; inset:0; background:rgba(0,5,16,.32); opacity:0; transition:opacity .3s ease; }
+#b604-buy.in .bb-bg { opacity:1; }
+#b604-buy .bb-sh { position:absolute; left:0; right:0; bottom:0; padding:11px 23px calc(env(safe-area-inset-bottom,0px) + 26px); border-radius:28px 28px 0 0;
+  background:linear-gradient(180deg,#202936 0%,#151B25 50%,#0E131C 100%); box-shadow:0 -12px 52px rgba(3,5,10,.53), inset 0 .8px 0 rgba(210,221,238,.22);
+  transform:translate3d(0,105%,0); transition:transform .42s cubic-bezier(.32,.72,0,1); touch-action:none; }
+#b604-buy.in .bb-sh { transform:translate3d(0,0,0); }
+#b604-buy .bb-grab { display:block; width:42px; height:4px; margin:0 auto; border-radius:2px; background:rgba(255,255,255,.32); }
+#b604-buy .bb-x { position:absolute; top:14px; right:14px; width:44px; height:44px; border:0; padding:0; background:none; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; }
+#b604-buy .bb-x i { width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,.063); display:flex; align-items:center; justify-content:center; }
+#b604-buy .bb-x svg { width:14px; height:14px; }
+#b604-buy .bb-row { display:flex; gap:20px; align-items:center; margin-top:16px; }
+#b604-buy .bb-cv { flex:none; width:87px; height:116px; border-radius:5px; overflow:hidden; box-shadow:inset 0 0 0 .7px rgba(255,255,255,.16); background:#111; }
+#b604-buy .bb-cv img { width:100%; height:100%; object-fit:cover; display:block; }
+#b604-buy .bb-t { font:400 30px/1.1 "Bodoni Moda",Georgia,serif; letter-spacing:.35px; color:#FFF6E7; }
+#b604-buy .bb-a { margin-top:8px; font-size:15px; font-weight:500; letter-spacing:1.3px; color:#F0D9B1; }
+#b604-buy .bb-s { margin-top:8px; font-size:15px; line-height:21px; color:#D9DCE2; }
+#b604-buy .bb-buy { display:flex; align-items:center; justify-content:center; gap:22px; width:100%; height:53px; margin-top:27px; border:0; border-radius:26.5px;
+  background:linear-gradient(100deg,#FFF9EF,#F4E3C9); color:#171B22; font:400 18px/1 -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+#b604-buy .bb-buy b { font-size:19px; font-weight:600; }
+#b604-buy .bb-buy:active, #b604-buy .bb-in:active { transform:scale(.98); opacity:.85; }
+#b604-buy .bb-in { display:block; margin:14px auto 0; min-height:44px; padding:0 12px; border:0; background:none; color:#E1E3E9; font:400 16px/44px -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+#b604-buy .bb-in[hidden] { display:none; }
+
+/* ① 首次開啟：Email 登入頁 */
+#b604-fl { position:fixed; inset:0; z-index:99960; background:#0B1018; color:#F6F3EC; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
+  font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif; opacity:0; transition:opacity .35s ease; }
+#b604-fl.in { opacity:1; }
+#b604-fl .fl-ph { position:relative; height:max(300px, min(56vh, 470px)); overflow:hidden; }
+#b604-fl .fl-ph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 22%; }
+#b604-fl .fl-ph::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,17,28,.32) 0%,rgba(5,12,22,.02) 30%,rgba(8,16,33,.04) 55%,rgba(8,17,30,.73) 82%,#0B1018 100%); }
+#b604-fl .fl-brand { position:absolute; left:0; right:0; bottom:58px; z-index:1; text-align:center; font:400 37px/1 "Bodoni Moda",Georgia,serif; letter-spacing:5.1px; color:#F5ECE0; padding-left:5px; }
+#b604-fl .fl-bk { position:absolute; z-index:2; top:calc(env(safe-area-inset-top,0px) + 14px); left:16px; width:44px; height:44px; border-radius:50%; border:0; padding:0;
+  background:rgba(255,255,255,.067); box-shadow:inset 0 0 0 .8px rgba(255,255,255,.14); color:#F6F3EC; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; }
+#b604-fl .fl-bk svg { width:20px; height:20px; }
+#b604-fl .fl-bk[hidden] { display:none; }
+#b604-fl .fl-bd { padding:0 25px calc(env(safe-area-inset-bottom,0px) + 28px); margin-top:-30px; position:relative; z-index:1; }
+#b604-fl h2 { margin:0; font-size:25px; line-height:34px; font-weight:500; color:#F6F3EC; }
+#b604-fl .fl-sub { margin:8px 0 0; font-size:16px; line-height:23px; color:#CFD5DE; overflow-wrap:anywhere; }
+#b604-fl .fl-sub b { font-weight:400; color:#FAEFE0; margin-left:6px; }
+#b604-fl .fl-in { display:block; width:100%; height:56px; margin-top:24px; box-sizing:border-box; padding:0 17px; border-radius:13px; border:1px solid rgba(210,220,236,.4); background:rgba(255,255,255,.035);
+  color:#F6F3EC; font:400 17px/1 -apple-system,"PingFang TC",sans-serif; outline:0; -webkit-appearance:none; appearance:none; }
+#b604-fl .fl-in::placeholder { color:#B2BBCA; }
+#b604-fl .fl-in:focus { border-color:rgba(241,213,162,.85); }
+#b604-fl .fl-go { display:block; width:100%; height:54px; margin-top:18px; border:0; border-radius:27px; background:linear-gradient(100deg,#FFF9EF,#F4E3C9); color:#141922;
+  font:400 18px/1 -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+#b604-fl .fl-go:disabled { opacity:.6; }
+#b604-fl .fl-go:active, #b604-fl .fl-lk:active { transform:scale(.98); opacity:.85; }
+#b604-fl .fl-lk { display:block; margin:22px auto 0; min-height:44px; padding:0 14px; border:0; background:none; color:#E1E4E9; font:400 16px/44px -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+#b604-fl .fl-lk.fid { margin-top:10px; color:#F5DFBA; }
+#b604-fl .fl-err { margin:12px 0 0; font-size:16px; line-height:22px; color:#FFB9A8; }
+#b604-fl .fl-err[hidden] { display:none; }
+#b604-fl .fl-box { position:relative; display:flex; justify-content:space-between; margin-top:24px; }
+#b604-fl .fl-box i { width:calc((100% - 30px) / 6); height:60px; border-radius:12px; box-sizing:border-box; border:1px solid rgba(189,200,216,.33); background:rgba(255,255,255,.04);
+  display:flex; align-items:center; justify-content:center; font:500 24px/1 -apple-system,sans-serif; font-style:normal; color:#F6F3EC; }
+#b604-fl .fl-box i.on { border:1.45px solid #F1D5A2; }
+#b604-fl .fl-box i.on:empty::after { content:""; width:1.6px; height:22px; background:#F1D5A2; animation:flcar 1s steps(1) infinite; }
+@keyframes flcar { 50% { opacity:0; } }
+#b604-fl .fl-otp { position:absolute; inset:0; width:100%; height:100%; opacity:.011; border:0; background:none; color:transparent; caret-color:transparent; font-size:17px; letter-spacing:40px; outline:0; }
+#b604-fl .fl-note { margin:22px 0 0; text-align:center; font-size:16px; color:#D4DAE1; }
+#b604-fl .fl-two { display:flex; align-items:center; justify-content:center; margin-top:34px; }
+#b604-fl .fl-two .fl-lk { margin:0; flex:1; }
+#b604-fl .fl-two .fl-lk:first-child { color:#F5DFBA; }
+#b604-fl .fl-two .fl-lk:disabled { opacity:.55; }
+#b604-fl .fl-two s { width:1px; height:20px; background:rgba(255,255,255,.23); flex:none; }
+
+/* ④ 已登入、還沒買的人：OWN 帳號區 */
+#screen-purchase #own-rd-open[hidden], #screen-purchase .own-rd-note[hidden] { display:none !important; }
+#b604-acc { margin:4px 20px 22px; font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif; }
+#b604-acc[hidden] { display:none; }
+#b604-acc .ba-l { margin:0 4px 8px; font-size:15px; letter-spacing:.06em; color:#E6CB95; }
+#b604-acc .ba-c { border-radius:22px; background:rgba(255,255,255,.05); box-shadow:inset 0 0 0 1px rgba(230,203,149,.28); overflow:hidden; }
+#b604-acc .ba-me { display:flex; align-items:center; gap:14px; padding:16px 18px; }
+#b604-acc .ba-av { flex:none; width:44px; height:44px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:rgba(230,203,149,.16); color:#F0DCA8; font-size:18px; font-weight:600; }
+#b604-acc .ba-av img { width:100%; height:100%; object-fit:cover; }
+#b604-acc .ba-me b { display:block; font-size:17px; font-weight:600; color:#F4EDE0; }
+#b604-acc .ba-me small { display:block; margin-top:3px; font-size:15px; color:#CFC6B8; overflow-wrap:anywhere; }
+#b604-acc .ba-r { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:0 18px; border:0; border-top:1px solid rgba(255,255,255,.09); background:none; color:#F4EDE0; text-align:left;
+  font:400 17px/1.3 -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
+#b604-acc .ba-r:active { background:rgba(255,255,255,.06); }
+#b604-acc .ba-r[hidden] { display:none; }
+#b604-acc .ba-r span { flex:1; }
+#b604-acc .ba-r small { font-size:15px; color:#CFC6B8; }
+#b604-acc .ba-r.out { color:#F0DCA8; }
+#b604-acc .ba-r.sure { color:#FFB9A8; }
+</style>
+<script id="b604t">
+/* B604T（只在 test-open.html；正式站 index.html、正式後台都沒動）—— 說明見上面的 <style id="b604t-css"> */
+(function () {
+  "use strict";
+  window.SKY_BUY_SHEET = true;   /* 試聽結束改用購買專輯視窗（舊的「擁有這張專輯」按鈕、歌詞頁的提示不再出現） */
+  function EN() { return window.SKY_LANG === "en"; }
+  function L(z, e) { return EN() ? e : z; }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function hap() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function acct() { return window.skyAcct || {}; }
+  function busyUI() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #b604-fl, #b604-buy, #a2ck"); }
+  function lib() { try { return ALBUM_LIBRARY; } catch (e) { return {}; } }
+  var SVG = {
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="M15.5 15.5L21 21"/></svg>',
+    play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3q0-1 1.2-.3L13.5 7.4q.8.6 0 1.2L5.2 13.3Q4 14 4 13z"/></svg>',
+    pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3.2" height="11" rx="1"/><rect x="9.3" y="2.5" width="3.2" height="11" rx="1"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h4c5 0 6 12 11 12h3M3 18h4q2 0 3.1-3M14 9q1-3 4-3h3M18 3l3 3-3 3M18 15l3 3-3 3"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+    star: '<svg class="v1-star" viewBox="-8 -11 16 22" aria-hidden="true"><path fill="currentColor" d="M0 -11 C.9 -2 1.2 -1 8 0 C1.2 1 .9 2 0 11 C-.9 2 -1.2 1 -8 0 C-1.2 -1 -.9 -2 0 -11"/></svg>',
+    chev: '<svg viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2l5 5-5 5"/></svg>',
+    x: '<svg viewBox="0 0 14 14" fill="none" stroke="#DDE1EA" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12"/></svg>'
+  };
+
+  /* ---------- 共用：專輯／歌的顯示資料（從原本的 SkyOpen.data()，不另外存） ---------- */
+  var COVER = { "the-sky": "assets/images/cover.png" };   /* v01：兩張都用直式原封面（THE SKY 椅子那張；BEFORE THE SKY 原封面） */
+  function coverOf(a) { return COVER[a.id] || (lib()[a.id] || {}).coverImage || a.cover; }
+  function names(t) {   /* 長歌名完整換行；括號裡的「(demo release)」放下一行；中文歌名（無視）放第二行 */
+    var cfg = (lib()[t.album] || {}).tracks || [], c = cfg[t.i] || {}, main = String(t.title || ""), sub = "";
+    var m = main.match(/^(.*?)\s*(\([^)]*\))\s*$/); if (m) { main = m[1]; sub = m[2]; }
+    if (!sub && !EN() && c.titleEn && c.title && c.title !== c.titleEn) sub = c.title;
+    return { main: main, sub: sub };
+  }
+  function albumState(a) {
+    var cfg = lib()[a.id] || { tracks: [] }, free = cfg.tracks.length > 0 && cfg.tracks.every(function (t) { return t.free; });
+    var paid = a.tracks.filter(function (t) { var c = cfg.tracks[t.i] || {}; return !c.free; });
+    var open = paid.filter(function (t) { return !t.locked; }).length;
+    if (free) return { k: "free", own: true };
+    if (paid.length && open === paid.length) return { k: "own", own: true };
+    if (open > 0) return { k: "some", n: open };
+    return { k: "pv", pv: a.tracks.some(function (t) { return t.preview; }) };
+  }
+  function stateText(s, short) {
+    if (s.k === "free") return L("免費播放", "Free to play");
+    if (s.k === "own") return short ? L("已擁有", "Owned") : L("已擁有專輯", "You own this album");
+    if (s.k === "some") return L("已擁有 " + s.n + " 首", "You own " + s.n + (s.n === 1 ? " song" : " songs"));
+    return s.pv ? (short ? L("每首試聽 30 秒", "30-sec previews") : L("每首可試聽 30 秒", "30-second preview of every song")) : L("購買後收聽", "Buy to listen");
+  }
+  function count(n, long) { return EN() ? n + (n === 1 ? " song" : " songs") : n + (long ? " 首歌曲" : " 首"); }
+
+  /* ---------- ② OPEN：v01 無框雙專輯（搜尋、推薦、新歌、熱門、底部分頁都照舊） ---------- */
+  function browse(SO) {
+    var root, content, results, input, filter = "all", btns = [], rows = [];
+    var TABS = [["all", "全部", "All"], ["albums", "專輯", "Albums"], ["new", "新歌", "New"], ["popular", "熱門", "Popular"], ["pick", "今日推薦", "Today's Pick"]];
+    function key(t) { return t ? t.album + ":" + t.i : ""; }
+    function songTap(t) { SO.openAlbum(t.album, t.i); SO.play(t.album, t.i); }
+    function playBtn(t, big) {
+      var b = el("button", "v1-btn v1-play" + (big ? " big" : ""), SVG.play); b.type = "button"; b.setAttribute("data-icon", "play");
+      b.setAttribute("aria-label", L("播放 ", "Play ") + (t.title || ""));
+      b.addEventListener("click", function (ev) { ev.stopPropagation(); if (b.getAttribute("data-icon") === "pause" && SO.pause) { SO.pause(); return; } SO.play(t.album, t.i); });
+      btns.push({ el: b, k: key(t) }); return b;
+    }
+    function row(t, opt) {
+      opt = opt || {};
+      var r = el("div", "v1-btn v1-row"); r.setAttribute("role", "button"); r.tabIndex = 0;
+      if (opt.n != null) r.appendChild(el("span", "v1-row-n", String(opt.n)));
+      var art = el("span", "v1-row-art" + (opt.big ? " lg" : "")); var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.src = t.art; art.appendChild(im); r.appendChild(art);
+      var nm = names(t), sub = opt.pick ? (nm.sub ? nm.sub + "  ·  " : "") + t.albumTitle : (nm.sub || t.albumTitle);
+      r.appendChild(el("span", "v1-row-tx", '<span class="v1-row-t' + (opt.big ? " b" : "") + '">' + esc(nm.main) + '</span><span class="v1-row-s">' + esc(sub) + "</span>"));
+      r.appendChild(playBtn(t, opt.big));
+      r.addEventListener("click", function () { songTap(t); });
+      r.addEventListener("keydown", function (ev) { if (ev.key === "Enter") songTap(t); });
+      rows.push({ el: r, k: key(t) }); return r;
+    }
+    function sec(name, title, right, big) {
+      var s = el("section", "v1-sec"); s.setAttribute("data-sec", name);
+      var hd = el("div", "v1-h" + (big ? " big" : "")); hd.appendChild(el("h2", "", esc(title)));
+      if (right) hd.appendChild(right);
+      s.appendChild(hd); return s;
+    }
+    function build() {
+      var d = {}; try { d = SO.data() || {}; } catch (e) {}
+      btns = []; rows = []; content.innerHTML = "";
+      var albums = d.albums || [];
+      if (albums.length) {
+        var orn = el("span", "v1-rule"); var s = sec("albums", L("專輯", "Albums"), null, true);
+        var hd = s.querySelector(".v1-h"); hd.appendChild(orn); hd.insertAdjacentHTML("beforeend", SVG.star);
+        var g = el("div", "v1-albums");
+        albums.forEach(function (a) {
+          var st = albumState(a), c = el("button", "v1-btn v1-alb"); c.type = "button";
+          var old = a.id !== "the-sky";
+          c.innerHTML = '<span class="v1-alb-art' + (old ? " old" : "") + '"><img alt="" decoding="async" src="' + esc(coverOf(a)) + '"></span>' +
+            '<span class="v1-alb-t">' + esc(a.title) + '</span><span class="v1-alb-s">' + esc(count(a.tracks.length) + "  ·  " + stateText(st, true)) + "</span>";
+          c.setAttribute("aria-label", a.title);
+          c.addEventListener("click", function () { SO.openAlbum(a.id); });
+          g.appendChild(c);
+        });
+        s.appendChild(g); content.appendChild(s);
+      }
+      if (d.todayPick) { var sp = sec("pick", L("今日推薦", "Today's Pick")); sp.appendChild(row(d.todayPick, { big: true, pick: true })); content.appendChild(sp); }
+      var nr = d.newReleases || [];
+      if (nr.length) {
+        var more = el("button", "v1-btn v1-more", esc(L("查看全部", "See all")) + SVG.chev); more.type = "button";
+        more.addEventListener("click", function () { setFilter("new"); });
+        var sn = sec("new", L("新歌", "New"), more);
+        nr.forEach(function (t) { sn.appendChild(row(t)); });
+        content.appendChild(sn);
+      }
+      var pop = d.popular || [];
+      if (pop.length) { var spo = sec("popular", L("熱門", "Popular")); pop.forEach(function (t, k) { spo.appendChild(row(t, { n: k + 1 })); }); content.appendChild(spo); }
+      apply(); if (input.value) search(); paint();
+    }
+    function apply() {
+      var nrSec = content.querySelector('[data-sec="new"]'), rws = nrSec ? nrSec.querySelectorAll(".v1-row") : [];
+      Array.prototype.forEach.call(rws, function (r, k) { r.hidden = filter === "all" && k >= 2; });   /* 「全部」時新歌先列兩首，「查看全部」看全部 */
+      Array.prototype.forEach.call(content.querySelectorAll("[data-sec]"), function (s) { s.hidden = !(filter === "all" || filter === s.getAttribute("data-sec")); });
+      var more = content.querySelector(".v1-more"); if (more) more.hidden = filter === "new";
+      Array.prototype.forEach.call(root.querySelectorAll(".v1-tab"), function (b) { var on = b.getAttribute("data-f") === filter; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+    }
+    function setFilter(f) { filter = f; apply(); root.scrollTop = 0; }
+    function paint() {
+      var d = {}; try { d = SO.data() || {}; } catch (e) {}
+      var st = {};
+      (d.albums || []).forEach(function (a) { (a.tracks || []).forEach(function (t) { st[key(t)] = t; }); });
+      btns.forEach(function (p) { var t = st[p.k], on = !!(t && t.playing), want = on ? "pause" : "play"; if (p.el.getAttribute("data-icon") !== want) { p.el.innerHTML = SVG[want]; p.el.setAttribute("data-icon", want); } });
+      rows.forEach(function (r) { var t = st[r.k]; r.el.classList.toggle("cur", !!(t && t.current)); });
+    }
+    function all() { var o = []; try { (SO.data().albums || []).forEach(function (a) { (a.tracks || []).forEach(function (t) { o.push(t); }); }); } catch (e) {} return o; }
+    function search() {
+      var q = (input.value || "").trim().toLowerCase();
+      root.classList.toggle("v1-has-q", !!q);
+      results.innerHTML = ""; rows = rows.filter(function (r) { return !r.s; }); btns = btns.filter(function (b) { return !b.s; });
+      if (!q) return;
+      var hits = all().filter(function (t) { var nm = names(t), c = ((lib()[t.album] || {}).tracks || [])[t.i] || {}; return (t.title + " " + (c.title || "") + " " + t.albumTitle + " " + nm.sub).toLowerCase().indexOf(q) >= 0; });
+      if (!hits.length) { results.appendChild(el("div", "v1-empty", esc(L("找不到這首歌", "No songs found")))); return; }
+      var r0 = rows.length, b0 = btns.length;
+      hits.forEach(function (t) { results.appendChild(row(t)); });
+      rows.slice(r0).forEach(function (r) { r.s = 1; }); btns.slice(b0).forEach(function (b) { b.s = 1; });
+      paint();
+    }
+    function openS() { if (root.classList.contains("v1-searching")) return; root.classList.add("v1-searching"); if (SO.layerOpen) SO.layerOpen(function () { closeS(true); }); try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }
+    function closeS(fromBack) { if (fromBack !== true && root.classList.contains("v1-searching") && SO.layerClose) SO.layerClose(); input.value = ""; input.blur(); root.classList.remove("v1-searching"); search(); }
+    function mount(e) {
+      root = e; e.innerHTML = ""; e.classList.add("v1-scroll"); if (e.parentNode) e.parentNode.classList.add("v1-pg");
+      var top = el("div", "v1-top");
+      var cl = el("button", "v1-btn v1-circ", SVG.down); cl.type = "button"; cl.setAttribute("aria-label", L("關閉", "Close")); cl.addEventListener("click", function () { SO.close(); });
+      var sb = el("button", "v1-btn v1-circ", SVG.search); sb.type = "button"; sb.setAttribute("aria-label", L("搜尋歌曲", "Search songs"));
+      sb.addEventListener("click", function () { if (root.classList.contains("v1-searching")) closeS(); else openS(); });
+      top.appendChild(cl); top.appendChild(el("div", "v1-brand", "CHANCE")); top.appendChild(sb); e.appendChild(top);
+      var sw = el("div", "v1-search"), lb = el("label", "", SVG.search);
+      input = document.createElement("input"); input.type = "search"; input.placeholder = L("搜尋歌曲", "Search songs"); input.autocomplete = "off"; input.setAttribute("enterkeyhint", "search");
+      input.addEventListener("input", search); input.addEventListener("keydown", function (ev) { if (ev.key === "Enter") input.blur(); });
+      lb.appendChild(input); sw.appendChild(lb);
+      var cc = el("button", "v1-btn", esc(L("取消", "Cancel"))); cc.type = "button"; cc.addEventListener("click", closeS); sw.appendChild(cc);
+      e.appendChild(sw); results = el("div", "v1-results"); e.appendChild(results);
+      var tb = el("div", "v1-tabs"); tb.setAttribute("role", "toolbar");
+      TABS.forEach(function (t) { var b = el("button", "v1-btn v1-tab", esc(L(t[1], t[2]))); b.type = "button"; b.setAttribute("data-f", t[0]); b.addEventListener("click", function () { setFilter(t[0]); }); tb.appendChild(b); });
+      e.appendChild(tb);
+      content = el("div", "v1-content"); e.appendChild(content);
+      SO.onChange(paint);
+    }
+    SO.register("browse", { mount: mount, render: function (p) { if (p && p.filter) filter = p.filter; build(); } });
+  }
+
+  /* ---------- ③ 專輯內頁：封面左、資訊右（試聽／播放、點歌、返回都走原本的） ---------- */
+  function album(SO) {
+    var root, list, pri, sec2, albumId = null, flashT = 0;
+    function get() { var d = {}; try { d = SO.data() || {}; } catch (e) {} var as = d.albums || [], id = albumId || d.activeAlbum; for (var k = 0; k < as.length; k++) if (as[k].id === id) return as[k]; return as[0] || null; }
+    function cur(a) { for (var k = 0; k < a.tracks.length; k++) if (a.tracks[k].current) return a.tracks[k]; return null; }
+    function canHear(t) { return !t.locked || t.preview; }
+    function onPlay() {
+      var a = get(); if (!a || !a.tracks.length) return;
+      var c = cur(a); if (c && c.playing) { if (SO.pause) SO.pause(); return; }
+      if (c && canHear(c)) { SO.play(a.id, c.i); return; }
+      var p = a.tracks.filter(canHear); SO.play(a.id, (p[0] || a.tracks[0]).i);
+    }
+    function onShuffle() {
+      var a = get(); if (!a || !a.tracks.length) return;
+      var pool = a.tracks.filter(canHear); if (!pool.length) pool = a.tracks.slice();
+      if (pool.length > 1) { var o = pool.filter(function (t) { return !t.current; }); if (o.length) pool = o; }
+      SO.play(a.id, pool[Math.floor(Math.random() * pool.length)].i);
+    }
+    function paintBtns(a) {
+      var st = albumState(a), c = cur(a), on = !!(c && c.playing), any = !!st.own, some = st.k === "some";
+      var want = (on ? "p" : "s") + (any ? 1 : 0) + (some ? 1 : 0) + (EN() ? "e" : "");
+      if (pri.getAttribute("data-k") === want) return; pri.setAttribute("data-k", want);
+      var lbl = on ? L("暫停", "Pause") : any ? L("播放", "Play") : L("試聽", "Preview");
+      pri.innerHTML = (on ? SVG.pause : SVG.play) + "<span>" + esc(lbl) + "</span>"; pri.setAttribute("aria-label", lbl);
+      var l2 = any || some ? L("隨機選歌", "Shuffle") : L("隨機試聽", "Shuffle preview");
+      sec2.innerHTML = SVG.shuffle + "<span>" + esc(l2) + "</span>";
+    }
+    function rowHTML(a, t, pos, st) {
+      var nm = names(t), playing = t.current && t.playing, c0 = ((lib()[a.id] || {}).tracks || [])[t.i] || {};
+      var sub = "", stc = false;
+      if (t.current && t.playing) { stc = true; sub = t.locked ? L("試聽中", "Previewing") : st.k === "some" && !c0.free ? L("完整播放中", "Playing full song") : L("播放中", "Now playing"); }
+      var end;
+      if (playing) end = '<span class="v1a-end"><span class="v1a-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>';
+      else if (t.locked && !t.preview) end = '<span class="v1a-end">' + SVG.lock + "</span>";
+      else if (st.k === "some" && t.locked) end = '<span class="v1a-end txt">' + esc(L("試聽", "Preview")) + "</span>";
+      else end = '<span class="v1a-end">' + SVG.play + "</span>";
+      return '<span class="v1a-num">' + String(pos + 1).padStart(2, "0") + '</span><span class="v1a-art"><img alt="" loading="lazy" decoding="async" src="' + esc(t.art || a.cover) + '"></span>' +
+        '<span class="v1a-tx"><span class="v1a-nm">' + esc(nm.main) + "</span>" + (nm.sub ? '<span class="v1a-sb">' + esc(nm.sub) + "</span>" : "") + (sub ? '<span class="v1a-sb st">' + esc(sub) + "</span>" : "") + "</span>" + end;
+    }
+    function rowsPaint() {
+      var a = get(); if (!list || !a) return; paintBtns(a);
+      var st = albumState(a), rs = list.querySelectorAll(".v1a-row"), same = rs.length === a.tracks.length;
+      if (!same) {
+        list.innerHTML = "";
+        a.tracks.forEach(function (t, k) {
+          var li = el("li", "v1a-li"), b = el("button", "v1-btn v1a-row"); b.type = "button"; b.setAttribute("data-i", String(t.i));
+          var idx = t.i, aid = a.id;
+          b.addEventListener("click", function () {   /* 跟原本一樣：點歌＝播這首＋打開「正在播放」 */
+            var aa = get(), tt = null; if (aa) for (var q = 0; q < aa.tracks.length; q++) if (aa.tracks[q].i === idx) tt = aa.tracks[q];
+            var here = SO.canPlay ? SO.canPlay(aid) : true, ok = !!tt && canHear(tt);
+            if (!(tt && tt.current && tt.playing)) SO.play(aid, idx);
+            if (here && ok && SO.openNow) SO.openNow();
+          });
+          li.appendChild(b); list.appendChild(li);
+        });
+        rs = list.querySelectorAll(".v1a-row");
+      }
+      a.tracks.forEach(function (t, k) {
+        var b = rs[k], sig = [t.current, t.playing, t.locked, t.preview, st.k, EN()].join("|");
+        b.classList.toggle("cur", !!t.current);
+        if (b.getAttribute("data-s") === sig) return; b.setAttribute("data-s", sig);
+        b.innerHTML = rowHTML(a, t, k, st);
+        b.setAttribute("aria-label", names(t).main + (t.locked && !t.preview ? L("，已鎖", ", locked") : t.current ? L("，播放中", ", now playing") : ""));
+      });
+    }
+    function build() {
+      var a = get(); root.innerHTML = ""; list = null; if (!a) return;
+      var old = a.id !== "the-sky", st = albumState(a);
+      root.classList.toggle("v1-old", old);
+      var top = el("div", "v1-top"), bk = el("button", "v1-btn v1-circ", SVG.back); bk.type = "button"; bk.setAttribute("aria-label", L("返回", "Back")); bk.addEventListener("click", function () { SO.back(); });
+      top.appendChild(bk); top.appendChild(el("div", "v1-brand", "CHANCE")); top.appendChild(el("span", "", "")).style.width = "44px"; root.appendChild(top);
+      var hd = el("header", "v1a-head");
+      hd.innerHTML = '<div class="v1a-cover' + (old ? " old" : "") + '"><img alt="" decoding="async" src="' + esc(coverOf(a)) + '"></div>';
+      var words = String(a.title).split(" "), two = words.length > 2;
+      var t1 = two ? esc(words[0]) + "<br>" + esc(words.slice(1).join(" ")) : esc(a.title);
+      var info = el("div", "v1a-info", '<div class="v1a-orn">' + SVG.star + '<i></i></div><h1 class="v1a-t' + (two ? " two" : "") + '">' + t1 + '</h1><div class="v1a-n">' + esc(count(a.tracks.length, true)) + '</div><div class="v1a-st">' + esc(stateText(st)) + "</div>");
+      hd.appendChild(info); root.appendChild(hd);
+      var act = el("div", "v1a-act");
+      pri = el("button", "v1-btn v1a-pill v1a-pri"); pri.type = "button"; pri.addEventListener("click", onPlay);
+      sec2 = el("button", "v1-btn v1a-pill v1a-sec"); sec2.type = "button"; sec2.addEventListener("click", onShuffle);
+      act.appendChild(pri); act.appendChild(sec2); root.appendChild(act);
+      list = el("ol", "v1a-list"); root.appendChild(list);
+      rowsPaint();
+    }
+    function focusRow(i) {
+      var r = list && list.querySelector('.v1a-row[data-i="' + i + '"]'); if (!r) return;
+      var y = r.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - (root.clientHeight - r.offsetHeight) / 2;
+      try { root.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { root.scrollTop = Math.max(0, y); }
+    }
+    SO.register("album", {
+      mount: function (e) { root = e; e.innerHTML = ""; e.classList.add("v1-scroll"); if (e.parentNode) e.parentNode.classList.add("v1-pg"); SO.onChange(function () { var a = get(); if (a && root.querySelector(".v1a-st")) root.querySelector(".v1a-st").textContent = stateText(albumState(a)); rowsPaint(); }); },
+      render: function (p) { p = p || {}; var prev = albumId; albumId = p.album || null; build(); if (typeof p.focus === "number" && p.focus >= 0) requestAnimationFrame(function () { focusRow(p.focus); }); else if (prev !== albumId) root.scrollTop = 0; }
+    });
+  }
+  function bootOpen() { var SO = window.SkyOpen; if (!SO || !SO.register) return false; browse(SO); album(SO); return true; }
+  if (!bootOpen()) window.addEventListener("skyopen:ready", function once() { window.removeEventListener("skyopen:ready", once); bootOpen(); });
+
+  /* ---------- ③ 試聽 30 秒真的播完：購買專輯 NT$299（點購買才走原本的結帳頁） ---------- */
+  var buy = { el: null };
+  function buyClose() {
+    var w = buy.el; if (!w) return; buy.el = null;
+    w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 420);
+  }
+  function buyOpen() {
+    if (buy.el) return;
+    var pr = window.skyBuyAlbum ? window.skyBuyAlbum.price() : { cur: "NT$", n: 299 };
+    var signed = !!(acct().signedIn && acct().signedIn());
+    var w = el("div", "", '<div class="bb-bg"></div><div class="bb-sh" role="dialog" aria-modal="true" aria-labelledby="bb-t"><i class="bb-grab" aria-hidden="true"></i>' +
+      '<button type="button" class="bb-x" aria-label="' + esc(L("關閉", "Close")) + '"><i>' + SVG.x + '</i></button>' +
+      '<div class="bb-row"><span class="bb-cv"><img alt="" src="assets/images/cover.png"></span><div><div class="bb-t" id="bb-t">THE SKY</div><div class="bb-a">CHANCE</div><div class="bb-s">' + esc(L("數位專輯  ·  新歌陸續更新", "Digital album · New songs added over time")) + '</div></div></div>' +
+      '<button type="button" class="bb-buy"><span>' + esc(L("購買專輯", "Buy album")) + '</span><b>' + esc(pr.cur + pr.n) + '</b></button>' +
+      '<button type="button" class="bb-in"' + (signed ? " hidden" : "") + '>' + esc(L("已購買？用 Email 登入", "Already bought? Sign in with email")) + '</button></div>');
+    w.id = "b604-buy"; w.setAttribute("data-no-translate", "");
+    document.body.appendChild(w); buy.el = w;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
+    w.querySelector(".bb-bg").addEventListener("click", buyClose);
+    w.querySelector(".bb-x").addEventListener("click", function () { hap(); buyClose(); });
+    w.querySelector(".bb-buy").addEventListener("click", function () { hap(); buyClose(); if (window.skyBuyAlbum) window.skyBuyAlbum.go(); });
+    w.querySelector(".bb-in").addEventListener("click", function () { hap(); buyClose(); try { acct().entry(); } catch (e) {} });
+    var sh = w.querySelector(".bb-sh"), y0 = null, dy = 0;   /* 往下拉也能關 */
+    sh.addEventListener("touchstart", function (e) { if (e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = "none"; }, { passive: true });
+    sh.addEventListener("touchmove", function (e) { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = "translate3d(0," + dy + "px,0)"; }, { passive: true });
+    sh.addEventListener("touchend", function () { if (y0 == null) return; y0 = null; sh.style.transition = ""; sh.style.transform = ""; if (dy > 80) buyClose(); });
+    document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { document.removeEventListener("keydown", k); buyClose(); } });
+  }
+  window.skyBuySheet = {
+    ended: function (t) {
+      var s = acct().sync ? acct().sync() : "";
+      if (s === "busy" || s === "bad") {   /* 購買紀錄還在同步／同步失敗：不當成沒買，不引導付款 */
+        if (window.skyBanner) window.skyBanner({ id: "bbsync", title: L("試聽結束", "Preview ended"), body: L("正在確認你的購買紀錄，確認好會自動打開。", "We're still checking your purchases. They'll open automatically."), ms: 4200 });
+        return;
+      }
+      buyOpen();
+    },
+    open: buyOpen, close: buyClose
+  };
+  if (/[?&]buy=1(&|$)/.test(location.search)) (function wait(n) { if (busyUI() && n < 60) { setTimeout(function () { wait(n + 1); }, 250); return; } buyOpen(); })(0);   /* 測試頁：?buy=1 直接看視窗（不交易） */
+
+  /* ---------- ① 首次開啟：Email 登入（免費、免密碼、免填資料；「先試聽」照舊當訪客） ---------- */
+  var FLK = "sky:fl1-t", FL = { el: null, email: "", step: "", sentAt: 0, busy: false, tick: 0, preview: false };
+  function flShouldShow() {
+    if (/[?&]fl=1(&|$)/.test(location.search)) { FL.preview = true; return true; }   /* 測試頁：?fl=1 一定出現（不寄信、不登入） */
+    try { if (localStorage.getItem(FLK)) return false; } catch (e) { return false; }
+    if (acct().known && acct().known()) return false;   /* 已登入、已解鎖（專輯、SIGNAL、影片、單曲卡）的手機：直接進原畫面 */
+    if (location.search && location.search !== "?") return false;   /* 帶參數進來（購買回跳、兌換、分享、換專輯）：不攔 */
+    if (location.hash && location.hash.length > 1) return false;
+    try { if (sessionStorage.getItem("so:pending") || sessionStorage.getItem("sky:osOut")) return false; if (localStorage.getItem("tk:pending") || localStorage.getItem("tk:paying") || localStorage.getItem("dc:paying")) return false; } catch (e) {}
+    return true;
+  }
+  function flMark() { if (FL.preview) return; try { localStorage.setItem(FLK, String(Date.now())); } catch (e) {} }
+  function flClose() {
+    var w = FL.el; if (!w) return; FL.el = null; clearInterval(FL.tick);
+    w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 380);
+  }
+  function flPaint(step, err) {
+    var w = FL.el; if (!w) return; FL.step = step;
+    var bd = w.querySelector(".fl-bd"), bk = w.querySelector(".fl-bk");
+    bk.hidden = step !== "otp";
+    if (step === "mail") {
+      var fid = acct().fid ? acct().fid() : {};
+      bd.innerHTML = '<h2 id="fl-h">' + esc(L("用 Email 登入", "Sign in with email")) + '</h2><p class="fl-sub">' + esc(L("免費登入，已購內容會自動同步。", "Free. Anything you bought opens automatically.")) + '</p>' +
+        '<form novalidate><input class="fl-in" id="fl-mail" type="email" inputmode="email" autocomplete="username webauthn" autocapitalize="off" spellcheck="false" placeholder="you@example.com" aria-label="Email">' +
+        '<p class="fl-err" role="alert"' + (err ? "" : " hidden") + ">" + esc(err || "") + '</p><button type="submit" class="fl-go">' + esc(L("傳送驗證碼", "Send code")) + "</button></form>" +
+        (fid.ok && fid.on ? '<button type="button" class="fl-lk fid" data-a="fid">' + esc(L("用 Face ID 登入", "Sign in with Face ID")) + "</button>" : "") +
+        '<button type="button" class="fl-lk" data-a="guest">' + esc(L("先試聽", "Listen first")) + "</button>";
+      var mi = bd.querySelector("#fl-mail"); mi.value = FL.email || (acct().email ? acct().email() : "") || "";
+      bd.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); flSend(false); });
+      return;
+    }
+    if (step === "otp") {
+      bd.innerHTML = '<h2 id="fl-h">' + esc(L("輸入 6 位數驗證碼", "Enter the 6-digit code")) + '</h2><p class="fl-sub">' + esc(L("已寄到", "Sent to")) + "<b>" + esc(FL.email) + "</b></p>" +
+        '<div class="fl-box"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><input class="fl-otp" id="fl-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="' + esc(L("驗證碼", "Code")) + '"></div>' +
+        '<p class="fl-err" role="alert"' + (err ? "" : " hidden") + ">" + esc(err || "") + "</p>" +
+        '<p class="fl-note">' + esc(L("輸入完成後會自動登入", "You'll be signed in when the code is complete")) + "</p>" +
+        '<div class="fl-two"><button type="button" class="fl-lk" data-a="resend"></button><s aria-hidden="true"></s><button type="button" class="fl-lk" data-a="change">' + esc(L("更換 Email", "Change email")) + "</button></div>";
+      var oi = bd.querySelector("#fl-otp"), boxes = bd.querySelectorAll(".fl-box i");
+      var show = function () { var v = oi.value; for (var k = 0; k < 6; k++) { boxes[k].textContent = v.charAt(k) || ""; boxes[k].classList.toggle("on", k === Math.min(v.length, 5) && document.activeElement === oi || (k === 0 && !v && document.activeElement !== oi)); } };
+      oi.addEventListener("input", function () { oi.value = oi.value.replace(/\D/g, "").slice(0, 6); show(); if (oi.value.length === 6) flVerify(oi.value); });
+      oi.addEventListener("focus", show); oi.addEventListener("blur", show);
+      setTimeout(function () { try { oi.focus({ preventScroll: true }); } catch (e) {} show(); }, 60);
+      var rs = bd.querySelector('[data-a="resend"]');
+      var rt = function () { var w2 = Math.max(0, 60 - Math.round((Date.now() - FL.sentAt) / 1000)); rs.disabled = !!w2; rs.textContent = w2 ? L("重新寄送（" + w2 + " 秒）", "Resend (" + w2 + "s)") : L("重新寄送", "Resend"); if (!w2) clearInterval(FL.tick); };
+      clearInterval(FL.tick); rt(); FL.tick = setInterval(function () { if (!rs.isConnected) { clearInterval(FL.tick); return; } rt(); }, 1000);
+    }
+  }
+  function flBusy(on, label) { var w = FL.el; if (!w) return; FL.busy = on; var g = w.querySelector(".fl-go"); if (g) { g.disabled = on; if (label) g.textContent = label; } }
+  function flSend(again) {
+    if (FL.busy) return;
+    if (!again) {
+      var v = ((FL.el.querySelector("#fl-mail") || {}).value || "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { flPaint("mail", L("Email 格式不對", "Please check the email address")); FL.el.querySelector("#fl-mail").value = v; return; }
+      FL.email = v;
+    }
+    if (FL.preview) { FL.sentAt = Date.now(); flPaint("otp"); return; }
+    flBusy(true, L("寄送中…", "Sending…"));
+    acct().send(FL.email).then(function (r) {
+      FL.busy = false;
+      if (r.ok || (r.rate && FL.sentAt)) { if (r.ok) FL.sentAt = Date.now(); flPaint("otp", r.ok ? "" : r.err); return; }
+      flPaint(again ? "otp" : "mail", r.err); if (!again) FL.el.querySelector("#fl-mail").value = FL.email;
+    });
+  }
+  function flVerify(otp) {
+    if (FL.busy) return;
+    if (FL.preview) { flClose(); if (window.skyBanner) window.skyBanner({ id: "flpv", title: L("預覽：這裡會登入並進 PLAY", "Preview: this signs in and opens PLAY"), ms: 3000 }); return; }
+    FL.busy = true; var note = FL.el.querySelector(".fl-note"); if (note) note.textContent = L("登入中…", "Signing in…");
+    acct().verify(FL.email, otp).then(function (r) {
+      FL.busy = false;
+      if (r.ok) { flMark(); flClose(); return; }   /* 登入成功：回到 PLAY；買過的照原本自動打開，沒買也是正常登入 */
+      flPaint("otp", r.err);
+    });
+  }
+  function flOpen() {
+    if (FL.el) return;
+    var w = el("div", "", '<div class="fl-ph"><img alt="" src="assets/images/sky/artist-portrait.jpg" decoding="async"><div class="fl-brand" aria-hidden="true">CHANCE</div></div>' +
+      '<button type="button" class="fl-bk" aria-label="' + esc(L("返回", "Back")) + '" hidden>' + SVG.back + '</button><div class="fl-bd"></div>');
+    w.id = "b604-fl"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-labelledby", "fl-h"); w.setAttribute("data-no-translate", "");
+    document.body.appendChild(w); FL.el = w; flPaint("mail");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
+    w.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("[data-a]"); var b = e.target.closest && e.target.closest(".fl-bk");
+      if (b) { hap(); flPaint("mail"); return; }
+      if (!a) return; hap();
+      var k = a.getAttribute("data-a");
+      if (k === "guest") { flMark(); flClose(); }
+      else if (k === "change") flPaint("mail");
+      else if (k === "resend") flSend(true);
+      else if (k === "fid") { flMark(); flClose(); try { acct().entry(); } catch (x) {} }
+    });
+  }
+  window.skyFirstLogin = { open: flOpen, close: flClose, done: function () { flMark(); flClose(); } };
+  setTimeout(function () {
+    if (!flShouldShow()) return;
+    (function wait(n) {   /* 開場影片、同意視窗、語言、其他提示都收掉才出現 */
+      if (FL.el || !flShouldShow()) return;
+      if (busyUI() && n < 240) { setTimeout(function () { wait(n + 1); }, 250); return; }
+      if (busyUI()) return;
+      flOpen();
+    })(0);
+  }, 900);
+
+  /* ---------- ④ OWN：已登入、還沒買的人也有帳號區（Email、Face ID、輸入兌換碼、登出） ---------- */
+  var accSure = 0, accT = 0;
+  function mask(e) { e = String(e || ""); var i = e.indexOf("@"); return i > 0 ? e.charAt(0) + "***" + e.slice(i) : e; }
+  function accPaint() {
+    var view = $("unlock-form-view"); if (!view) return;
+    var signed = !!(acct().signedIn && acct().signedIn()), box = $("b604-acc");
+    var note = view.querySelector(".own-rd-note"), ent = $("own-rd-open");
+    if (note) note.hidden = signed; if (ent) ent.hidden = signed;   /* 已登入就不用再出現「已購買？用 Email 登入」 */
+    if (!signed) { if (box) box.hidden = true; return; }
+    if (!box) {
+      box = el("div", ""); box.id = "b604-acc"; box.setAttribute("data-no-translate", "");
+      box.innerHTML = '<p class="ba-l"></p><div class="ba-c"><div class="ba-me"><span class="ba-av"></span><span><b></b><small></small></span></div>' +
+        '<button type="button" class="ba-r" data-a="fid"><span></span><small></small></button><button type="button" class="ba-r" data-a="code"><span></span></button><button type="button" class="ba-r out" data-a="out"><span></span></button></div>';
+      var anchor = note || ent || view.firstChild; view.insertBefore(box, anchor);
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-a]"); if (!b) return; hap();
+        var k = b.getAttribute("data-a");
+        if (k === "fid") { acct().fidRow(); setTimeout(accPaint, 1500); setTimeout(accPaint, 6000); }
+        else if (k === "code") acct().code();
+        else if (k === "out") {
+          if (accSure && Date.now() - accSure < 600) return;
+          if (Date.now() - accSure >= 4000) { accSure = Date.now(); accPaint(); clearTimeout(accT); accT = setTimeout(accPaint, 4050); return; }
+          clearTimeout(accT); accSure = 0; acct().signOut();
+        }
+      });
+    }
+    box.hidden = false;
+    var em = acct().email ? acct().email() : "", av = ""; try { av = localStorage.getItem("sky:avatar") || ""; } catch (e) {}
+    var nick = ""; try { nick = (localStorage.getItem("album-the-sky:nick") || "").trim(); } catch (e) {}
+    box.querySelector(".ba-l").textContent = L("我的帳號", "My account");
+    box.querySelector(".ba-av").innerHTML = av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : esc((Array.from(nick || em || "♪")[0] || "♪").toUpperCase());
+    box.querySelector(".ba-me b").textContent = nick || L("已登入", "Signed in");
+    box.querySelector(".ba-me small").textContent = mask(em);
+    var fid = acct().fid ? acct().fid() : {}, fr = box.querySelector('[data-a="fid"]');
+    fr.hidden = !fid.ok; fr.querySelector("span").textContent = L("Face ID 登入", "Face ID sign-in"); fr.querySelector("small").textContent = fid.on ? L("已開啟", "On") : L("還沒開啟", "Off");
+    box.querySelector('[data-a="code"] span').textContent = L("我有兌換碼", "I have a code");
+    var sure = accSure && Date.now() - accSure < 4000, ob = box.querySelector('[data-a="out"]');
+    ob.classList.toggle("sure", !!sure); ob.querySelector("span").textContent = sure ? L("再按一次登出", "Tap again to sign out") : L("登出", "Sign out");
+  }
+  (function watchOwn() {
+    var sp = $("screen-purchase"); if (!sp) return;
+    accPaint();
+    if (window.MutationObserver) new MutationObserver(function () { if (sp.classList.contains("active")) accPaint(); }).observe(sp, { attributes: true, attributeFilter: ["class"] });
+    var me = $("sky-me"); if (me) me.addEventListener("click", function () { setTimeout(function () { var b = $("b604-acc"); if (b && !b.hidden && b.offsetParent) try { b.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 380); });
+  })();
+})();
 </script>
 </body>
 </html>
