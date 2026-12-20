@@ -17742,6 +17742,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
 #b604-fl { position:fixed; inset:0; z-index:99960; background:#0B1018; color:#F6F3EC; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
   font-family:-apple-system,"SF Pro Text","PingFang TC","Noto Sans TC",sans-serif; opacity:0; transition:opacity .35s ease; }
 #b604-fl.in { opacity:1; }
+body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」提示等登入頁關掉才出現 */
 #b604-fl .fl-ph { position:relative; height:max(300px, min(56vh, 470px)); overflow:hidden; }
 #b604-fl .fl-ph img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 22%; }
 #b604-fl .fl-ph::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,17,28,.32) 0%,rgba(5,12,22,.02) 30%,rgba(8,16,33,.04) 55%,rgba(8,17,30,.73) 82%,#0B1018 100%); }
@@ -18118,7 +18119,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
   }
   function flMark() { if (FL.preview) return; try { localStorage.setItem(FLK, String(Date.now())); } catch (e) {} }
   function flClose() {
-    var w = FL.el; if (!w) return; FL.el = null; clearInterval(FL.tick);
+    var w = FL.el; if (!w) return; FL.el = null; clearInterval(FL.tick); document.body.classList.remove("b604-fl-on");
     w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 380);
   }
   function flPaint(step, err) {
@@ -18183,7 +18184,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
     var w = el("div", "", '<div class="fl-ph"><img alt="" src="assets/images/sky/artist-portrait.jpg" decoding="async"><div class="fl-brand" aria-hidden="true">CHANCE</div></div>' +
       '<button type="button" class="fl-bk" aria-label="' + esc(L("返回", "Back")) + '" hidden>' + SVG.back + '</button><div class="fl-bd"></div>');
     w.id = "b604-fl"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-labelledby", "fl-h"); w.setAttribute("data-no-translate", "");
-    document.body.appendChild(w); FL.el = w; flPaint("mail");
+    document.body.appendChild(w); FL.el = w; document.body.classList.add("b604-fl-on"); flPaint("mail");
     requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
     w.addEventListener("click", function (e) {
       var a = e.target.closest && e.target.closest("[data-a]"); var b = e.target.closest && e.target.closest(".fl-bk");
