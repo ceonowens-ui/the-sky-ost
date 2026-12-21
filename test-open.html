@@ -15045,7 +15045,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B605T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B606T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -18267,7 +18267,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 </script>
 <style id="b605t-css">
 /* B605T（CÉON 12/21「推播通知大家，chance 這首歌上架了」）：新歌上架的 App 內通知，照第 2 版（香檳白底、深色字、頂端置中膠囊）。只在 test-open.html */
-#b605-new { position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 12px); z-index:100003; display:flex; align-items:center; gap:10px;
+#b605-new { cursor:pointer; -webkit-tap-highlight-color:transparent; position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 12px); z-index:100003; display:flex; align-items:center; gap:10px;
   width:max-content; min-width:296px; max-width:calc(100vw - 40px); min-height:48px; box-sizing:border-box; padding:2px 6px 2px 12px; border-radius:24px;
   background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.96);
   -webkit-backdrop-filter:blur(18px) saturate(1.4); backdrop-filter:blur(18px) saturate(1.4);
@@ -18304,9 +18304,9 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     try { var as = window.SkyOpen.data().albums || []; for (var k = 0; k < as.length; k++) if (as[k].id === "the-sky") for (var q = 0; q < as[k].tracks.length; q++) if (as[k].tracks[q].n === 4) return as[k].tracks[q]; } catch (e) {}
     return null;
   }
-  function listen() {
+  function listen() {   /* CÉON 12/21「點了，通知應該直接跳到那首歌」：直接播這首、打開「正在播放」這首歌的頁面（不先停在專輯頁） */
     var t = track(), SO = window.SkyOpen; if (!t || !SO) return;
-    try { SO.openAlbum("the-sky", t.i); SO.play("the-sky", t.i); } catch (e) {}
+    try { SO.play("the-sky", t.i); if (SO.openNow) SO.openNow(); } catch (e) {}
   }
   function hide(el) { if (!el || !el.parentNode) return; el.classList.remove("in"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520); }
   function pill() {
@@ -18319,7 +18319,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     document.body.appendChild(el); mark();
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); }); });
     var tm = setTimeout(function () { hide(el); }, 10000);
-    el.querySelector(".nn-go").addEventListener("click", function (ev) { ev.stopPropagation(); clearTimeout(tm); hide(el); listen(); });
+    el.addEventListener("click", function () { clearTimeout(tm); hide(el); listen(); });   /* 整顆膠囊都能點，不只〔去聽〕 */
     var y0 = null;
     el.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
     el.addEventListener("touchend", function (e) { if (y0 != null && e.changedTouches[0].clientY - y0 < -20) { clearTimeout(tm); hide(el); } y0 = null; }, { passive: true });
@@ -18330,7 +18330,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     if (preview) {
       when(function () {
         var P = EN() ? PUSH_EN : PUSH;
-        if (window.skyBanner) window.skyBanner({ id: "nspush", title: P.title, body: P.body, ms: 4200 });   /* 看樣子：鎖定畫面那則通知的字 */
+        if (window.skyBanner) window.skyBanner({ id: "nspush", title: P.title, body: P.body, ms: 4200, onTap: function (a) { a.hide && a.hide(); listen(); } });   /* 看樣子：鎖定畫面那則通知的字；點了一樣直接跳到這首 */
         setTimeout(function () { when(pill, 0); }, 4800);
       }, 0);
       return;
