@@ -7440,6 +7440,8 @@ window.ALBUM_SWITCH = {
           try { renderTrackLists(); renderNowPlaying(); renderUnlockView(); } catch (e) {}
           toast(window.SKY_LANG === "en" ? "Playing the 30-second preview" : "先播 30 秒試聽");
           __audioErrAt = 0; playTrack(state.cur, 0);
+          /* B611T：iPhone 不准「等後台回覆之後」自己出聲 → 沒播起來就請他再按一次，不會看起來像在播卻沒聲音 */
+          setTimeout(function () { if (audio.paused) { state.playing = false; renderPlayState(); toast(window.SKY_LANG === "en" ? "Tap play to hear the 30-second preview" : "按播放鍵就能聽 30 秒試聽"); } }, 900);
         }
         else if (r.status === 401) { toast("伺服器認不得這組兌換碼 · 請重新兌換"); go("purchase"); }
         else if (r.status === 403) { toast("這組兌換碼不能解鎖音檔"); go("purchase"); }
@@ -13862,7 +13864,7 @@ window.ALBUM_SWITCH = {
     var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -15051,7 +15053,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B610T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B611T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16537,6 +16539,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     layerOpen: layerOpen, layerClose: layerClose,   /* 頁面裡的一層（歌單、搜尋）：返回只收這層 */
     openBrowse: openBrowse,                         /* 額外：OPEN 按鈕用 */
     openNow: openNow,                               /* ④ 正在播放頁 */
+    openLyrics: openNowFromMain,                    /* B611T：主畫面也能直接打開 ④ 歌詞頁（新歌通知用；跟主畫面 LYRICS 鍵同一個動作） */
     engine: function () { return eng(); },          /* ④ 用：時間、跳播、上下首、歌詞 */
     depth: function () { return stack.length; }     /* 額外：測試用 */
   };
@@ -16548,7 +16551,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i); notify();
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label";
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -17587,6 +17590,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
  * 每支手機只出現一次（localStorage sky:wn）。第一次打開、還沒同意過條款的新用戶不出現（他們沒有「更新」）。
  * 等開場、條款卡、解鎖頁、其他提示都關掉才出來，不會疊在一起。測試：網址加 ?wn=1 再看一次。 */
 (function () {
+  return;   /* B611T（CÉON 12/21「它舊版的更新又跳出來了」）：舊的深色「這次更新了什麼」卡（FEED／通知）不再跳；只留香檳色的新通知（b608t） */
   var V = "2026-12-19", KEY = "sky:wn";   /* B602：換成這次的更新內容，每支手機再跳一次 */
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -18414,7 +18418,7 @@ window.skyUpd = (function () {
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B610T", rows: [
+  var WN = { V: "B611T", rows: [
     ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."],
     ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."],
     ["heart", "有新歌的時候，專輯封面會換成新歌的封面。", "When there's a new song, the album shows its cover."]
@@ -18574,7 +18578,10 @@ window.skyUpd = (function () {
   function listen() {   /* CÉON 12/21「點了，通知應該直接跳到那首歌」：直接播這首、打開「正在播放」這首歌的頁面（不先停在專輯頁） */
     var t = track(), SO = window.SkyOpen; if (!t || !SO) return;
     mark();   /* B610T：按了才算看過 */
-    try { SO.play("the-sky", t.i); if (SO.openNow) SO.openNow(); } catch (e) {}
+    try { SO.play("the-sky", t.i); } catch (e) {}
+    /* B611T（CÉON 12/21「應該是直接跳進去歌詞裏面，然後讓它可以直接聽」）：不管現在在聽什麼、停在哪一頁，都直接打開這首歌的歌詞頁。
+       原本的 openNow 只有專輯頁開著時才有作用，從主畫面點會停在主畫面。 */
+    try { if (SO.openLyrics) SO.openLyrics(); else if (SO.openNow) SO.openNow(); } catch (e) {}
   }
   function hide(el) { if (!el || !el.parentNode) return; el.classList.remove("in"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520); }
   function pill() {
@@ -18606,6 +18613,39 @@ window.skyUpd = (function () {
     if (seen()) return;
     when(pill, 0);
   }, preview ? 4000 : 1600);   /* 看樣子晚一點開始，等「放到主畫面」提示先出現再一起等它收掉 */
+})();
+</script>
+<script id="b611t-diag">
+/* B611T（CÉON 12/21「音樂沒聲音，也不會動」）：只在測試頁。按了播放 5 秒後如果還沒有在跑（沒聲音、時間不動），
+   送一筆紀錄到測試後台，方便查是哪一步停住：播放器狀態、最近的動作、是誰按了暫停（程式名稱）。
+   不送 Email、兌換碼、登入資料（音檔網址只留檔名）。不改播放的任何動作。 */
+(function () {
+  var API = "https://the-sky-ost-api-test.anthonywen0693.workers.dev/", T0 = Date.now(), LOG = [], sent = 0, P = HTMLMediaElement.prototype, pl = P.play, pz = P.pause, hooked = typeof WeakSet === "function" ? new WeakSet() : null;
+  function nm(a) { var s = (a && (a.currentSrc || a.src)) || ""; s = s.split("?")[0]; var q = /[?&]file=([^&]+)/.exec((a && (a.currentSrc || a.src)) || ""); return q ? decodeURIComponent(q[1]) : s.slice(s.lastIndexOf("/") + 1); }
+  function who() { try { return (new Error().stack || "").split("\n").slice(2, 7).map(function (l) { return (l.split("@")[0] || l.replace(/\(.*$/, "").replace(/^\s*at\s+/, "")).trim().slice(0, 24); }).filter(Boolean).join("<"); } catch (e) { return ""; } }
+  function note(k, a, x) { LOG.push([Math.round((Date.now() - T0) / 100) / 10, k, a ? nm(a).slice(-28) : "", x || ""]); if (LOG.length > 24) LOG.shift(); }
+  function send(why, a) {
+    if (sent >= 3) return; sent++;
+    var d = { v: "B611T", why: why, f: nm(a).slice(-40), p: a.paused ? 1 : 0, t: Math.round((a.currentTime || 0) * 10) / 10, d: isFinite(a.duration) ? Math.round(a.duration) : -1,
+      rs: a.readyState, ns: a.networkState, e: a.error ? a.error.code : 0, m: a.muted ? 1 : 0, vis: document.visibilityState, sa: (navigator.standalone ? 1 : 0), log: LOG.slice(-18) };
+    var q = JSON.stringify(d); if (q.length > 1800) { d.log = LOG.slice(-8); q = JSON.stringify(d).slice(0, 1800); }
+    try { fetch(API + "pbdiag?d=" + encodeURIComponent(q), { mode: "no-cors", cache: "no-store", keepalive: true }).catch(function () {}); } catch (e) {}   /* 測試後台 m119 存 7 天 */
+  }
+  function watch(a) {
+    if (!hooked || hooked.has(a)) return; hooked.add(a);
+    ["playing", "pause", "waiting", "stalled", "error", "ended", "emptied", "abort"].forEach(function (ev) { a.addEventListener(ev, function () { note(ev, a, ev === "error" && a.error ? String(a.error.code) : ""); }); });
+  }
+  P.play = function () {
+    var a = this, r = pl.apply(a, arguments);
+    if (a instanceof HTMLAudioElement) {
+      watch(a); note("play()", a);
+      if (r && r.catch) r.catch(function (e) { note("rej", a, e && e.name); });
+      var t0 = a.currentTime || 0, src = a.currentSrc || a.src;
+      setTimeout(function () { if ((a.currentSrc || a.src) !== src) return; if (!a.ended && (a.currentTime || 0) - t0 < 0.5) send(a.paused ? "stopped" : "stuck", a); }, 5000);
+    }
+    return r;
+  };
+  P.pause = function () { if (this instanceof HTMLAudioElement) note("pause()", this, who()); return pz.apply(this, arguments); };
 })();
 </script>
 </body>
