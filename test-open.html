@@ -7435,7 +7435,13 @@ window.ALBUM_SWITCH = {
     }
     fetch(srcFor(t), { headers: { Range: "bytes=0-1" } })
       .then(function (r) {
-        if (r.status === 401)      { toast("伺服器認不得這組兌換碼 · 請重新兌換"); go("purchase"); }
+        if ((r.status === 401 || r.status === 403) && !useCard("album")) {   /* B607T（CÉON 12/21「每一首歌都是可以 30 秒試聽的」）：手機裡存的舊兌換碼後台不認 → 這次先當沒買，回到每首 30 秒試聽，不跳兌換碼頁；手機裡存的資料不刪 */
+          state.unlocked = false; state.__staleUnlock = true;
+          try { renderTrackLists(); renderNowPlaying(); renderUnlockView(); } catch (e) {}
+          toast(window.SKY_LANG === "en" ? "Playing the 30-second preview" : "先播 30 秒試聽");
+          __audioErrAt = 0; playTrack(state.cur, 0);
+        }
+        else if (r.status === 401) { toast("伺服器認不得這組兌換碼 · 請重新兌換"); go("purchase"); }
         else if (r.status === 403) { toast("這組兌換碼不能解鎖音檔"); go("purchase"); }
         else if (r.status === 404) { toast("找不到這首歌的音檔 · 請聯絡客服"); }
         else if (r.status >= 500)  { toast("伺服器忙線中 · 等一下再試"); }
@@ -15045,7 +15051,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B606T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B607T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -17840,7 +17846,15 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 
   /* ---------- 共用：專輯／歌的顯示資料（從原本的 SkyOpen.data()，不另外存） ---------- */
   var COVER = { "the-sky": "assets/images/cover.png" };   /* v01：兩張都用直式原封面（THE SKY 椅子那張；BEFORE THE SKY 原封面） */
-  function coverOf(a) { return COVER[a.id] || (lib()[a.id] || {}).coverImage || a.cover; }
+  /* B607T（CÉON 12/21「如果我們放新歌，The Sky 上面就放新歌的 cover」）：專輯裡有一首新歌（曲目有 newAt、上架 30 天內）→ 專輯卡和專輯頁頂端換成那首歌的封面；過了 30 天自動回原封面 */
+  function newCoverOf(a) {
+    var lt = (lib()[a.id] || {}).tracks || [], now = Date.now(), best = null;
+    lt.forEach(function (t) { if (!t || !t.newAt) return; var d = Date.parse(t.newAt + "T00:00:00+08:00"); if (isNaN(d) || now < d || now - d > 30 * 864e5) return; if (!best || d > best.d) best = { n: t.n, d: d }; });
+    if (!best) return "";
+    var hit = (a.tracks || []).filter(function (x) { return x.n === best.n && x.art; })[0];
+    return hit ? hit.art : "";
+  }
+  function coverOf(a) { return newCoverOf(a) || COVER[a.id] || (lib()[a.id] || {}).coverImage || a.cover; }
   function names(t) {   /* 長歌名完整換行；括號裡的「(demo release)」放下一行；中文歌名（無視）放第二行 */
     var cfg = (lib()[t.album] || {}).tracks || [], c = cfg[t.i] || {}, main = String(t.title || ""), sub = "";
     var m = main.match(/^(.*?)\s*(\([^)]*\))\s*$/); if (m) { main = m[1]; sub = m[2]; }
