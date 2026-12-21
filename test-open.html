@@ -15051,7 +15051,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B607T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B608T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15132,6 +15132,7 @@ window.skyBanner = function (o) {
     return m ? parseInt(m[1], 10) : 0;
   }
   function showRestartTip(serverNum, myNum) {
+    return;   /* B608T（CÉON 12/21「只留 Shooting Star 就好了」）：不跳「有新版本・把 App 關掉再打開」 */
     if (document.getElementById("__restartTip") || document.getElementById("__updBar")) return;   // B582T：跟「有新版本」只出一個
     window.skyBanner({ id: "__restartTip", title: "有新版本", body: "把 App 關掉再打開就更新囉", ms: 6000,
       onTap: function (api) { api.hide(); try { sessionStorage.setItem("restartTip-dismissed", "1"); } catch (e) {} } });
@@ -15192,6 +15193,7 @@ window.skyBanner = function (o) {
 (function () {
   if (!("serviceWorker" in navigator)) return;
   function showBanner(reg) {
+    return;   /* B608T（CÉON 12/21「只留 Shooting Star 就好了」）：不跳「有新版本・點一下就更新」 */
     if (document.getElementById("__updBar")) return;
     try { if (sessionStorage.getItem("sky:updTried")) return; } catch (e) {}   // B582T：這次開 App 已經按過更新 → 不再出現（不會一直跳）
     var rt = document.getElementById("__restartTip"); if (rt && rt.__api) rt.__api.hide();
@@ -15820,6 +15822,7 @@ window.skyBanner = function (o) {
 <script>/* B589（CÉON 11/17）：留言更新後，跟每個人說一次「留言更新了」（iOS 通知樣式）。看過就不再出現；
    有別的提示（開賣提醒、加到主畫面、cookie、付款回來）時先等它消失，這次等不到就下次打開再說。點一下直接打開留言。 */
 (function () {
+  return;   /* B608T（CÉON 12/21「只留 Shooting Star 就好了」）：測試站打開時只跳新歌上架那一則，這則舊的「留言更新了」不再跳 */
   var K = "sky:cmNew1"; try { if (localStorage.getItem(K)) return; } catch (e) { return; }
   if (navigator.webdriver) return;
   var EN = function () { return window.SKY_LANG === "en"; }, tries = 0;
