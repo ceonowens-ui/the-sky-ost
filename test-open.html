@@ -10007,7 +10007,7 @@ window.ALBUM_SWITCH = {
         /* B604T（CÉON 12/21）：免費登入——沒有購買也是正常登入，不顯示「還沒找到你的購買」；同步失敗也不當成沒買 */
         if (a2UnlockEl()) a2UnlockClose(true);
         var en4 = window.SKY_LANG === "en";
-        if (window.skyBanner) window.skyBanner({ id: "acctin", title: en4 ? "Signed in" : "已登入",
+        if (window.skyBanner) window.skyBanner({ id: "acctin", icon: "ok", title: en4 ? "Signed in" : "已登入",
           body: why === "net" || why === "fail" ? (en4 ? "We couldn't check your purchases just now. We'll try again automatically." : "購買紀錄暫時沒有同步，下次打開 App 會自動再試。") : "", ms: 3600 });
         try { if (window.skyFirstLogin) window.skyFirstLogin.done(); } catch (e) {}
       });
@@ -10147,14 +10147,14 @@ window.ALBUM_SWITCH = {
         excludeCredentials: (o.excludeCredentials || []).map(function (c) { return { type: "public-key", id: pkU2b(c.id), transports: c.transports }; }), authenticatorSelection: o.authenticatorSelection, attestation: "none" } });
     } catch (e) { pr = Promise.reject(e); }
     var done = function () { try { ownSetPaint(); } catch (x) {} if (next) next(); };
-    var bad = function () { if (window.skyBanner) window.skyBanner({ id: "pkbad", title: "Face ID 沒有設定成功", body: "這次還是用 Email 登入，之後可以在 OWN 再開。" }); };
+    var bad = function () { if (window.skyBanner) window.skyBanner({ id: "pkbad", icon: "info", title: "Face ID 沒有設定成功", body: "這次還是用 Email 登入，之後可以在 OWN 再開。" }); };
     pr.then(function (c) {
       if (!c) throw new Error("none");
       if (a2UnlockEl()) a2UnlockPaint("wait");
       var r = c.response;
       return acctPost("/ticket/passkey/reg/verify", { session: acctSess(), response: { id: c.id, rawId: pkB2u(c.rawId), type: c.type, authenticatorAttachment: c.authenticatorAttachment || undefined, clientExtensionResults: c.getClientExtensionResults ? c.getClientExtensionResults() : {},
         response: { clientDataJSON: pkB2u(r.clientDataJSON), attestationObject: pkB2u(r.attestationObject), transports: r.getTransports ? r.getTransports() : [] } } }).then(function (j) {
-        if (j && j.ok) { pkLS(PKF, "1"); pkLS(PKA, null); if (window.skyBanner) window.skyBanner({ id: "pkok", title: "Face ID 設定好了", body: "下次打開登入，看一下手機就好。" }); }
+        if (j && j.ok) { pkLS(PKF, "1"); pkLS(PKA, null); if (window.skyBanner) window.skyBanner({ id: "pkok", icon: "ok", title: "Face ID 設定好了", body: "下次打開登入，看一下手機就好。" }); }
         else bad();
       }, function () { bad(); }).then(done);
     }, function (e) {
@@ -10181,7 +10181,7 @@ window.ALBUM_SWITCH = {
     acctPost("/ticket/passkey/remove", { session: acctSess() }).catch(function () { return null; }).then(function () {
       pkLS(PKF, null); PKS.opt = null;
       if (a2UnlockEl()) a2UnlockClose(true);
-      if (window.skyBanner) window.skyBanner({ id: "pkoffok", title: "Face ID 登入已關掉", body: "之後用 Email 收驗證碼登入。" });
+      if (window.skyBanner) window.skyBanner({ id: "pkoffok", icon: "ok", title: "Face ID 登入已關掉", body: "之後用 Email 收驗證碼登入。" });
       try { ownSetPaint(); } catch (e) {}
     });
   }
@@ -10489,7 +10489,7 @@ window.ALBUM_SWITCH = {
     tap("op-back", function () { profClose(true); });
     $("op-file").addEventListener("change", function () {
       var f = this.files && this.files[0], inp = this; if (!f) return;
-      var EN = window.SKY_LANG === "en", fail = function () { if (window.skyBanner) window.skyBanner({ id: "osav", title: EN ? "Couldn't use this photo" : "這張照片讀不到", body: EN ? "Please pick another photo." : "請換一張照片試試。", ms: 4200 }); };
+      var EN = window.SKY_LANG === "en", fail = function () { if (window.skyBanner) window.skyBanner({ id: "osav", icon: "info", title: EN ? "Couldn't use this photo" : "這張照片讀不到", body: EN ? "Please pick another photo." : "請換一張照片試試。", ms: 4200 }); };
       var url = ""; try { url = URL.createObjectURL(f); } catch (e) { fail(); return; }
       var im = new Image();
       im.onload = function () {   /* 從中間切成正方形，縮成 256px（只存在手機，所以要小） */
@@ -10507,7 +10507,7 @@ window.ALBUM_SWITCH = {
       var EN = window.SKY_LANG === "en", nk = Array.from(($("op-nick").value || "").trim()).slice(0, 12).join(""), ok = true;   /* B595：一個表情符號算一個字 */
       try { if (nk) localStorage.setItem(OS_NICK, nk); else localStorage.removeItem(OS_NICK); } catch (e) { ok = false; }   /* B595：清空就是不要暱稱 */
       if (draft) { try { localStorage.setItem(OS_AV, draft); } catch (e) { ok = false; } }
-      if (window.skyBanner) window.skyBanner({ id: "osav", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
+      if (window.skyBanner) window.skyBanner({ id: "osav", icon: ok ? "ok" : "info", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
       if (ok) profClose(true);
     });
     ownSetPaint();
@@ -10519,7 +10519,7 @@ window.ALBUM_SWITCH = {
   }
   /* V2-43：登出後重新打開一次，跳「已登出」（放在外面：登出後這支手機已經不是持有人，黑色那頁不會再建立） */
   setTimeout(function () {
-    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); (function waitSplash(n) { if (document.getElementById("sky-splash") && n < 40) { setTimeout(function () { waitSplash(n + 1); }, 250); return; } setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "This phone no longer has your account. Sign in with your email to get everything back." : "這支手機已經沒有你的帳號了。用 Email 登入，專輯和設定就會回來。", ms: 5200 }); }, 600); })(0); } } catch (e) {}
+    try { if (sessionStorage.getItem("sky:osOut")) { sessionStorage.removeItem("sky:osOut"); (function waitSplash(n) { if (document.getElementById("sky-splash") && n < 40) { setTimeout(function () { waitSplash(n + 1); }, 250); return; } setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "osout", icon: "ok", title: window.SKY_LANG === "en" ? "Signed out" : "已登出", body: window.SKY_LANG === "en" ? "This phone no longer has your account. Sign in with your email to get everything back." : "這支手機已經沒有你的帳號了。用 Email 登入，專輯和設定就會回來。", ms: 5200 }); }, 600); })(0); } } catch (e) {}
   }, 0);
   function acctKnownEmail() {
     var e = ""; try { e = localStorage.getItem(ACCT_EK) || ""; } catch (x) {}
@@ -13864,7 +13864,7 @@ window.ALBUM_SWITCH = {
     var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌 */
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -15053,7 +15053,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B611T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B612T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15084,16 +15084,34 @@ window.ALBUM_SWITCH = {
 window.skyBanner = function (o) {
   o = o || {};
   var old = o.id && document.getElementById(o.id); if (old) return old.__api || null;
-  var b = document.createElement("div"); if (o.id) b.id = o.id; b.className = "skyA"; b.setAttribute("role", "status");
-  var ic = document.createElement("img"); ic.className = "skyA-ic"; ic.src = "assets/images/icon-180.png"; ic.alt = "";
-  var tx = document.createElement("div"); tx.className = "skyA-tx";
-  var r1 = document.createElement("div"); r1.className = "skyA-r1";
-  var nm = document.createElement("b"); nm.textContent = "CHANCE"; var tm = document.createElement("span"); tm.textContent = "現在";
-  r1.appendChild(nm); r1.appendChild(tm);
-  var t = document.createElement("div"); t.className = "skyA-t";
-  var bd = document.createElement("div"); bd.className = "skyA-b";
-  tx.appendChild(r1); tx.appendChild(t); tx.appendChild(bd);
-  b.appendChild(ic); b.appendChild(tx);
+  /* B612T（CÉON 12/21「它現在跳出來的還是舊舊的樣式，可以把它變成新的設計嗎」）：這裡跳的通知（登入、Face ID、登出、頭像、試聽結束…）
+     全部換成 12/20 定的香檳白膠囊，跟「更新完成」「新歌上架」同一套。o.ios＝true 才留舊的 iPhone 通知樣子（只有「推播長什麼樣子」的看樣子用）。 */
+  var V2 = !o.ios;
+  var b = document.createElement("div"); if (o.id) b.id = o.id; b.className = V2 ? "skyA skyU skyB" : "skyA"; b.setAttribute("role", "status");
+  var t, bd, tx = document.createElement("div");
+  if (V2) {
+    var IC2 = {
+      bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+      ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#FBF1DA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.6v5.6"/><circle cx="12" cy="16.4" r=".6" fill="currentColor"/></svg>'
+    };
+    var ic = document.createElement("span"); ic.className = "skyU-ic"; ic.setAttribute("aria-hidden", "true"); ic.innerHTML = IC2[o.icon] || IC2.bell;
+    tx.className = "skyB-tx";
+    t = document.createElement("div"); t.className = "skyB-t";
+    bd = document.createElement("div"); bd.className = "skyB-b";
+    tx.appendChild(t); tx.appendChild(bd);
+    b.appendChild(ic); b.appendChild(tx);
+  } else {
+    var ic0 = document.createElement("img"); ic0.className = "skyA-ic"; ic0.src = "assets/images/icon-180.png"; ic0.alt = "";
+    tx.className = "skyA-tx";
+    var r1 = document.createElement("div"); r1.className = "skyA-r1";
+    var nm = document.createElement("b"); nm.textContent = "CHANCE"; var tm = document.createElement("span"); tm.textContent = "現在";
+    r1.appendChild(nm); r1.appendChild(tm);
+    t = document.createElement("div"); t.className = "skyA-t";
+    bd = document.createElement("div"); bd.className = "skyA-b";
+    tx.appendChild(r1); tx.appendChild(t); tx.appendChild(bd);
+    b.appendChild(ic0); b.appendChild(tx);
+  }
   var sp = null, timer = null, gone = false, vt = null;
   function set(title, body, busy) {
     t.textContent = title || ""; bd.textContent = body || ""; bd.style.display = body ? "" : "none";
@@ -15112,7 +15130,7 @@ window.skyBanner = function (o) {
   set(o.title, o.body, false);
   var y0 = null, moved = false;   // 往上滑收掉（跟 iPhone 通知一樣）
   b.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; moved = false; clearTimeout(timer); if (vt) { vt.stop(); vt = null; } }, { passive: true });
-  b.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy < -6) { moved = true; b.style.transition = "none"; b.style.transform = "translateY(" + dy + "px)"; } }, { passive: true });
+  b.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy < -6) { moved = true; b.style.transition = "none"; b.style.transform = V2 ? "translate(-50%," + dy + "px)" : "translateY(" + dy + "px)"; } }, { passive: true });   /* B612T：膠囊是置中的，往上滑也要保持置中 */
   b.addEventListener("touchend", function (e) {
     if (y0 == null) return; var dy = (e.changedTouches[0] || {}).clientY - y0; y0 = null; b.style.transition = ""; b.style.transform = "";
     if (moved && dy < -30) { hide(); return; } if (!gone) arm(o.ms);
@@ -16046,6 +16064,33 @@ window.skyBanner = function (o) {
 body.sky-agree-on{overflow:hidden}
 body.sky-agree-on #a2tip{visibility:hidden}
 </style>
+<style id="b612t-agree">
+/* B612T（CÉON 12/21「它現在更新的還是舊舊的樣式，我們可以把它變成新的設計嗎」）：「更新到新版／同意並更新」卡換成 12/20 定的香檳白（跟「這次更新了什麼」同一套）：
+   香檳白底、深色字、古銅金圖示與進度條、深色主要按鈕。條款、按鈕、步驟都不變。字都 ≥15px。只在 test-open.html。 */
+#skyAgree .ag-dim{background:rgba(20,14,6,.46)}
+#skyAgree .ag-card{background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.97);-webkit-backdrop-filter:none;backdrop-filter:none;
+  border:0;border-radius:26px;box-shadow:0 18px 44px rgba(40,26,8,.34),inset 0 0 0 .5px rgba(255,255,255,.75);color:#342D25;font-family:'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none}
+#skyAgree .ag-card::before,#skyAgree .ag-card::after{display:none}
+#skyAgree .ag-pill{border-color:rgba(118,80,29,.42);background:rgba(118,80,29,.10);color:#674619;letter-spacing:.06em}
+#skyAgree .ag-t{font:680 25px/1.35 'Noto Sans TC','PingFang TC',-apple-system,sans-serif;color:#241D14;text-shadow:none}
+#skyAgree .ag-s{font:450 16.5px/1.6 'Noto Sans TC','PingFang TC',-apple-system,sans-serif;color:#4A3D2C;text-shadow:none}
+#skyAgree .ag-docs{border-color:rgba(118,80,29,.2);background:rgba(255,255,255,.5);color:#342D25}
+#skyAgree .ag-docs h3.ag-h{color:#674619}
+#skyAgree .ag-docs h3:not(.ag-h){color:#241D14}
+#skyAgree .ag-docs section + section{border-top-color:rgba(118,80,29,.18)}
+#skyAgree .ag-docs .tm-kv span:first-child{color:#7A5C2E}
+#skyAgree .ag-docs .tm-meta{color:#6E5E48}
+#skyAgree .ag-docs .tm-link{color:#76501D}
+#skyAgree .ag-docs a{color:#76501D}
+#skyAgree .ag-note{color:#5A4A36}
+#skyAgree .ag-go{background:#322A20;color:#FFF6E1;box-shadow:0 8px 22px rgba(40,26,8,.28)}
+#skyAgree .ag-later{color:#5A4A36}
+#skyAgree .ag-track{background:rgba(118,80,29,.12);border-color:rgba(118,80,29,.26);box-shadow:none}
+#skyAgree .ag-track i{background:linear-gradient(90deg,#76501D,#A07A3C 60%,#C9A66A);box-shadow:none}
+#skyAgree .ag-pr{color:#4A3D2C;text-shadow:none}
+#skyAgree .ag-ok{background:#76501D;color:#FBF1DA}
+#skyAgree .ag-ok::before{border-color:rgba(118,80,29,.5)}
+</style>
 <script>
 (function () {
   var V = "2026-12-02", KEY = "sky:agree", API = "https://the-sky-ost-api-test.anthonywen0693.workers.dev", SK = "tk:session-test";   /* 測試頁：同意紀錄送測試後台 */
@@ -16076,7 +16121,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     el.innerHTML = '<div class="ag-dim"></div><div class="ag-card">' +
       '<span class="ag-pill">' + T("新版本", "UPDATE") + '</span>' +
       '<h2 class="ag-t">' + T("更新到新版", "Update to the new version") + '</h2>' +
-      '<p class="ag-s">' + T("這次新增：用 Email 登入找回專輯、OWN 新頁、LIVE 分頁。", "New: sign in with email to get your album back, a new OWN page, and a LIVE tab.") + '</p>' +
+      '<p class="ag-s">' + T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版、聖誕節的 PLAY（下雪、播放鍵戴聖誕帽），還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\", a Christmas PLAY with snow and a Santa hat, and the new song's album cover.") + '</p>' +
       '<div class="ag-docs" tabindex="0">' +
         '<section><h3 class="ag-h">' + T("App 使用規則", "App Rules") + '</h3>' + D.rules + '</section>' +
         '<section><h3 class="ag-h">' + T("購買須知", "Purchase Terms") + '</h3>' + D.terms + '</section>' +
@@ -16096,7 +16141,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       set(KEY, V); set(KEY + ":at", String(Date.now()));
       send();
       /* V2 更新卡那一套：更新中＋進度條（一步一步）→ ✓ 更新完成 → 開始使用 */
-      var steps = EN ? ["Saving your agreement", "Preparing the new OWN page", "Turning on email sign-in", "Opening the LIVE tab"] : ["正在記錄你的同意", "正在準備 OWN 新頁", "正在開啟 Email 登入", "正在打開 LIVE 分頁"];
+      var steps = EN ? ["Saving your agreement", "Getting the new song ready", "Bringing Christmas to PLAY", "Putting up the new cover"] : ["正在記錄你的同意", "正在準備新歌", "正在換上聖誕節的 PLAY", "正在換上新歌封面"];   /* B612T：跟這次更新的內容一致（原本寫的是 12/02 那次的 OWN、Email、LIVE） */
       swap(card, '<span class="ag-pill">' + T("新版本", "UPDATE") + '</span><h2 class="ag-t">' + T("更新中", "Updating") + '</h2><p class="ag-s" id="ag-now">' + steps[0] + '</p><div class="ag-track"><i></i></div><div class="ag-pr"><span>' + T("進度", "Progress") + '</span><span id="ag-pc">0%</span></div>');
       var bar = card.querySelector(".ag-track i"), pc = card.querySelector("#ag-pc"), now = card.querySelector("#ag-now"), t0 = Date.now(), DUR = 2600;
       (function tick() {
@@ -16551,7 +16596,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i); notify();
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌 */
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -18381,6 +18426,11 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 .skyU-more svg{width:16px;height:16px}
 .skyU-bar{position:absolute;left:18px;right:18px;bottom:5px;height:2px;border-radius:2px;background:rgba(118,80,29,.16);overflow:hidden}
 .skyU-bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:2px;background:#76501D;animation:skyUbar 1.3s ease-in-out infinite}
+/* B612T：登入、Face ID、登出等通知也用這顆膠囊；有說明時第二行 */
+.skyA.skyU.skyB{padding:9px 18px 9px 14px;gap:11px;border-radius:26px}
+.skyB-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.skyB-t{font-size:16.5px;line-height:23px;font-weight:620;color:#241D14}
+.skyB-b{font-size:15px;line-height:21px;font-weight:450;color:#5A4630}
 @keyframes skyUbar{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
 #__updWN{position:fixed;z-index:100003;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 12px);max-width:353px;margin:0 auto;box-sizing:border-box;padding:12px 8px 12px 18px;border-radius:23px;
   background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.96);
@@ -18605,7 +18655,7 @@ window.skyUpd = (function () {
     if (preview) {
       when(function () {
         var P = EN() ? PUSH_EN : PUSH;
-        if (window.skyBanner) window.skyBanner({ id: "nspush", title: P.title, body: P.body, ms: 4200, onTap: function (a) { a.hide && a.hide(); listen(); } });   /* 看樣子：鎖定畫面那則通知的字；點了一樣直接跳到這首 */
+        if (window.skyBanner) window.skyBanner({ id: "nspush", ios: true, title: P.title, body: P.body, ms: 4200, onTap: function (a) { a.hide && a.hide(); listen(); } });   /* 看樣子：鎖定畫面那則通知的字；點了一樣直接跳到這首 */
         setTimeout(function () { when(pill, 0); }, 4800);
       }, 0);
       return;
