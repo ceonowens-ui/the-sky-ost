@@ -1053,9 +1053,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
        只隔一幀時頁面一忙，起點還沒算出來，面板會直接出現在原地、不是從下面滑上來。 */
     void sh.offsetHeight;
     requestAnimationFrame(function () { requestAnimationFrame(function () { mask.classList.add("in"); sh.classList.add("in"); }); });
-    var payBtn = sh.querySelector(".ecpg-pay"), wait = sh.querySelector(".ecpg-wait"), done = false, leaving = false;
+    var payBtn = sh.querySelector(".ecpg-pay"), wait = sh.querySelector(".ecpg-wait"), done = false, leaving = false, sending = 0;
     var close = function (cancel) {
-      if (done) return; done = true;
+      if (done) return;
+      if (cancel && (leaving || Date.now() - sending < 45000)) { ecpgBanner("正在付款，請等一下，不要關掉。"); return; }
+      done = true;
       mask.classList.remove("in"); sh.classList.remove("in"); setTimeout(function () { mask.remove(); sh.remove(); }, 400);
       if (cancel && !leaving) { api("/ticket/order/cancel", { no: g.no, email: email }).catch(function () {}); try { localStorage.removeItem("tk:lastorder"); } catch (e) {} if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }
     };
@@ -1083,13 +1085,17 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var eSave = function () { try { localStorage.setItem("tk:ecpgE", JSON.stringify({ evId: b.evId, no: g.no, seat: sn, amt: g.amount, m: eM, t: Date.now() })); } catch (e) {} };
       window.ECPay.getPayToken(function (info, err) {
         if (err || !info || !info.PayToken) { pmFail(payBtn); ecpgBanner(err && (err.message || err) || (en ? "Please check the card details." : "請確認卡號、有效期限和安全碼。")); return; }
-        fetch(C.api + "/ecpg/pay", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ no: g.no, payToken: info.PayToken, email: email }) })
+        if (done) return; sending = Date.now(); try { sessionStorage.setItem("tk:sent", g.no); } catch (e) {}
+        fetch(C.api + "/ecpg/pay", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ no: g.no, payToken: info.PayToken, email: email, lang: en ? "en" : "zh" }) })
           .then(function (r) { return r.json(); })
           .then(function (r) {
+            sending = 0;
+            if (r && !r.ok && is14(b.evId) && (r.error === "expired" || r.error === "soldout")) { close(false); try { localStorage.removeItem("tk:lastorder"); } catch (e) {} closeAll(); tierSheet(b.evId); ecpgBanner(r.message); return; }
             if (r && r.ok && r.threeD) { eSave(); try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {} leaving = true; pmGo(payBtn, function () { location.href = r.threeD; }); return; }
             if (r && r.ok && r.paid) { eSave(); pmDone(payBtn, function () { close(false); closeSheet(); awaitPurchase(b.evId, b.kind); }); return; }
+            if (r && !r.ok && is14(b.evId) && !r.error && S.buy === b && S.layers.indexOf("checkout") >= 0) { close(false); payNow(); ecpgBanner(r.message); return; }
             pmFail(payBtn); ecpgBanner(r && r.message || (en ? "Payment failed. Try another card." : "付款沒有成功，可以換一張卡再試。"));
-          }).catch(function () { pmFail(payBtn); ecpgBanner(en ? "Network problem. Please try again." : "網路不穩，請再按一次付款。"); });
+          }).catch(function () { sending = 0; if (is14(b.evId)) { eSave(); close(false); awaitPurchase(b.evId, b.kind); ecpgBanner("網路斷了，正在確認有沒有付成功，先別再付。"); return; } pmFail(payBtn); ecpgBanner(en ? "Network problem. Please try again." : "網路不穩，請再按一次付款。"); });
       });
     });
   }
@@ -1124,12 +1130,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     var back = (location.pathname || "/").replace(/^\//, "").slice(0, 40);   // 回到目前這頁（不帶個資）
     S.payBusy = att;   /* B563T */
-    fetch(C.api + "/ecpay/create", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ productKey: key, pickToken: pp ? undefined : PICK_TOK, session: pp ? undefined : S.session || undefined, seats: pp ? undefined : b.seats, qty: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]), email: email, back: back, name: (!pp && b.nick) ? b.nick : "", phone: (!pp && b.phone) ? b.phone : "" , lang: sxEN() ? "en" : "", inv: pp ? undefined : (S.inv || invGetSaved()), embed: pp ? undefined : 1, origin: location.origin }) })   /* P1：票走站內付 */
+    fetch(C.api + "/ecpay/create", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ productKey: key, pickToken: pp ? undefined : PICK_TOK, session: pp ? undefined : S.session || undefined, seats: pp ? undefined : b.seats, qty: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]), email: email, back: back, name: (!pp && b.nick) ? b.nick : "", phone: (!pp && b.phone) ? b.phone : "" , lang: sxEN() ? "en" : "", inv: pp ? undefined : (S.inv || invGetSaved()), embed: pp ? undefined : 1, prev: (function () { try { return sessionStorage.getItem("tk:sent") || undefined; } catch (e) { return undefined; } })(), origin: location.origin }) })   /* P1：票走站內付 */
       .then(function (r) { return r.text(); })
       .then(function (html) {
         flightEnd(); if (S.payAtt !== att) return;   /* B563T：之後又按了一次付款 → 交給新的那一次 */
         var doc = new DOMParser().parseFromString(html, "text/html"), form = doc.querySelector("form"), stale = !liveNow();   /* B563T */
-        if (!form) { try { var j = JSON.parse(html); if (j && j.ok && j.ecpg) { if (stale) { staleOut({ querySelector: function () { return { value: j.ecpg.no }; } }); return; } ecpgOpen(j, b, ev, pp, mc, email, cpb); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
+        if (!form) { try { var j = JSON.parse(html); if (j && j.ok && j.ecpg) { if (stale) { staleOut({ querySelector: function () { return { value: j.ecpg.no }; } }); return; } ecpgOpen(j, b, ev, pp, mc, email, cpb); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
         if (stale) { staleOut(form); return; }   /* B563T：不送出、不記 tk:paying／tk:lastorder */
         testPaymentForm(form); var f = document.importNode(form, true); f.style.display = "none";
         S.pickLeft = null; S.pickPay = false; S.payGone = true; clearInterval(S.seatClockT); BOOT_QS = ""; try { coHoldSync(); } catch (eH) {}   /* B473T：後台已經改成「付款保留」，舊的 10 分鐘倒數要停掉。不停的話，這一頁如果沒被關掉（主畫面 App、Safari 往回），回來時舊倒數歸零會跳「時間到，座位已放掉」，連已經付款的人都會看到。BOOT_QS 清掉：這一頁之前是從綠界回來開的，再去付一次、按 ✕ 回來時才會再問一次付款結果 */
@@ -3764,6 +3770,8 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
     "返回": "Back", "我的票": "My tickets", "沒有": "Not included", "看票種": "See tickets", "和成晞一對一 60 秒": "60 seconds one-to-one with Chance", "拍照、簽名、聊天、握手": "Photo, autograph, chat, handshake", "60 秒包含換人約 10 秒": "Includes about 10 seconds to change over", "特卡、海報": "Special card, poster",
     "你已經有這張票了": "You already have this ticket", "1V1 席每個帳號限 1 張": "1V1: 1 per account", "1V1 席每個帳號限 1 張。": "1V1: 1 per account.", "買 1V1 席": "Buy 1V1", "買 前區": "Buy Front", "買 後區": "Buy Back",
     "銀行還沒回覆這筆付款。請等 1 分鐘再按一次「付款」，會先幫你查有沒有扣到，不會重複扣款。": "Your bank has not replied yet. Wait 1 minute, then tap Pay again. We check first, so you will not be charged twice.",
+    "網路斷了，正在確認有沒有付成功，先別再付。": "Connection lost. Checking your payment, please do not pay again.",
+    "正在付款，請等一下，不要關掉。": "Payment in progress. Please wait and keep this open.",
     "這張票付了兩次": "You paid twice for this ticket", "先付的那筆已經出票，請到「我的票」看。這一筆會全額退款，不用再付。": "Your first payment went through and your ticket is in My tickets. This second payment will be refunded in full. No need to pay again.", "同一張票不小心付了兩次：只會出一次票，另一筆全額退款。": "If you pay twice for the same ticket by mistake, you get the ticket once and the other payment is refunded in full.",
     "1V1 席每個帳號限 1 張，你已經有 1 張了（含付款中的訂單）。還沒建立付款，不會扣款。": "1V1 is limited to 1 per account, and you already have 1 (including orders being paid). You have not been charged.", "1V1 席每個帳號限 1 張。還沒建立付款，不會扣款。": "1V1 is limited to 1 per account. You have not been charged.",
     "這張票你已經在另一個視窗付好了，請到「我的票」看。這次沒有扣款。": "You already paid for this ticket in another window. See My tickets. You have not been charged this time.", "你在另一個視窗開了新的付款，請在那邊付。這裡沒有扣款。": "You started a new payment in another window. Please pay there. You have not been charged here.",
@@ -3788,7 +3796,7 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
     "入場": "Entry", "憑「我的票」或門票信裡的 QR 入場，一個 QR 只能一個人入場。": "Enter with the QR in My tickets or in your ticket email. One QR admits one person.", "手機沒辦法顯示時，可以報購票姓名和手機後 4 碼核對。朋友轉讓給你的票，請報票號。": "If your phone cannot show it, give the buyer's name and the last 4 digits of the mobile number. For a ticket a friend transferred to you, give the ticket number.", "1V1 可以拍照。演出進行中能不能拍照、錄影，以現場公告為準。": "Photos are allowed during one-to-one. Whether you can take photos or video during the show will be announced at the venue.",
     "退票、換票與轉讓": "Refunds, exchanges and transfers", "2/4（含）前可以申請退票，手續費是票面金額的 10%，不另外收其他費用。": "Refunds are available until Feb 4 (inclusive), with a fee of 10% of the ticket price and no other charges.", "2/5 起不能退票或換票（演出取消、改期、場地不能使用等不是你造成的原因除外）。": "From Feb 5, no refunds or exchanges (unless the show is cancelled or rescheduled, the venue cannot be used, or another reason that is not your fault).", "票可以在「我的票」轉讓給朋友。朋友要在 2/14 14:45 前按下收票，才算完成。完成後，你的 QR 會失效，朋友用自己的 QR 入場，不用核對你的姓名。": "You can transfer a ticket in My tickets. Your friend must accept it before 14:45 on Feb 14. After that your QR stops working and your friend enters with their own QR; your name is not checked.", "演出取消、改期、場地不能使用，或其他不是你造成的原因，任何時候都全額退款，不收手續費。": "If the show is cancelled or rescheduled, the venue cannot be used, or for other reasons that are not your fault, you get a full refund with no fee at any time.", "買來轉賣賺錢的票，主辦單位可以不受理一般退票；演出取消、改期、場地不能使用等不是你造成的原因，仍然全額退款。": "The organiser may refuse ordinary refunds for tickets bought to resell for profit. If the show is cancelled or rescheduled, the venue cannot be used, or for another reason that is not your fault, they are still fully refunded.", "退票請寫信到 heartbeats0693@gmail.com，信裡請寫購票 Email 和票號。": "For refunds, email heartbeats0693@gmail.com with your purchase email and ticket number.",
     "主辦單位": "Organiser", "名稱：夏米爾企業社": "Name: 夏米爾企業社", "統一編號：38472654": "Tax ID: 38472654", "地址：臺北市中正區懷寧街 76 號": "Address: No. 76, Huaining St., Zhongzheng Dist., Taipei", "聯絡信箱：heartbeats0693@gmail.com": "Contact: heartbeats0693@gmail.com",
-    "入場須知": "Entry rules", "購票成功後，入場 QR 會馬上出現在「我的票」，門票信裡也有。": "Your entry QR appears in My tickets as soon as you buy, and in your ticket email.", "進場時間：1V1 席 15:40、前區 17:00、後區 17:10。": "Doors: 1V1 15:40, Front 17:00, Back 17:10.", "全場站立，同一區先到先站，晚到不保留位置。": "All standing. First come, first served within each area; places are not held for late arrivals.", "掃 QR 後換手環，請戴到散場。": "After your QR is scanned you get a wristband. Please wear it until the end.", "現場可能會核對購票姓名和手機後 4 碼。朋友轉讓給你的票，看 QR 就可以。": "We may check the buyer's name and the last 4 digits of the mobile number. For a ticket a friend transferred to you, the QR is enough.", "票可以轉讓給朋友，朋友要在 2/14 14:45 前收下。收下後，你的 QR 就會失效。": "You can transfer a ticket to a friend, who must accept it before 14:45 on Feb 14. After that your QR stops working.", "會場訊號不好的話，進場前先打開這張票。": "In case of weak signal at the venue, open this ticket before you go in.", "知道了": "Got it", "這筆還沒付款，不會扣款，填好的資料都還在。要買就再按一次前往付款；如果剛剛其實已經付款，幾秒內會自動跳到購買成功，請不要再付一次。": "This order has not been paid and you have not been charged. Your details are still here. To buy, tap Go to payment again. If you did just pay, this page will move to the confirmation in a few seconds; please do not pay again.",
+    "入場須知": "Entry rules", "購票成功後，入場 QR 會馬上出現在「我的票」，門票信裡也有。": "Your entry QR appears in My tickets as soon as you buy, and in your ticket email.", "進場時間：1V1 席 15:40、前區 17:00、後區 17:10。": "Doors: 1V1 15:40, Front 17:00, Back 17:10.", "全場站立，同一區先到先站，晚到不保留位置。": "All standing. First come, first served within each area; places are not held for late arrivals.", "掃 QR 後換手環，請戴到散場。": "After your QR is scanned you get a wristband. Please wear it until the end.", "現場可能會核對購票姓名和手機後 4 碼。朋友轉讓給你的票，看 QR 就可以。": "We may check the buyer's name and the last 4 digits of the mobile number. For a ticket a friend transferred to you, the QR is enough.", "票可以轉讓給朋友，朋友要在 2/14 14:45 前收下。收下後，你的 QR 就會失效。": "You can transfer a ticket to a friend, who must accept it before 14:45 on Feb 14. After that your QR stops working.", "會場訊號不好的話，進場前先打開這張票。": "In case of weak signal at the venue, open this ticket before you go in.", "知道了": "Got it", "還沒收到這筆付款，填好的資料都還在。剛剛已經付了的話，請等一下，幾秒內會自動跳到你的票；還沒付，再按一次「前往付款」。": "We have not received this payment yet. Your details are still here. If you just paid, please wait a few seconds and your ticket will appear. If not, tap Go to payment again.",
     "點一下放大，給工作人員掃描": "Tap to enlarge for staff to scan", "登入後才能購票": "Log in to buy tickets", "登入並購票": "Log in and buy", "已售完 · 我的票": "Sold out · My tickets", "已售完": "Sold out", "尚未開賣": "Not on sale yet"
   };
   function c14T(s) {
@@ -4985,7 +4993,7 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
   /* B463T（CÉON 11/08）：買票從綠界沒付款就回來 → 不卡在「正在確認付款」，直接回到結帳頁（座位、資料都還在），上方寫一句。
      綠界通知有時晚幾秒，背景每 2 秒再問一次、最多 20 秒；真的付了就回到原本的確認流程照常出票 */
   function backUnpaid(o, again, left) {
-    S.confirming = null; S.unpaid = null; if (!left) closeSheet(); payCover(false); S.coNote = left ? "" : "這筆還沒付款，不會扣款，填好的資料都還在。要買就再按一次前往付款；如果剛剛其實已經付款，幾秒內會自動跳到購買成功，請不要再付一次。";
+    S.confirming = null; S.unpaid = null; if (!left) closeSheet(); payCover(false); S.coNote = left ? "" : "還沒收到這筆付款，填好的資料都還在。剛剛已經付了的話，請等一下，幾秒內會自動跳到你的票；還沒付，再按一次「前往付款」。";
     var lso = lastOrder(o.evId), keep = !left && !!(lso && lso.seats && lso.seats.length);
     if (left) { /* B550T：不重開結帳頁；背景確認照跑 */ }
     else if (S.layers.indexOf("checkout") >= 0 && S.buy && S.buy.evId === o.evId) renderLayer("checkout"); else reopenTicket(o.evId, o.tier, 0, o.mc, o.mq);
