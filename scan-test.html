@@ -502,7 +502,7 @@ let ovMode = "";
 function show(kind, title, sub, l1, person, id, mode) {
   const ov = $("overlay"); clearTimeout(ovTimer); ov.className = "overlay show " + kind; ovOpen = true; ovKind = kind; ovMode = mode || "";
   $("ovIcon").innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";   /* B565T：info＝不是入場票 */
-  const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 情人節演唱會" : "CHANCE 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
+  const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
   $("ovTitle").textContent = title; $("ovSub").textContent = sub || ""; const seat = person && person.seatName || ""; $("ovSeat").textContent = seat; $("ovSeatBox").classList.toggle("show", !!seat); $("ovLine1").textContent = l1 || ""; $("ovLine2").textContent = personLine(person); $("ovId").textContent = id || "";
   $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
   $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */
