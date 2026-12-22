@@ -10005,7 +10005,7 @@ window.ALBUM_SWITCH = {
   function acctSignedIn(j, viaPk) {
       try { localStorage.setItem(ACCT_SK, j.session); localStorage.setItem(ACCT_EK, j.email || AC.e); localStorage.removeItem("tk:loggedout"); } catch (e) {}
       if (j.email) AC.e = j.email;
-      try { meIconPaint(); } catch (e) {}
+      try { meIconPaint(); pfSync(); } catch (e) {}   /* B619T：頭像、暱稱先回來 */
       if (viaPk) { AC.busy = false; pkLS(PKF, "1"); acctAfterLogin(); return; }   /* 用通行密鑰登入過＝這支手機有，之後最上面就有「用 Face ID 登入」 */
       pkAuto(acctAfterLogin);
   }
@@ -10050,6 +10050,104 @@ window.ALBUM_SWITCH = {
       })(0);
     }).catch(function () { if (cb) cb(0, "net"); });
   }
+  /* ---------- B619T（CÉON 12/22「一定要存進帳號…不管我們怎麼 update，它的東西要永遠跟著」）----------
+     粉絲自己留下的東西跟著帳號（測試後台 m122 /account/profile）：頭像、暱稱、FEED 喜歡、SIGNAL 表情、SIGNAL 說過的話、抽到的卡。
+     手機上那份只是暫存。sky:prof＝上次跟帳號對好的樣子（拿來分辨是誰改的）；sky:profQ＝改了還沒存上去的。
+     合併：手機改過 → 存上去；手機沒改 → 用帳號的；喜歡、表情一筆一筆合；說過的話和卡只加不刪。
+     之後新做的功能只要會留下粉絲的東西，就加進這裡，不能只存手機。 */
+  var PFK = "sky:prof", PFQ = "sky:profQ", PFOK = "sky:avOk", PF = { busy: false, again: false, wait: [], tm: 0, sess: "", at: 0, askAv: false, out: false, force: 0 };
+  function pfH(t) { t = String(t || ""); if (!t) return ""; var h = 5381, i = t.length; while (i) h = (h * 33) ^ t.charCodeAt(--i); return t.length + "." + (h >>> 0).toString(36); }
+  function pfObj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  function pfTouch(k, id, on) {   /* 粉絲改了東西 → 記下來，1.2 秒後存進帳號（沒網路就留著，下次再存） */
+    var q = pfObj(lsGet(PFQ, null)); if (id == null) q[k] = 1; else { q[k] = pfObj(q[k]); q[k][id] = on ? 1 : 0; }
+    q.n = (q.n || 0) + 1; lsSet(PFQ, q); clearTimeout(PF.tm); PF.tm = setTimeout(function () { pfSync(); }, 1200);
+  }
+  function pfDirty() {   /* 手機上有還沒存進帳號的東西 */
+    var b = pfObj(lsGet(PFK, null)), n = osGet(OS_NICK).trim(), a = osGet(OS_AV);
+    return !!((n && n !== (b.nick || "")) || (a && pfH(a) !== (b.avH || "")) || (b.em && lsGet(PFQ, null)));
+  }
+  function pfForget(b) {   /* 這支手機換了一個人登入：上一個人（已存進他帳號）的東西先收走，不混在一起 */
+    try {
+      if (osGet(OS_NICK).trim() === (b.nick || "")) localStorage.removeItem(OS_NICK);
+      if (pfH(osGet(OS_AV)) === (b.avH || "")) localStorage.removeItem(OS_AV);
+      [["likes", FLS], ["reacts", REACT_KEY]].forEach(function (m) { var lo = pfObj(lsGet(m[1], null)); Object.keys(pfObj(b[m[0]])).forEach(function (id) { delete lo[id]; }); lsSet(m[1], lo); });
+      lsSet(MYMSG_KEY, myMsgs().filter(function (m) { return !(m && m.ts <= (b.at || 0)); }));
+      localStorage.removeItem(PFQ); localStorage.removeItem(PFOK);
+    } catch (e) {}
+  }
+  function pfSync(cb) {
+    var sess = acctSess(); if (!sess) { if (cb) cb(false); return; }
+    if (cb) PF.wait.push(cb);
+    if (PF.busy) { PF.again = true; return; }
+    PF.busy = true; PF.again = false; PF.sess = sess; PF.at = Date.now(); clearTimeout(PF.tm);
+    var base = lsGet(PFK, null), q = pfObj(lsGet(PFQ, null)), qn = q.n || 0, chg = {};
+    var fin = function (ok) {
+      PF.busy = false; if (ok && PF.again && acctSess()) { pfSync(); return; }
+      var w = PF.wait; PF.wait = []; w.forEach(function (f) { try { f(ok); } catch (e) {} });
+    };
+    var alive = function () { return acctSess() === sess; };
+    acctPost("/account/profile", { session: sess, avAt: base && base.avH && pfH(osGet(OS_AV)) === base.avH ? base.avAt : 0 }).then(function (j) {
+      if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); throw new Error("prof"); }
+      if (!alive()) throw new Error("changed");
+      if (base && base.em !== j.email) { pfForget(base); base = null; q = {}; qn = 0; }
+      var p = pfObj(j.p), patch = {}, L = osGet(OS_NICK).trim(), S = p.nick, A = osGet(OS_AV);
+      if (base && (q.nick || (L && L !== base.nick))) { if (L !== (S || "")) patch.nick = L; }
+      else if (S) { if (S !== L) { localStorage.setItem(OS_NICK, S); chg.me = chg.msg = true; } }
+      else if (S === "" && base && L) { localStorage.removeItem(OS_NICK); chg.me = chg.msg = true; }
+      else if (L) patch.nick = L;
+      var may = osGet(PFOK) === "1" || p.avAt > 0; PF.askAv = false;   /* 舊版寫過「照片不會上傳」：以前選的照片要他按過才存 */
+      if (p.avAt && p.av === undefined) { /* 同一張 */ }
+      else if (base && (q.av || (A && pfH(A) !== base.avH))) { if (A !== (p.av || "")) { if (may) patch.av = A; else PF.askAv = true; } }
+      else if (p.av) { if (p.av !== A && /^data:image\/(jpeg|png|webp);base64,/.test(p.av)) { try { localStorage.setItem(OS_AV, p.av); } catch (e) {} chg.me = true; } }
+      else if (p.av === "" && base && A) { localStorage.removeItem(OS_AV); chg.me = true; }
+      else if (A) { if (may) patch.av = A; else PF.askAv = true; }
+      [["likes", FLS], ["reacts", REACT_KEY]].forEach(function (m) {
+        var k = m[0], lo = pfObj(lsGet(m[1], null)), sv = pfObj(p[k]), bs = pfObj(base && base[k]), qq = pfObj(q[k]), d = {}, ch = false;
+        Object.keys(lo).forEach(function (id) { if (!lo[id] || sv[id] || id.length > 64) return; if (bs[id] && qq[id] !== 1) { delete lo[id]; ch = true; } else d[id] = 1; });
+        Object.keys(sv).forEach(function (id) { if (lo[id]) return; if (qq[id] === 0) d[id] = 0; else { lo[id] = 1; ch = true; } });
+        if (ch) { lsSet(m[1], lo); chg[k] = true; }
+        if (Object.keys(d).length) patch[k] = d;
+      });
+      var lk = lsGet(LUCK_KEY, null), own = pfObj(lk && lk.owned), sc = pfObj(p.cards), dc = {}, cc = false;
+      Object.keys(own).forEach(function (id) { if (Number(own[id]) > (Number(sc[id]) || 0) && id.length <= 64) dc[id] = Number(own[id]); });
+      Object.keys(sc).forEach(function (id) { if (Number(sc[id]) > (Number(own[id]) || 0)) { own[id] = Number(sc[id]); cc = true; } });
+      if (cc) { lk = lk || { owned: {}, tk: 0 }; lk.owned = own; lsSet(LUCK_KEY, lk); chg.cards = true; }
+      if (Object.keys(dc).length) patch.cards = dc;
+      var mine = myMsgs(), has = {}, sm = Array.isArray(p.msgs) ? p.msgs : [], hs = {}, add = [], up = [];
+      mine.forEach(function (m) { if (m) has[m.ts] = 1; }); sm.forEach(function (m) { hs[m.ts] = 1; if (!has[m.ts]) add.push({ ts: m.ts, kind: "text", text: m.text }); });
+      mine.forEach(function (m) { if (m && m.kind !== "voice" && m.text && !hs[m.ts]) up.push({ ts: m.ts, text: m.text }); });
+      if (up.length) patch.msgs = up;
+      if (add.length) { var all = mine.concat(add).sort(function (a, b) { return a.ts - b.ts; }).slice(-200); if (JSON.stringify(all) !== JSON.stringify(mine)) { lsSet(MYMSG_KEY, all); chg.msg = true; } }
+      var done = function (sp, first) {
+        sp = pfObj(sp);
+        if (patch.nick !== undefined && sp.nick !== undefined && sp.nick !== L && osGet(OS_NICK).trim() === L) { if (sp.nick) localStorage.setItem(OS_NICK, sp.nick); else localStorage.removeItem(OS_NICK); chg.me = true; }
+        lsSet(PFK, { em: j.email, nick: sp.nick || "", avAt: sp.avAt || 0, avH: sp.avAt ? (sp.av === undefined ? (base || {}).avH || "" : pfH(sp.av)) : "", likes: pfObj(sp.likes), reacts: pfObj(sp.reacts), at: Date.now() });
+        var now = pfObj(lsGet(PFQ, null)); if ((now.n || 0) === qn) localStorage.removeItem(PFQ); else PF.again = true;   /* 存的時候又改了 → 再存一次 */
+        pfPaint(chg); fin(true);
+      };
+      if (!Object.keys(patch).length) { done(p); return; }
+      return acctPost("/account/profile", { session: sess, op: "set", patch: patch }).then(function (r) {
+        if (!r || !r.ok || !r.p) throw new Error("save"); if (!alive()) throw new Error("changed"); done(r.p);
+      });
+    }).catch(function () { if (chg.me || chg.msg) pfPaint(chg); fin(false); });
+  }
+  function pfPaint(c) {
+    try { if (c.me) { meIconPaint(); ownSetPaint(); if (window.skyAccPaint) window.skyAccPaint(); } } catch (e) {}
+    try { if (c.msg || c.reacts) renderMoodWall(); } catch (e) {}
+    try { if (c.likes) { var lk = feedLikes(); Array.prototype.forEach.call(document.querySelectorAll("[data-flike]"), function (b) { b.classList.toggle("liked", !!lk[b.getAttribute("data-flike")]); }); } } catch (e) {}
+    try { if (c.cards) renderLucky(); } catch (e) {}
+    if (PF.askAv && window.skyUpd && window.skyUpd.askAv) window.skyUpd.askAv(function () { try { localStorage.setItem(PFOK, "1"); } catch (e) {} pfTouch("av"); pfSync(pfSaid); });
+  }
+  function pfSaid(ok) {
+    if (!window.skyBanner) return; var EN = window.SKY_LANG === "en", inn = !!acctSess();
+    window.skyBanner({ id: "osav", icon: "ok", title: ok ? (EN ? "Saved to your account" : "已存進帳號") : (EN ? "Saved on this phone" : "已存在這支手機"),
+      body: ok ? "" : inn ? (EN ? "We'll save it to your account when you're back online." : "連上網路後會自動存進帳號。") : (EN ? "Sign in with email to keep it on any phone." : "用 Email 登入後，換手機也會在。"), ms: 3600 });
+  }
+  setTimeout(function () { try { pfSync(function () { pfPaint({}); }); } catch (e) {} }, 2500);
+  setInterval(function () { try { var s = acctSess(); if (s && s !== PF.sess && !document.hidden) pfSync(); } catch (e) {} }, 5000);   /* 從買票那邊登入的也會帶回來 */
+  document.addEventListener("visibilitychange", function () { try { if (!document.hidden && acctSess() && (Date.now() - PF.at > 6e5 || lsGet(PFQ, null))) pfSync(); } catch (e) {} });
+  window.addEventListener("online", function () { try { if (lsGet(PFQ, null)) pfSync(); } catch (e) {} });
+
   /* 開 App 時：有登入 → 一天對一次帳號（換手機登入過的、別支手機剛買的，都會自動補上；已經有的不重複） */
   setTimeout(function () {
     try {
@@ -10229,7 +10327,7 @@ window.ALBUM_SWITCH = {
     fid: function () { return { ok: PKS.ok === true, on: pkLS(PKF) === "1" }; },
     fidRow: function () { pkRowTap(); },
     code: function () { a2OwnRedeemPage({ state: "form" }); },
-    signOut: function () { osSignOut(); },
+    signOut: function () { osSignOut(); }, touch: pfTouch,
     send: function (email) {
       return acctPost("/ticket/otp", { email: email, purpose: "app" }).then(function (j) {
         if (j && j.ok && j.sent !== false) { AC.e = email; AC.sentAt = Date.now(); return { ok: true }; }
@@ -10321,7 +10419,7 @@ window.ALBUM_SWITCH = {
   }
   /* V2-35（CÉON 12/01「照這版，就這版」：Figma「OWN 設定與說明（帳號卡）」，照他給的 Pinterest 參考圖）：
      「設定與說明」那一層換成：帳號卡（頭像、暱稱、遮住的 Email）→ 語言、通知 → 使用規則、隱私權政策 → 加入主畫面、輸入兌換碼 → 登出 → 需要幫忙。
-     每一列都去按原本的那顆按鈕（功能、後台都不變）。頭像只存在這支手機（縮成 256px 存 localStorage），不上傳。
+     每一列都去按原本的那顆按鈕（功能、後台都不變）。頭像縮成 256px；B619T 起登入的人存進帳號（/account/profile）。
      登出（CÉON 選最安全的）：只清這支手機的登入，不呼叫後台；專輯、SIGNAL、頭像、暱稱照留。 */
   var OS_AV = "sky:avatar", OS_NICK = "album-the-sky:nick", OS_SURE = 0;
   var OS_IC = {
@@ -10402,25 +10500,42 @@ window.ALBUM_SWITCH = {
     t("os-code", L("輸入兌換碼", "Enter code"), L("有兌換碼就在這裡輸入", "Got a code? Enter it here"));
     var lo = $("os-out"), inn = osLoggedIn(), sure = inn && Date.now() - OS_SURE < 4000;   /* 「再按一次登出」那 4 秒內，畫面重畫也要留著 */
     lo.classList.toggle("os-in", !inn); lo.classList.toggle("os-sure", sure);
-    lo.innerHTML = osI(inn ? "out" : "inn") + '<b>' + (!inn ? L("用 Email 登入", "Sign in with email") : sure ? L("再按一次登出", "Tap again to sign out") : L("登出", "Sign out")) + '</b>';
+    lo.innerHTML = osI(inn ? "out" : "inn") + '<b>' + (!inn ? L("用 Email 登入", "Sign in with email") : PF.out ? L("登出中…", "Signing out…") : Date.now() - PF.force < 15000 ? L("還沒存好，仍要登出", "Not saved. Sign out anyway") : sure ? L("再按一次登出", "Tap again to sign out") : L("登出", "Sign out")) + '</b>';
     t("os-help", L("需要幫忙？", "Need help?"), L("寫信給客服，我們會回你", "Email us and we'll reply"));
     var sg = $("os-lang-seg"); if (sg) Array.prototype.forEach.call(sg.querySelectorAll("button"), function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-l") === (EN ? "en" : "zh"))); });
     var pf = $("own-prof-view"); if (pf) {
-      $("op-h1").textContent = L("編輯個人資料", "Edit profile"); $("op-h2").textContent = L("照片只存在這支手機，不會上傳。", "Your photo stays on this phone. It is never uploaded.");
+      $("op-h1").textContent = L("編輯個人資料", "Edit profile"); $("op-h2").textContent = acctSess() ? L("照片和暱稱會存進你的帳號，換手機也在。", "Your photo and nickname are saved to your account and follow you to any phone.") : L("用 Email 登入後，照片和暱稱會存進你的帳號，換手機也在。", "Sign in with email and your photo and nickname are saved to your account.");
       $("op-back").setAttribute("aria-label", L("返回", "Back"));
       $("op-pick-t").textContent = L("更換照片", "Change photo"); $("op-nl").textContent = L("暱稱（留言時顯示的名字）", "Nickname (shown on your comments)");
-      $("op-note").textContent = L("別人看不到你的照片，換手機要重新選。", "Nobody else can see it. On a new phone, pick it again.");
-      $("op-save").textContent = L("儲存", "Save"); $("op-nick").placeholder = L("你的名字或暱稱", "Your name or nickname");
+      $("op-note").textContent = L("照片只有你自己看得到。", "Only you can see your photo.");
+      $("op-save").textContent = L("儲存", "Save"); $("op-rm").textContent = L("移除照片", "Remove photo"); $("op-nick").placeholder = L("你的名字或暱稱", "Your name or nickname");
     }
   }
   /* B604T：登出（原本 OWN「登出」那段，抽出來給未購帳號區共用，內容不變） */
-  function osSignOut() {
-      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西）；不呼叫後台、不動專輯解鎖、頭像、暱稱 */
+  function osSignOut(force) {
+    /* B619T：登出前先把頭像、暱稱這些存進帳號，存好才清手機；存不上去就先問，不直接清掉 */
+    var go = force === true || Date.now() - PF.force < 15000, EN = window.SKY_LANG === "en";
+    if (!go && PF.out) return;
+    if (!go && (acctSess() || pfDirty())) {
+      var ended = false, end = function (ok) {
+        if (ended) return; ended = true; PF.out = false;
+        if (ok || !pfDirty()) { osSignOut(true); return; }
+        PF.force = Date.now(); setTimeout(ownSetPaint, 15100); ownSetPaint();
+        if (window.skyBanner) window.skyBanner({ id: "osout", icon: "info", title: EN ? "Not saved to your account yet" : "還沒存進帳號",
+          body: PF.askAv ? (EN ? "Your photo would be lost. Tap Edit profile, then Save." : "現在登出，頭像會不見。先到「編輯個人資料」按一次儲存。") : acctSess() ? (EN ? "Check your connection first, or your photo and nickname may be lost." : "先確認網路，不然頭像和暱稱可能會不見。") : (EN ? "Sign in with email first, or your photo and nickname will be lost." : "先用 Email 登入一次，不然頭像和暱稱會不見。"), ms: 9000 });
+      };
+      if (!acctSess()) { end(false); return; }
+      PF.out = true; ownSetPaint(); pfSync(function (ok) { end(ok && !PF.askAv); }); setTimeout(function () { end(false); }, 9000);
+      return;
+    }
+    var had = !!acctSess() || !!lsGet(PFK, null);
+      /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西） */
     try {
       [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
       /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
-         用 Email 登入（或兌換碼）就全部回來；抽到的卡留著（買過的人雲端有備份）。仍然不呼叫後台 */
-      [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta"].forEach(function (k) { localStorage.removeItem(k); });
+         用 Email 登入（或兌換碼）就全部回來；抽到的卡留著。 */
+      [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta", PFK, PFQ, PFOK].forEach(function (k) { localStorage.removeItem(k); });
+      if (had) [FLS, REACT_KEY, MYMSG_KEY].forEach(function (k) { localStorage.removeItem(k); });   /* B619T：已經在帳號裡，登入就回來；不留給下一個人 */
       for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
       localStorage.setItem("tk:loggedout", "1");
     } catch (e) {}
@@ -10450,7 +10565,7 @@ window.ALBUM_SWITCH = {
     p.innerHTML =
       '<button type="button" class="os-round" id="op-back">' + osI("back") + '</button>' +
       '<h2 class="os-h1" id="op-h1"></h2><p class="os-h2" id="op-h2"></p>' +
-      '<div class="os-card op-card"><label class="op-pick"><span class="os-av os-av-big" id="op-av"></span><span class="op-pick-t" id="op-pick-t"></span><input type="file" id="op-file" accept="image/*"></label>' +
+      '<div class="os-card op-card"><label class="op-pick"><span class="os-av os-av-big" id="op-av"></span><span class="op-pick-t" id="op-pick-t"></span><input type="file" id="op-file" accept="image/*"></label><button type="button" class="op-rm" id="op-rm" hidden></button>' +
       '<label class="op-nl" id="op-nl" for="op-nick"></label><input type="text" id="op-nick" maxlength="12" autocomplete="off">' +
       '<p class="op-note" id="op-note"></p><button type="button" class="op-save" id="op-save"></button></div>';
     menu.parentNode.insertBefore(v, menu); menu.parentNode.insertBefore(p, menu);
@@ -10479,6 +10594,7 @@ window.ALBUM_SWITCH = {
     var sureT = 0;
     tap("os-out", function () {
       if (!osLoggedIn()) { a2OwnRedeemPage(); return; }
+      if (PF.out) return; if (Date.now() - PF.force < 15000) { osSignOut(true); return; }   /* B619T */
       if (OS_SURE && Date.now() - OS_SURE < 600) return;   /* B595：手指連點兩下不算（要看到「再按一次登出」再按） */
       if (Date.now() - OS_SURE >= 4000) {   /* 先問一次：按鈕變成「再按一次登出」，4 秒沒按就變回來 */
         OS_SURE = Date.now(); ownSetPaint();
@@ -10488,15 +10604,16 @@ window.ALBUM_SWITCH = {
       osSignOut();
     });
     /* 帳號卡 → 編輯個人資料 */
-    var draft = null;
+    var draft = null, rmAv = false;
     var profClose = function (fromUI) { if (!sec.classList.contains("own-prof-on")) return; sec.classList.remove("own-prof-on"); sec.scrollTop = 0; draft = null; ownSetPaint(); if (fromUI && window.SKY_BACK) window.SKY_BACK.done("ownprof"); };
-    var profPaintAv = function () { var el = $("op-av"); if (draft) { el.innerHTML = '<img alt="" src="' + draft + '"><i class="os-cam">' + osI("cam") + '</i>'; } else osTile(el); };
+    var profPaintAv = function () { var el = $("op-av"); $("op-rm").hidden = rmAv || !(draft || osGet(OS_AV)); if (rmAv) { var c0 = (Array.from(osGet(OS_NICK).trim() || acctKnownEmail() || "")[0] || "♪").toUpperCase(); el.innerHTML = '<span class="os-ini">' + acctEsc(c0) + '</span><i class="os-cam">' + osI("cam") + '</i>'; } else if (draft) { el.innerHTML = '<img alt="" src="' + draft + '"><i class="os-cam">' + osI("cam") + '</i>'; } else osTile(el); };
     tap("os-acc", function () {
-      draft = null; $("op-nick").value = osGet(OS_NICK).trim(); profPaintAv(); ownSetPaint();
+      draft = null; rmAv = false; $("op-nick").value = osGet(OS_NICK).trim(); profPaintAv(); ownSetPaint();
       sec.classList.add("own-prof-on"); sec.scrollTop = 0;
       if (window.SKY_BACK) window.SKY_BACK.push("ownprof", function () { profClose(false); });
     });
     tap("op-back", function () { profClose(true); });
+    tap("op-rm", function () { draft = null; rmAv = true; profPaintAv(); });   /* B619T：照片存進帳號了，要能拿掉 */
     $("op-file").addEventListener("change", function () {
       var f = this.files && this.files[0], inp = this; if (!f) return;
       var EN = window.SKY_LANG === "en", fail = function () { if (window.skyBanner) window.skyBanner({ id: "osav", icon: "info", title: EN ? "Couldn't use this photo" : "這張照片讀不到", body: EN ? "Please pick another photo." : "請換一張照片試試。", ms: 4200 }); };
@@ -10506,7 +10623,7 @@ window.ALBUM_SWITCH = {
         try {
           var s = Math.min(im.naturalWidth, im.naturalHeight), c = document.createElement("canvas"); c.width = c.height = 256;
           c.getContext("2d").drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, 256, 256);
-          draft = c.toDataURL("image/jpeg", 0.85); profPaintAv();
+          draft = c.toDataURL("image/jpeg", 0.85); rmAv = false; profPaintAv();
         } catch (e) { fail(); }
         try { URL.revokeObjectURL(url); } catch (e) {} inp.value = "";
       };
@@ -10517,7 +10634,9 @@ window.ALBUM_SWITCH = {
       var EN = window.SKY_LANG === "en", nk = Array.from(($("op-nick").value || "").trim()).slice(0, 12).join(""), ok = true;   /* B595：一個表情符號算一個字 */
       try { if (nk) localStorage.setItem(OS_NICK, nk); else localStorage.removeItem(OS_NICK); } catch (e) { ok = false; }   /* B595：清空就是不要暱稱 */
       if (draft) { try { localStorage.setItem(OS_AV, draft); } catch (e) { ok = false; } }
-      if (window.skyBanner) window.skyBanner({ id: "osav", icon: ok ? "ok" : "info", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
+      else if (rmAv) { try { localStorage.removeItem(OS_AV); } catch (e) {} }
+      if (ok) { try { localStorage.setItem(PFOK, "1"); } catch (e) {} pfTouch("nick"); if (draft || rmAv) pfTouch("av"); if (acctSess()) pfSync(pfSaid); else pfSaid(false); }   /* B619T：存進帳號 */
+      else if (window.skyBanner) window.skyBanner({ id: "osav", icon: ok ? "ok" : "info", title: ok ? (EN ? "Saved" : "已儲存") : (EN ? "Couldn't save" : "存不進這支手機"), body: ok ? "" : (EN ? "Your phone storage may be full. Try a smaller photo." : "手機空間可能不夠，換一張小一點的照片試試。"), ms: 3200 });
       if (ok) profClose(true);
     });
     ownSetPaint();
@@ -11925,7 +12044,7 @@ window.ALBUM_SWITCH = {
     try {
       var l = myMsgs(); l.push(m);
       if (l.length > 200) l = l.slice(-200);
-      localStorage.setItem(MYMSG_KEY, JSON.stringify(l));
+      localStorage.setItem(MYMSG_KEY, JSON.stringify(l)); if (m && m.kind !== "voice") pfTouch("msgs");
     } catch (e) {}
   }
   var REACT_KEY = "album-the-sky:my-reactions";     /* B154T：我按過哪些（可再按一次收回） */
@@ -11947,7 +12066,7 @@ window.ALBUM_SWITCH = {
     var dir = mine[key] ? -1 : 1;
     /* 先在畫面上反應（樂觀更新），失敗再回捲 */
     if (dir === 1) mine[key] = 1; else delete mine[key];
-    try { localStorage.setItem(REACT_KEY, JSON.stringify(mine)); } catch (e) {}
+    try { localStorage.setItem(REACT_KEY, JSON.stringify(mine)); pfTouch("reacts", key, dir === 1); } catch (e) {}
     FEED_REACTIONS[id] = FEED_REACTIONS[id] || {};
     FEED_REACTIONS[id][emo] = Math.max(0, (Number(FEED_REACTIONS[id][emo]) || 0) + dir);
     paintReactions(id);                               /* B174T：就地更新，不重繪、不跳位 */
@@ -12001,7 +12120,7 @@ window.ALBUM_SWITCH = {
     function close() { w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 260); }
     function save() {
       var v = (inp.value || "").trim().slice(0, 12);
-      try { if (v) localStorage.setItem(NICK_KEY, v); localStorage.setItem(NICKASK_KEY, "1"); } catch (e) {}
+      try { if (v) localStorage.setItem(NICK_KEY, v); localStorage.setItem(NICKASK_KEY, "1"); if (v) pfTouch("nick"); } catch (e) {}
       close();
       if (v) { try { hap(12); } catch (e) {} renderMoodWall(); }   /* 存好立刻重繪，訊息就會叫他名字 */
     }
@@ -13145,7 +13264,7 @@ window.ALBUM_SWITCH = {
     var b = e.target.closest("[data-flike]"); if (!b) return;
     var id = b.getAttribute("data-flike"), likes = feedLikes();
     if (likes[id]) delete likes[id]; else likes[id] = 1;
-    lsSet(FLS, likes); hap(10);
+    lsSet(FLS, likes); pfTouch("likes", id, !!likes[id]); hap(10);
     b.classList.toggle("liked");
     var post = FEED_POSTS.filter(function (p) { return p.id === id; })[0] || { likes: 0 };
     b.querySelector("span").textContent = (post.likes || 0) + (likes[id] ? 1 : 0);
@@ -13803,6 +13922,7 @@ window.ALBUM_SWITCH = {
     st.owned[c.id] = (st.owned[c.id] || 0) + 1;
     lsSet(LUCK_KEY, st);
     cloudSave();                               /* B128T：抽到卡同步雲端 */
+    pfTouch("cards");
     window.__lkDup = dup ? 1 : 0;
     var btn = $("lk-draw"); if (btn) btn.disabled = true;
     lkReveal(c, dup);                          /* 影片 prime 必須在此同步手勢內發生 */
@@ -14526,7 +14646,7 @@ window.ALBUM_SWITCH = {
         if(sheetKey!==key()){closeSheet();return;}
         if(!canComment()){renderSheet();return;}
         var nick=fanNick();
-        if(!nick){ var box=$("cm-nick"), inp=$("cm-nick-in"); box.classList.add("show"); var v=(inp.value||"").trim().slice(0,12); if(!v){inp.focus();return;} try{localStorage.setItem(NICK_KEY,v);}catch(_){} nick=v; }
+        if(!nick){ var box=$("cm-nick"), inp=$("cm-nick-in"); box.classList.add("show"); var v=(inp.value||"").trim().slice(0,12); if(!v){inp.focus();return;} try{localStorage.setItem(NICK_KEY,v);if(window.skyAcct&&window.skyAcct.touch)window.skyAcct.touch("nick");}catch(_){} nick=v; }
         var m=me(), job={key:sheetKey,album:sheetAlbum,track:sheetTrack,time:replyTo?null:boundT,run:sheetRun,reply:replyTo?replyTo.id:null,root:replyTo?replyTo.root:null};
         sending=true; draft=ta.value; ta.disabled=true; $("cm-nick-in").disabled=true; $("cm-send").disabled=true; $("cm-send").textContent=window.SKY_LANG==="en"?"Posting…":"發布中…";
         var ac=window.AbortController?new AbortController():null, timer;
@@ -14932,6 +15052,7 @@ window.ALBUM_SWITCH = {
 <li><strong>Purchase records</strong> (items, amounts, order numbers, times)</li>
 <li><strong>Ticket and entry records</strong> (seat, ticket number, transfers, entry time)</li>
 <li><strong>Notification subscription</strong> (only if you turn notifications on)</li>
+<li><strong>Account data</strong> (once you sign in: your nickname and photo, likes and reactions, SIGNAL messages you sent, and cards you drew, so they follow you to a new phone. Your photo is never shown to others and you can remove it in Edit profile)</li>
 <li>Card details are collected and processed by ECPay; we never see or store them.</li>
 </ol>
 <h3>4. How long, where, by whom, how</h3>
@@ -14945,10 +15066,10 @@ window.ALBUM_SWITCH = {
 <h3>6. If you don't provide data</h3>
 <p>Without an email address we cannot complete a purchase or send codes and tickets. Without a name and mobile number we cannot sell event tickets or merch; without delivery details we cannot ship.</p>
 <h3>7. Security and browser storage</h3>
-<p>We use HTTPS across the site and access controls; no internet transfer is perfectly secure. The app uses your browser's local storage for unlock status, sign-in, card collection progress and playback preferences; this stays on your device, and your email and code are only sent to us to check access when you unlock or play paid content.</p>
+<p>We use HTTPS across the site and access controls; no internet transfer is perfectly secure. The app uses your browser's local storage for unlock status, sign-in, card collection progress and playback preferences. Once you sign in, the account data in section 3 is also saved to your account; the rest stays on your device, and your email and code are only sent to us to check access when you unlock or play paid content.</p>
 <h3>8. Minors</h3>
 <p>Buyers under 18 need consent from a parent or legal guardian.</p>
-<div class="tm-meta">Updated: November 10, 2026</div>` : `<p>依《個人資料保護法》第 8 條規定告知如下。</p>
+<div class="tm-meta">Updated: December 22, 2026</div>` : `<p>依《個人資料保護法》第 8 條規定告知如下。</p>
 <h3>一、蒐集機構</h3>
 <p>夏米爾企業社（統一編號 38472654）</p>
 <h3>二、蒐集目的</h3>
@@ -14969,6 +15090,7 @@ window.ALBUM_SWITCH = {
 <li><strong>購買紀錄</strong>（商品、金額、訂單編號、時間）</li>
 <li><strong>票券與入場紀錄</strong>（座位、票號、轉讓紀錄、入場時間）</li>
 <li><strong>通知訂閱資料</strong>（僅在你開啟新動態通知時）</li>
+<li><strong>帳號資料</strong>（登入後：你設定的暱稱與頭像、按過的喜歡與表情、SIGNAL 傳過的訊息、抽到的小卡，讓你換手機也能帶回來；頭像不會公開，可在「編輯個人資料」移除）</li>
 <li>信用卡資訊由綠界科技直接蒐集與處理，本營業人不接觸、不儲存。</li>
 </ol>
 <h3>四、利用期間、地區、對象及方式</h3>
@@ -14982,10 +15104,10 @@ window.ALBUM_SWITCH = {
 <h3>六、不提供個人資料的影響</h3>
 <p>未提供電子郵件信箱，將無法完成購買、收取兌換碼或票券；未提供姓名與手機號碼，無法購買活動門票與周邊；未提供收件資料，無法寄送商品。</p>
 <h3>七、資料安全與瀏覽器儲存</h3>
-<p>本營業人採取合理的技術與管理措施保護你的個人資料，包含全站 HTTPS 加密傳輸與存取權限控管；但網際網路傳輸無法保證絕對安全。本 App 使用瀏覽器本機儲存，記錄你的解鎖狀態、登入狀態、抽卡收藏進度與播放偏好，資料只存在你的裝置；其中的信箱與兌換碼，只在你解鎖或播放付費內容時傳送至本營業人伺服器驗證。</p>
+<p>本營業人採取合理的技術與管理措施保護你的個人資料，包含全站 HTTPS 加密傳輸與存取權限控管；但網際網路傳輸無法保證絕對安全。本 App 使用瀏覽器本機儲存，記錄你的解鎖狀態、登入狀態、抽卡收藏進度與播放偏好；登入後，第三節的「帳號資料」會同時存進你的帳號，其他只存在你的裝置；其中的信箱與兌換碼，只在你解鎖或播放付費內容時傳送至本營業人伺服器驗證。</p>
 <h3>八、未成年人</h3>
 <p>未滿 18 歲者購買本服務，應經法定代理人同意。</p>
-<div class="tm-meta">版本日期：2026 年 11 月 10 日</div>`;
+<div class="tm-meta">版本日期：2026 年 12 月 22 日</div>`;
   var RULES_HTML = DOC_EN ? `<h3>1. Your album</h3>
 <p>Your album belongs to the email you bought it with. On any phone or computer, sign in with that email (OWN → "Already bought? Sign in with email"; we email you a 6-digit code) and it opens — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to sign in once in each. Your code still works as a backup if you can't receive email.</p>
 <h3>2. Your tickets</h3>
@@ -15063,7 +15185,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B617T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B619T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16029,6 +16151,8 @@ window.skyServerBuild = (function () {
 #op-nick{width:100%;box-sizing:border-box;min-height:54px;margin-top:-6px;padding:0 16px;border-radius:14px;border:1px solid #3A3A3A;background:#0D0D0D;color:#F5F5F5;font:400 18px -apple-system,"PingFang TC",sans-serif;outline:none}
 #op-nick:focus{border-color:#8E8E8E}
 .op-note{margin:0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;text-align:left}
+.op-rm{align-self:center;min-height:44px;margin-top:-10px;padding:0 16px;border:0;background:none;color:#B9B9B9;font:500 16px/1.4 -apple-system,"PingFang TC",sans-serif;cursor:pointer}
+.op-rm[hidden]{display:none}
 .op-save{min-height:56px;border:0;border-radius:14px;background:#F5F5F5;color:#111;font:700 18px -apple-system,"PingFang TC",sans-serif;cursor:pointer}
 .op-save:active{transform:scale(.98)}
 /* V2-32：OWN 裡面打開的頁面（登入、Wallet 專輯卡、轉讓、分享、兌換碼…）同一套設計：模糊照片的背景＋一張玻璃卡 */
@@ -18369,7 +18493,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
   }
   (function watchOwn() {
     var sp = $("screen-purchase"); if (!sp) return;
-    accPaint();
+    accPaint(); window.skyAccPaint = accPaint;
     if (window.MutationObserver) new MutationObserver(function () { if (sp.classList.contains("active")) accPaint(); }).observe(sp, { attributes: true, attributeFilter: ["class"] });
     var me = $("sky-me"); if (me) me.addEventListener("click", function () { setTimeout(function () { var b = $("b604-acc"); if (b && !b.hidden && b.offsetParent) try { b.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} }, 380); });
   })();
@@ -18510,14 +18634,15 @@ window.skyUpd = (function () {
     snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
     bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    acct: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1.1-3.8 4-5.8 7.5-5.8s6.4 2 7.5 5.8"/></svg>',
     face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1.2M15 9.5v1.2M12 9.5v3.6h-1M9.6 15.6a3.4 3.4 0 0 0 4.8 0"/></svg>'   /* B615T：Face ID */
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B617T", rows: [
+  var WN = { V: "B619T", rows: [
+    ["acct", "頭像和暱稱跟著帳號：登出、換手機，用 Email 或 Face ID 登入就回來。", "Your photo and nickname now follow your account. Sign in on any phone and they come back."],
     ["face", "登入更快：用 Email 登入一次，之後用 Face ID 就能進來。", "Faster sign-in: sign in with email once, then use Face ID."],   /* B615T（CÉON 12/21：Face ID 先在測試站測 OK，再搬到正式站） */
     ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."],
-    ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."],
-    ["up", "更新更順：聽歌、結帳時不打斷，更新完會回到原本的地方。", "Smoother updates: no interruptions while you listen or check out, and you come back to where you were."]
+    ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."]
   ] };
   function kill(id) { var e = document.getElementById(id); if (e && e.__api) e.__api.hide(); else if (e) e.remove(); }
   /* 膠囊：跟 skyBanner 一樣從上面滑下來、往上滑收掉、時間到收回 */
@@ -18636,6 +18761,18 @@ window.skyUpd = (function () {
         return !!e.closest("#nav-wrap,#mini-player,.skyA" + (auto ? "" : ",#so-root"));
       });
     }
+    window.skyUpd0 = { askAv: function (yes) {   /* B619T：以前選的照片（那時寫「不會上傳」）→ 問一次要不要存進帳號；往上滑收掉＝先不要，一天最多問一次、總共三次 */
+      var K = "sky:avAsk", o = {}; try { o = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
+      if ((o.n || 0) >= 3 || Date.now() - (o.at || 0) < 864e5 || window.__avAsking) return; window.__avAsking = true; var ok = 0;
+      (function wait() {
+        ok = !document.getElementById("__updBar") && idle(false) ? ok + 1 : 0;
+        if (ok < 2) { setTimeout(wait, 2000); return; }
+        window.__avAsking = false; try { localStorage.setItem(K, JSON.stringify({ n: (o.n || 0) + 1, at: Date.now() })); } catch (e) {}
+        var hit = false, api = pill({ id: "__avAsk", ms: 12000, onTap: function () { if (hit) return; hit = true; api.hide(); yes(); } });
+        fill(api, "acct", T("頭像存進帳號，換手機也在", "Keep your photo on any phone"));
+        var btn = document.createElement("button"); btn.type = "button"; btn.className = "skyU-go"; btn.textContent = T("存進帳號", "Save"); api.el.appendChild(btn);
+      })();
+    } };
     function paying() {   /* 30 分鐘內剛去付款：不自動換，等他自己按 */
       try { return ["tk:paying", "tk225:m", "cx:shop", "dc:paying"].some(function (k) { var j = JSON.parse(localStorage.getItem(k) || "null"), t = j && (k !== "cx:shop" || j.launched) ? Number(j.t || j.at) || 0 : 0; return t && Date.now() - t < 30 * 60e3; }); } catch (e) { return false; }
     }
@@ -18697,7 +18834,7 @@ window.skyUpd = (function () {
     }
     if (document.readyState === "complete") boot(); else window.addEventListener("load", boot);
   })();
-  return { avail: avail, done: done, card: card, restart: restart };
+  return { avail: avail, done: done, card: card, restart: restart, askAv: (window.skyUpd0 || {}).askAv };
 })();
 </script>
 <script id="b605t">
@@ -18795,4 +18932,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B617T-->
+<!--sky-build:B619T-->
