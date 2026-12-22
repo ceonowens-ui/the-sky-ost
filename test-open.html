@@ -8319,15 +8319,14 @@ window.ALBUM_SWITCH = {
    * 指示器改用該按鈕的實際位置 offsetLeft，藏 tab 也不會跑版。 */
   var navBtns = Array.prototype.slice.call(document.querySelectorAll("#nav .navbtn:not(.hidden)"));
   var ORDER = ["player", "mood", "merch", "purchase", "gallery", "lucky", "live"];
-  /* B316T：SIGNAL 獨立頁。進 FEED：專輯音樂暫停（歌與進度保留）、迷你播放器不出現、多一筆瀏覽紀錄（手勢返回＝回上一個分頁）；
-     離開：恢復原本顯示，音樂維持暫停由使用者自己按 */
+  /* B316T：SIGNAL 獨立頁。進 FEED：音樂照播（B621T）、迷你播放器不出現、多一筆瀏覽紀錄（手勢返回＝回上一個分頁）；
+     離開：恢復原本顯示；看影片時停掉的音樂維持暫停，由使用者自己按 */
   var FEEDX = { from: "player", skip: 0 };
   function feedImmersive(screen, prev) {
     var on = screen === "mood", was = document.body.classList.contains("sky-feed");
     if (on && !was) {
       FEEDX.from = (prev && prev !== "mood") ? prev : "player";
-      document.body.classList.add("sky-feed");
-      window.skyStopMusic();
+      document.body.classList.add("sky-feed");   /* B621T（CÉON 12/22「點到 feed 音樂會斷掉，不要讓它斷，除非他要看影片」）：進 FEED 不停歌；點影片、開聲音、播語音時才停 */
       try { if (!(history.state && history.state.sgf)) history.pushState(Object.assign({}, history.state || {}, { sgf: 1 }), ""); } catch (e) {}
     } else if (!on && was) {
       document.body.classList.remove("sky-feed");
@@ -12657,7 +12656,10 @@ window.ALBUM_SWITCH = {
   })();
   window.addEventListener("resize", function () { sgrPlace(); var r = $("sgr"); if (r && SGR.idx >= 0) { r.scrollTop = SGR.idx * r.clientHeight; var ce = sgrEl(SGR.idx); if (ce) sgrFit(ce, false); } });
   try { audio.addEventListener("play", function () { window.skyFeedGuard(audio); }); } catch (e) {}
-  window.skyFeedGuard = function (m) { if (state.screen === "mood") { try { m.pause(); } catch (e) {} return; } sgrPauseAudible(); try { if (window.skyLiveStopForMusic) window.skyLiveStopForMusic(); } catch (e) {} };   /* 12/05：「開始播歌」只有這一個共用規則（兩張專輯都走這裡）：在 FEED 不出聲；在別頁開始播 → FEED 有聲的影片、直播畫面都停 */   /* B316T：在 FEED 裡音樂一律不播（鎖定畫面／耳機按播放也停回去） */
+  /* B621T：音樂正在播嗎（兩張專輯都算）；FEED 裡有沒有正在出聲的影片／語音 */
+  function sgrMusicOn() { try { if (!audio.paused && !audio.ended) return true; } catch (e) {} try { var en = window.SkyOpen && window.SkyOpen.engine && window.SkyOpen.engine(); return !!(en && en.isPlaying()); } catch (e) { return false; } }
+  function sgrLoud() { var r = $("screen-mood"); return !!r && Array.prototype.some.call(r.querySelectorAll("audio,video"), function (m) { return !m.paused && !m.ended && sgrAudible(m); }); }
+  window.skyFeedGuard = function (m) { if (state.screen === "mood" && sgrLoud()) { try { m.pause(); } catch (e) {} return; } sgrPauseAudible(); try { if (window.skyLiveStopForMusic) window.skyLiveStopForMusic(); } catch (e) {} };   /* 12/05：「開始播歌」只有這一個共用規則（兩張專輯都走這裡）：在 FEED 看有聲影片／聽語音時不出聲（B621T：沒有的話照播，下一首會自動接）；在別頁開始播 → FEED 有聲的影片、直播畫面都停 */   
   /* 修復 2：進背景前記住「目前這支影片正在由系統播放、不是使用者按停的」；回前景仍在 FEED、仍是同一支 → 靜音恢復（不開聲、不重試） */
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
@@ -12708,7 +12710,7 @@ window.ALBUM_SWITCH = {
     sgrPrimeNext();   /* B549T：每次輪到「目前這則」（滑到、進分頁、回到 App）都順便先備下一支 */
     var el = sgrEl(SGR.idx), v = el && el.querySelector("video.sgr-vid");
     if (!v || !v.paused || (SGR.up && SGR.up === sgrCurRid())) return;   /* 使用者自己按停的不自動播 */
-    v.muted = !SGR.snd; v.defaultMuted = v.muted;   /* B316T：沿用目前聲音設定（使用者開過聲音就帶聲音） */
+    v.muted = !SGR.snd || sgrMusicOn(); v.defaultMuted = v.muted;   /* B316T：沿用目前聲音設定（使用者開過聲音就帶聲音）；B621T：音樂在播時，自動播的影片一律靜音，點了才開聲音、停音樂 */
     v = sgrVideoReady(el); sgrPauseAll(); sgrSndPaint(el, v);   /* 同時只有一支頻道媒體；喇叭跟著目前聲音設定 */
     var current = function () { return state.screen === "mood" && !document.hidden && el === sgrEl(SGR.idx) && el.isConnected; };
     var fail = function () { el.classList.remove("playing"); el.classList.remove("waiting"); };
@@ -12868,10 +12870,11 @@ window.ALBUM_SWITCH = {
         v.muted = pre.muted; SGR.snd = pre.snd; SGR.up = pre.up;
         if (pre.paused && !v.paused) v.pause(); else if (!pre.paused && v.paused) { try { var pp = v.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (er) {} }
         sgrSndPaint(el, v);
+        if (pre.music) { try { pre.music.play(pre.music.cur()); } catch (er) {} }   /* B621T：雙擊按愛心不能把音樂弄停 */
       }
       sgrHeart(el, e.clientX, e.clientY); return;
     }
-    SGR_TAP = { t: now, x: e.clientX, y: e.clientY, el: el, pre: v ? { paused: v.paused, muted: v.muted, snd: SGR.snd, up: SGR.up } : null };
+    SGR_TAP = { t: now, x: e.clientX, y: e.clientY, el: el, pre: v ? { paused: v.paused, muted: v.muted, snd: SGR.snd, up: SGR.up, music: sgrMusicOn() && window.SkyOpen && window.SkyOpen.engine ? window.SkyOpen.engine() : null } : null };
     if (v) sgrVideo(el);   /* 點影片畫面本身也能暫停／播放 */
   });
   /* ── 留言面板（從底部滑出）── */
@@ -13219,7 +13222,7 @@ window.ALBUM_SWITCH = {
       v.addEventListener("playing", function () { box.classList.remove("cv-loading"); });
       v.addEventListener("error", function () { box.classList.remove("cv-loading"); });
       play.addEventListener("click", function (e) { e.stopPropagation(); start(); });
-      v.addEventListener("play", function () { box.classList.add("playing"); });
+      v.addEventListener("play", function () { box.classList.add("playing"); if (!v.muted) window.skyStopMusic(); });   /* B621T */
       v.addEventListener("pause", function () { box.classList.remove("playing"); });
       v.addEventListener("ended", function () { box.classList.remove("playing"); v.removeAttribute("controls"); });
       exp.addEventListener("click", function (e) {
@@ -14000,6 +14003,7 @@ window.ALBUM_SWITCH = {
     function kick(e) {
       if (!armed) return;
       if (window.__noAutoStart) { disarm(); return; }   /* 自動化回歸測試用的開關（舊測試維持原意）；正式使用者不會有這個值 */
+      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
       if (!audio.paused || state.playing || state.cur !== idx) { disarm(); return; }   /* 已經在播，或使用者自己選了別首 → 不管 */
       var t = e.target && e.target.closest ? e.target : null;
       if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }   /* 點的是播放器本身 → 交給它，不再自動播 */
@@ -15185,7 +15189,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B619T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B621T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16756,6 +16760,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     function kick(e) {
       if (!armed) return;
       if (window.__noAutoStart) { disarm(); return; }
+      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
       var m = main();
       if (!guestOn || g.cur() !== f.i || g.isPlaying() || (m && m.isPlaying())) { disarm(); return; }   /* 已經在播別的，或使用者自己選了別首 → 不管 */
       var t = e.target && e.target.closest ? e.target : null;
@@ -18638,11 +18643,11 @@ window.skyUpd = (function () {
     face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1.2M15 9.5v1.2M12 9.5v3.6h-1M9.6 15.6a3.4 3.4 0 0 0 4.8 0"/></svg>'   /* B615T：Face ID */
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B619T", rows: [
+  var WN = { V: "B621T", rows: [
+    ["note", "聽歌時可以去看 FEED，音樂不會斷；點開影片才會停。", "Music keeps playing while you browse FEED. It only stops when you open a video."],
     ["acct", "頭像和暱稱跟著帳號：登出、換手機，用 Email 或 Face ID 登入就回來。", "Your photo and nickname now follow your account. Sign in on any phone and they come back."],
     ["face", "登入更快：用 Email 登入一次，之後用 Face ID 就能進來。", "Faster sign-in: sign in with email once, then use Face ID."],   /* B615T（CÉON 12/21：Face ID 先在測試站測 OK，再搬到正式站） */
-    ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."],
-    ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."]
+    ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."]
   ] };
   function kill(id) { var e = document.getElementById(id); if (e && e.__api) e.__api.hide(); else if (e) e.remove(); }
   /* 膠囊：跟 skyBanner 一樣從上面滑下來、往上滑收掉、時間到收回 */
@@ -18932,4 +18937,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B619T-->
+<!--sky-build:B621T-->
