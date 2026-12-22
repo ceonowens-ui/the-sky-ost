@@ -10054,7 +10054,7 @@ window.ALBUM_SWITCH = {
      手機上那份只是暫存。sky:prof＝上次跟帳號對好的樣子（拿來分辨是誰改的）；sky:profQ＝改了還沒存上去的。
      合併：手機改過 → 存上去；手機沒改 → 用帳號的；喜歡、表情一筆一筆合；說過的話和卡只加不刪。
      之後新做的功能只要會留下粉絲的東西，就加進這裡，不能只存手機。 */
-  var PFK = "sky:prof", PFQ = "sky:profQ", PFOK = "sky:avOk", PF = { busy: false, again: false, wait: [], tm: 0, sess: "", at: 0, askAv: false, out: false, force: 0 };
+  var PFK = "sky:prof", PFQ = "sky:profQ", PFOK = "sky:avOk", PF = { busy: false, again: false, wait: [], tm: 0, sess: "", at: 0, askAv: false, out: false, force: 0, need: false };   /* need＝這次是用兌換碼登入的，要再用 Email 登入一次才能存進帳號（正式後台 need_otp） */
   function pfH(t) { t = String(t || ""); if (!t) return ""; var h = 5381, i = t.length; while (i) h = (h * 33) ^ t.charCodeAt(--i); return t.length + "." + (h >>> 0).toString(36); }
   function pfObj(v) { return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
   function pfTouch(k, id, on) {   /* 粉絲改了東西 → 記下來，1.2 秒後存進帳號（沒網路就留著，下次再存） */
@@ -10086,6 +10086,7 @@ window.ALBUM_SWITCH = {
     };
     var alive = function () { return acctSess() === sess; };
     acctPost("/account/profile", { session: sess, avAt: base && base.avH && pfH(osGet(OS_AV)) === base.avH ? base.avAt : 0 }).then(function (j) {
+      PF.need = !!j && j.error === "need_otp";
       if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); throw new Error("prof"); }
       if (!alive()) throw new Error("changed");
       if (base && base.em !== j.email) { pfForget(base); base = null; q = {}; qn = 0; }
@@ -10140,7 +10141,7 @@ window.ALBUM_SWITCH = {
   function pfSaid(ok) {
     if (!window.skyBanner) return; var EN = window.SKY_LANG === "en", inn = !!acctSess();
     window.skyBanner({ id: "osav", icon: "ok", title: ok ? (EN ? "Saved to your account" : "已存進帳號") : (EN ? "Saved on this phone" : "已存在這支手機"),
-      body: ok ? "" : inn ? (EN ? "We'll save it to your account when you're back online." : "連上網路後會自動存進帳號。") : (EN ? "Sign in with email to keep it on any phone." : "用 Email 登入後，換手機也會在。"), ms: 3600 });
+      body: ok ? "" : inn && PF.need ? (EN ? "Sign in with email once more to keep it on any phone." : "再用 Email 登入一次，換手機也會在。") : inn ? (EN ? "We'll save it to your account when you're back online." : "連上網路後會自動存進帳號。") : (EN ? "Sign in with email to keep it on any phone." : "用 Email 登入後，換手機也會在。"), ms: 3600 });
   }
   setTimeout(function () { try { pfSync(function () { pfPaint({}); }); } catch (e) {} }, 2500);
   setInterval(function () { try { var s = acctSess(); if (s && s !== PF.sess && !document.hidden) pfSync(); } catch (e) {} }, 5000);   /* 從買票那邊登入的也會帶回來 */
@@ -10236,7 +10237,7 @@ window.ALBUM_SWITCH = {
     return acctPost("/ticket/passkey/reg/options", { session: acctSess() }).then(function (j) {
       PKS.regBusy = false;
       if (j && j.ok && j.options) { PKS.reg = j.options; PKS.regAt = Date.now(); return j.options; }
-      return null;
+      PKS.need = !!j && j.error === "need_login"; return null;
     }, function () { PKS.regBusy = false; return null; });
   }
   /* Email 驗證碼登入成功後：手機支援、還沒設定、沒在系統視窗按過取消 → 直接叫系統「儲存通行密鑰」；其他情況直接 next() */
@@ -10285,7 +10286,12 @@ window.ALBUM_SWITCH = {
   }
   function pkOff() {
     var w = a2UnlockEl(); if (w) a2UnlockPaint("wait");
-    acctPost("/ticket/passkey/remove", { session: acctSess() }).catch(function () { return null; }).then(function () {
+    acctPost("/ticket/passkey/remove", { session: acctSess() }).catch(function () { return null; }).then(function (j) {
+      if (!j || !j.ok) {   /* B623T：後台沒關成功就不能說關了 */
+        var EN = window.SKY_LANG === "en", nl = !!j && j.error === "need_login"; if (a2UnlockEl()) a2UnlockClose(true);
+        if (window.skyBanner) window.skyBanner({ id: "pkoffbad", icon: "info", title: EN ? "Face ID sign-in is still on" : "Face ID 登入還沒關掉", body: nl ? (EN ? "Sign in with email once, then try again." : "先用 Email 登入一次，再關一次。") : (EN ? "Check your connection and try again." : "先確認網路，再試一次。") });
+        return;
+      }
       pkLS(PKF, null); PKS.opt = null;
       if (a2UnlockEl()) a2UnlockClose(true);
       if (window.skyBanner) window.skyBanner({ id: "pkoffok", icon: "ok", title: "Face ID 登入已關掉", body: "之後用 Email 收驗證碼登入。" });
@@ -10299,7 +10305,7 @@ window.ALBUM_SWITCH = {
     if (PKS.ok !== true) return;
     var o = PKS.reg;
     if (o && Date.now() - PKS.regAt < 240000) pkCreate(o, null, true);
-    else pkRegOpts().then(function (o2) { if (o2) pkCreate(o2, null, false); });
+    else pkRegOpts().then(function (o2) { if (o2) pkCreate(o2, null, false); else if (PKS.need) a2OwnRedeemPage(); });   /* B623T：用兌換碼登入的，先用 Email 登入一次（登入完就會問要不要開 Face ID） */
   }
   /* B：PLAY 右上角人頭 */
   function meIconPaint() {
@@ -10521,7 +10527,7 @@ window.ALBUM_SWITCH = {
         if (ok || !pfDirty()) { osSignOut(true); return; }
         PF.force = Date.now(); setTimeout(ownSetPaint, 15100); ownSetPaint();
         if (window.skyBanner) window.skyBanner({ id: "osout", icon: "info", title: EN ? "Not saved to your account yet" : "還沒存進帳號",
-          body: PF.askAv ? (EN ? "Your photo would be lost. Tap Edit profile, then Save." : "現在登出，頭像會不見。先到「編輯個人資料」按一次儲存。") : acctSess() ? (EN ? "Check your connection first, or your photo and nickname may be lost." : "先確認網路，不然頭像和暱稱可能會不見。") : (EN ? "Sign in with email first, or your photo and nickname will be lost." : "先用 Email 登入一次，不然頭像和暱稱會不見。"), ms: 9000 });
+          body: PF.askAv ? (EN ? "Your photo would be lost. Tap Edit profile, then Save." : "現在登出，頭像會不見。先到「編輯個人資料」按一次儲存。") : acctSess() && !PF.need ? (EN ? "Check your connection first, or your photo and nickname may be lost." : "先確認網路，不然頭像和暱稱可能會不見。") : (EN ? "Sign in with email first, or your photo and nickname will be lost." : "先用 Email 登入一次，不然頭像和暱稱會不見。"), ms: 9000 });
       };
       if (!acctSess()) { end(false); return; }
       PF.out = true; ownSetPaint(); pfSync(function (ok) { end(ok && !PF.askAv); }); setTimeout(function () { end(false); }, 9000);
@@ -15056,7 +15062,7 @@ window.ALBUM_SWITCH = {
 <li><strong>Purchase records</strong> (items, amounts, order numbers, times)</li>
 <li><strong>Ticket and entry records</strong> (seat, ticket number, transfers, entry time)</li>
 <li><strong>Notification subscription</strong> (only if you turn notifications on)</li>
-<li><strong>Account data</strong> (once you sign in: your nickname and photo, likes and reactions, SIGNAL messages you sent, and cards you drew, so they follow you to a new phone. Your photo is never shown to others and you can remove it in Edit profile)</li>
+<li><strong>Account data</strong> (once you sign in: your nickname and photo, likes and reactions, SIGNAL messages you sent, and cards you drew, so they follow you to a new phone. Your photo is never shown to others and you can remove it in Edit profile. If you turn on Face ID sign-in, we keep only a public key; your face data stays on your phone)</li>
 <li>Card details are collected and processed by ECPay; we never see or store them.</li>
 </ol>
 <h3>4. How long, where, by whom, how</h3>
@@ -15094,7 +15100,7 @@ window.ALBUM_SWITCH = {
 <li><strong>購買紀錄</strong>（商品、金額、訂單編號、時間）</li>
 <li><strong>票券與入場紀錄</strong>（座位、票號、轉讓紀錄、入場時間）</li>
 <li><strong>通知訂閱資料</strong>（僅在你開啟新動態通知時）</li>
-<li><strong>帳號資料</strong>（登入後：你設定的暱稱與頭像、按過的喜歡與表情、SIGNAL 傳過的訊息、抽到的小卡，讓你換手機也能帶回來；頭像不會公開，可在「編輯個人資料」移除）</li>
+<li><strong>帳號資料</strong>（登入後：你設定的暱稱與頭像、按過的喜歡與表情、SIGNAL 傳過的訊息、抽到的小卡，讓你換手機也能帶回來；頭像不會公開，可在「編輯個人資料」移除。開啟 Face ID 登入時只存一把公開金鑰，臉部資料只留在你的手機）</li>
 <li>信用卡資訊由綠界科技直接蒐集與處理，本營業人不接觸、不儲存。</li>
 </ol>
 <h3>四、利用期間、地區、對象及方式</h3>
@@ -15189,7 +15195,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B621T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B623T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -18643,11 +18649,11 @@ window.skyUpd = (function () {
     face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1.2M15 9.5v1.2M12 9.5v3.6h-1M9.6 15.6a3.4 3.4 0 0 0 4.8 0"/></svg>'   /* B615T：Face ID */
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B621T", rows: [
+  var WN = { V: "B623T", rows: [
     ["note", "聽歌時可以去看 FEED，音樂不會斷；點開影片才會停。", "Music keeps playing while you browse FEED. It only stops when you open a video."],
     ["acct", "頭像和暱稱跟著帳號：登出、換手機，用 Email 或 Face ID 登入就回來。", "Your photo and nickname now follow your account. Sign in on any phone and they come back."],
     ["face", "登入更快：用 Email 登入一次，之後用 Face ID 就能進來。", "Faster sign-in: sign in with email once, then use Face ID."],   /* B615T（CÉON 12/21：Face ID 先在測試站測 OK，再搬到正式站） */
-    ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."]
+    ["heart", "鎖定畫面和小播放器的封面，會跟著正在播的歌換。", "The lock screen and mini player now show the cover of the song that's playing."]
   ] };
   function kill(id) { var e = document.getElementById(id); if (e && e.__api) e.__api.hide(); else if (e) e.remove(); }
   /* 膠囊：跟 skyBanner 一樣從上面滑下來、往上滑收掉、時間到收回 */
@@ -18937,4 +18943,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B621T-->
+<!--sky-build:B623T-->
