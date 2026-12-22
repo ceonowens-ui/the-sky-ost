@@ -6770,6 +6770,42 @@ try {
   localStorage.setItem(ALBUM_CHOICE_KEY, _active);
 } catch (e) {}
 
+/* B627T 專輯新規則（CÉON 12/22）
+ * 2026-12-28 00:00（台灣）起：每首歌只能試聽 30 秒，THE SKY、BEFORE THE SKY 分開賣，各 NT$399。
+ * 12/27 以前買 THE SKY 的人，兩張都能聽完整版（CÉON「兩張都給」）；之後買哪張就是哪張。
+ * 誰能聽由後台決定（/verify 回 albums、/track 驗證），這裡只管畫面。
+ * 測試頁先看 12/28 以後的樣子：?rule=new；看回現在：?rule=off（只有 test-open.html 認）。 */
+window.skyAlbumRule = (function () {
+  var AT = Date.parse("2026-12-28T00:00:00+08:00"), SK = "sky:ruleT", U = "album-the-sky:unlock", B = "album-the-sky:before";
+  var test = /\/test-open\.html$/i.test(location.pathname), sim = "";
+  if (test) try {
+    var q = new URLSearchParams(location.search).get("rule");
+    if (q === "new") sessionStorage.setItem(SK, "new"); else if (q) sessionStorage.removeItem(SK);
+    sim = sessionStorage.getItem(SK) || "";
+  } catch (e) {}
+  function rec(k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }
+  var R = {
+    test: test, sim: sim === "new", testApi: "https://the-sky-ost-api-test.anthonywen0693.workers.dev", denied: false, KEY: B,
+    on: function () { return R.sim || Date.now() >= AT; },
+    price: function () { return R.on() ? 399 : 299; },
+    skyCovers: function (u) { u = u || rec(U); return !(Array.isArray(u.albums) && u.albums.indexOf("classics") < 0); },   /* 這組 THE SKY 的碼有沒有包含 BEFORE THE SKY（舊買家、舊後台沒有 albums ＝有） */
+    has: function (id) {   /* 真的買過（不管現在免不免費） */
+      var sky = window.__skyOwned ? !!window.__skyOwned() : !!rec(U).unlocked;
+      return id === "classics" ? !R.denied && (!!rec(B).unlocked || (sky && R.skyCovers())) : sky;
+    },
+    owns: function (id) { return id === "classics" && !R.on() ? true : R.has(id); },
+    code: function () { var b = rec(B); return b.code ? b : rec(U); },   /* 聽 BEFORE THE SKY 用哪組碼 */
+    pv: { 1: 147.4, 2: 91.9, 3: 41, 4: 105.8, 5: 152.4, 6: 115.5, 7: 46.4, 8: 137.8, 9: 113.5 },   /* 試聽那 30 秒從原曲第幾秒開始（副歌），歌詞同步用 */
+    preview: function (t) { return { src: "assets/preview/before-0" + t.n + "-30s.mp3", start: R.pv[t.n] || 0 }; }
+  };
+  CLASSICS.tracks.forEach(function (t) {
+    t.before = true; t.testApi = true; t.protectedPath = "classics/0" + t.n + ".mp3";   /* testApi：轉正前完整版從測試後台播（同 Shooting Star），轉正時拿掉 */
+    Object.defineProperty(t, "free", { enumerable: true, get: function () { return !R.on(); } });
+  });
+  [THE_SKY, CLASSICS].forEach(function (c) { Object.defineProperty(c.payment, "basicPrice", { enumerable: true, get: R.price }); });
+  return R;
+})();
+
 /* 讓 app.js 讀得到（不要動這兩行） */
 window.ALBUM_CONFIG = ALBUM_LIBRARY[_active];
 window.ALBUM_SWITCH = {
@@ -6840,7 +6876,7 @@ window.ALBUM_SWITCH = {
   var T261 = /\/test\.html$/i.test(location.pathname);
   if (T261) { NS += ":t261"; UNS += ":t261"; }
   var LS = { unlock: UNS + ":unlock", pos: NS + ":pos", mood: NS + ":mood", hearts: NS + ":hearts",
-             feedpass: UNS + ":feedpass", vids: UNS + ":vids" };
+             feedpass: UNS + ":feedpass", vids: UNS + ":vids", before: window.skyAlbumRule.KEY };   /* B627T：before＝單獨買的 BEFORE THE SKY */
   /* B127：unlockShareKey 上線的一次性遷移 —— 舊 classics key 底下的頻道/影片解鎖搬到共用 key */
   try {
     if (UNS !== NS) ["feedpass", "vids", "unlock"].forEach(function (k) {
@@ -7235,7 +7271,7 @@ window.ALBUM_SWITCH = {
     function add(album, i, w) { if (w > 0 && album + ":" + i !== last) { pool.push([album, i, w]); sum += w; } }
     TRACKS.forEach(function (t, i) { add("the-sky", i, FIRST_WEIGHTS[t.n] || 0); });
     var old = null; try { old = ALBUM_LIBRARY[FIRST_OLD]; } catch (e) {}
-    if (old && old.tracks && old.tracks.every(function (t) { return t.free && t.audioPath; })) old.tracks.forEach(function (t, i) { add(FIRST_OLD, i, FIRST_OLD_W); });
+    if (old && old.tracks && window.skyAlbumRule.owns(FIRST_OLD) && old.tracks.every(function (t) { return t.audioPath; })) old.tracks.forEach(function (t, i) { add(FIRST_OLD, i, FIRST_OLD_W); });
     if (!pool.length) return -1;
     var r = Math.random() * sum, k = 0;
     while (k < pool.length - 1 && (r -= pool[k][2]) >= 0) k++;
@@ -7260,6 +7296,7 @@ window.ALBUM_SWITCH = {
     selectedPlan: "basic",           // basic(299 專輯) / deluxe(799 全解鎖)
     unlocked: !!(lsGet(LS.unlock, {}).unlocked) || cardHas("album"),   /* CARD1：卡片登入有專輯權利也算 */
   };
+  window.__skyOwned = function () { return !!state.unlocked; };   /* B627T */
   var seeking = false, saveT = 0, durFixing = false, resumeAt = 0;
   var lyricsCache = {};
 
@@ -7288,15 +7325,17 @@ window.ALBUM_SWITCH = {
     if (t.free) return t.audioPath;
     if (singleFor(t)) return SINGLE.base + "/single/track?k=" + encodeURIComponent(SINGLE.key);
     if (t.testApi) {   /* B605T：還沒轉正的新歌（Shooting Star 正式版）從測試後台播（m117 的 TEST_SONGS；兌換碼或測試站 Email 登入都認），照 V2-39〈無視〉的做法 */
-      var ui = unlockInfo(), tk = ""; try { tk = localStorage.getItem("tk:session-test") || ""; } catch (e) {}
+      var ui = t.before ? window.skyAlbumRule.code() : unlockInfo(), tk = ""; try { tk = localStorage.getItem("tk:session-test") || ""; } catch (e) {}
       return "https://the-sky-ost-api-test.anthonywen0693.workers.dev/track?file=" + encodeURIComponent(t.protectedPath || "") +
         "&email=" + encodeURIComponent(ui.email || "") + "&code=" + encodeURIComponent(ui.code || "") + "&tk=" + encodeURIComponent(tk);
     }
-    if (useCard("album")) return gwURL("track", { file: t.protectedPath || "", s: cardS() });   /* CARD1：沒有原碼、用卡片登入 → 閘道 */
-    var u = unlockInfo();
+    var u = t.before ? window.skyAlbumRule.code() : unlockInfo();
+    if (useCard("album") && !(t.before && u.code)) return gwURL("track", { file: t.protectedPath || "", s: cardS() });   /* CARD1：沒有原碼、用卡片登入 → 閘道 */
     return CFG.api.workerBaseUrl + "/track?file=" + encodeURIComponent(t.protectedPath || "") +
       "&email=" + encodeURIComponent(u.email || "") + "&code=" + encodeURIComponent(u.code || "");
   }
+
+  window.__skySrc = srcFor;   /* B627T：第二個播放器（BEFORE THE SKY）用同一個 */
 
   // B283T: preview is an independent public clip, never a grant of ownership.
   /* B295T：THE SKY 三首都有獨立的 30 秒試聽短檔（不是把完整歌播到 30 秒停）。start＝這段在原曲裡的起點（秒），歌詞同步用。 */
@@ -8135,6 +8174,10 @@ window.ALBUM_SWITCH = {
 "卡池尚未設定": "Card pool not set",
 "另外 3 張只有買了才抽得到 ✦": "The other 3 cards are owner-only ✦",
 "購買專輯 NT$299 · 解鎖全部 6 張＋所有歌曲 →": "Buy the album NT$299 · unlock all 6 cards + every song →",
+"購買 THE SKY NT$399 · 解鎖全部 6 張 →": "Buy THE SKY NT$399 · unlock all 6 cards →",
+"即將擁有 BEFORE THE SKY": "BEFORE THE SKY will be yours",
+"BEFORE THE SKY 已解鎖": "BEFORE THE SKY unlocked",
+"9 首歌都可以聽完整版了。": "All 9 songs now play in full.",
 "解鎖後才能收藏這首的心動瞬間": "Unlock to collect this moment",
 "重置抽卡＋補滿券（測試用）": "Reset draws + refill tickets (testing)",
 "已重置 · 完整卡池 · 券補滿 ✦": "Reset · full pool · tickets refilled ✦",
@@ -8438,8 +8481,21 @@ window.ALBUM_SWITCH = {
   $("btn-goto-player").addEventListener("click", function () { go("player"); });
   /* B604T：試聽結束購買視窗按「購買專輯」＝選 299 專輯方案，打開原本的結帳頁（Email、同意、付款都照原本；不自動送出） */
   window.skyBuyAlbum = {
-    price: function () { var P = CFG.payment || {}; return { cur: P.currency || "NT$", n: P.basicPrice }; },
-    go: function () { state.selectedPlan = "basic"; go("purchase"); setTimeout(function () { try { renderPlans(); $("btn-checkout").click(); } catch (e) {} }, 380); }
+    price: function () { var P = CFG.payment || {}; return { cur: P.currency || "NT$", n: P.basicPrice }; },   /* 兩張同價 */
+    go: function (id) {
+      var P = CFG.payment || {}, deep = 0, t0 = Date.now(), done = false; try { deep = window.SkyOpen.depth(); } catch (e) {}
+      function open() {
+        if (done) return; done = true; window.removeEventListener("popstate", back);
+        try {
+          if (id === "classics") a2CkOpen({ pk: "before-the-sky", title: "BEFORE THE SKY", name: P.basicName, price: P.basicPrice, cur: P.currency || "NT$" });   /* B627T：BEFORE THE SKY 直接開同一個結帳頁 */
+          else { renderPlans(); $("btn-checkout").click(); }
+        } catch (e) {}
+      }
+      function back() { setTimeout(open, Math.max(60, 380 - (Date.now() - t0))); }   /* B627T：從專輯頁來 → 先等專輯頁的「返回」真的走完再開結帳頁；手機慢的時候，晚到的返回會把剛開的結帳頁關掉 */
+      state.selectedPlan = "basic";
+      if (deep) window.addEventListener("popstate", back);
+      go("purchase"); setTimeout(open, deep ? 1600 : 380);
+    }
   };
   /* B74：已購專輯者的兌換入口（補 500 升級後拿到的碼從這裡輸入） */
   $("btn-redeem-owned").addEventListener("click", function () {
@@ -8689,6 +8745,10 @@ window.ALBUM_SWITCH = {
     var base = (CFG.api && CFG.api.workerBaseUrl) || "";
     if (!base) { if (ctl) { ctl.fail("http", "後端尚未設定，暫時無法前往付款。"); return; } toast("後端尚未設定"); return; }   /* B278T：新結帳頁走頁面上的錯誤，不留在「前往付款中…」 */
     try { payMarkSet(productKey); } catch (e) {}   /* B264T：只記「曾前往付款」（不代表付款成功／已寄信） */
+    /* B627T：測試頁看 12/28 以後的規則時，專輯改在測試後台結帳（綠界測試環境，不會真的扣款），付完回到這一頁 */
+    var AR = window.skyAlbumRule, sim = AR.test && AR.on() && /^(the-sky-album|before-the-sky|full-unlock|upgrade-799)$/.test(productKey);
+    if (sim) base = AR.testApi;
+    var backTo = sim ? "test-open.html" : T261 ? "test.html" : "";
     var endpoint = base.replace(/\/$/, "") + "/ecpay/create";
 
     /* B85：改用 POST 送出購買資料。
@@ -8701,7 +8761,7 @@ window.ALBUM_SWITCH = {
     function fallbackGet() {
       window.location.href = endpoint + "?productKey=" + encodeURIComponent(productKey) +
         "&email=" + encodeURIComponent(email) +
-        (name ? "&name=" + encodeURIComponent(name) : "");
+        (name ? "&name=" + encodeURIComponent(name) : "") + (sim ? "&rule=new&back=" + backTo : "");
     }
     /* B278T：新結帳頁的受控請求——後端可能已建立待付款訂單，所以任何失敗都不自動重送、不走備用 GET；
        只有這次嘗試還有效（頁面開著、沒逾時、沒返回）才會送出綠界表單；15 秒內拿不到完整回應就中止並交給畫面處理 */
@@ -8713,7 +8773,7 @@ window.ALBUM_SWITCH = {
         fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: T261 ? "test.html" : "" }),   /* PAY1：付完款回到同一頁（主站白名單） */
+          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: backTo, rule: sim ? "new" : undefined }),   /* PAY1：付完款回到同一頁（主站白名單） */
           signal: ac ? ac.signal : undefined
         }).then(function (r) {
           if (dead()) throw { gone: 1 };
@@ -8743,7 +8803,7 @@ window.ALBUM_SWITCH = {
       fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=UTF-8" },   // 避免 CORS preflight
-        body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: T261 ? "test.html" : "" }),
+        body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: backTo, rule: sim ? "new" : undefined }),
       }).then(function (r) {
         if (!r.ok) throw 0;
         return r.text();
@@ -8891,12 +8951,13 @@ window.ALBUM_SWITCH = {
     try { ownCInit(); } catch (e) {}   /* V2-30：OWN 版面 C */
   }
 
+  function albumChanged() { try { if (window.__skyOpenNotify) window.__skyOpenNotify(); if (window.skyAccPaint) window.skyAccPaint(); if ($("own-set-view")) ownSetPaint(); } catch (e) {} }   /* B627T：買到之後，專輯頁、OWN 馬上換 */
   function unlockNow(data) {
     /* 一併記住購買時用的 email，之後買周邊就不用再輸入一次 */
     var em = ($("in-email").value || "").trim().toLowerCase();
     lsSet(LS.unlock, Object.assign({ unlocked: true, email: em }, data));
     if (!(lsGet(LS.unlock, {}) || {}).unlocked) c1StoreWarn();   /* CARD1 診斷：解鎖寫不進儲存 → 講一次（原本「重開又鎖住」的可能原因） */
-    state.unlocked = true;
+    state.unlocked = true; window.skyAlbumRule.denied = false; albumChanged();
     go("player");
     /* B300T：解鎖後一律停在 PLAY 主畫面——不再打開舊的 UP NEXT 清單（舊播放器留下的，新版曲目頁是 TRACKS），
        開著的歌詞頁／TRACKS／分享小視窗／留言面板一起收掉；歌曲維持原本那首、不自動播放 */
@@ -8943,17 +9004,33 @@ window.ALBUM_SWITCH = {
     }
 
     if (!CFG.api || !CFG.api.workerBaseUrl) { toast("後端尚未設定 · 可先用 demo 兌換碼體驗"); done(false, "cfg"); return; }
-    (pre || fetch(CFG.api.workerBaseUrl + "/verify", {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=UTF-8" },  // 避免 CORS preflight
-      body: JSON.stringify({ email: email, code: code }),
-    }).then(function (r) { return r.json(); })).then(function (data) {
+    var ask = function (base) {
+      return fetch(base + "/verify", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },  // 避免 CORS preflight
+        body: JSON.stringify({ email: email, code: code }),
+      }).then(function (r) { return r.json(); });
+    }, AR = window.skyAlbumRule;
+    (pre || ask(CFG.api.workerBaseUrl)).then(function (d) {
+      if ((d && d.ok) || !AR.test) return d;
+      return ask(AR.testApi).then(function (t) { return t && t.ok ? t : d; }, function () { return d; });   /* B627T：只有測試頁——用測試卡買的碼，正式後台不認，改問測試後台 */
+    }).then(function (data) {
       if (!data || !data.ok) { if (!quiet) toast((data && data.message) || "兌換碼或 email 不正確"); done(false, "bad"); return; }
       try { cardAttach(email, code); } catch (e) {}   /* CARD1：同一位會員新輸入的碼 → 也綁到卡片登入 */
       var pid = String(data.productId || "");
+      if (pid === "before-the-sky") {   /* B627T：單獨買的 BEFORE THE SKY（不動 THE SKY 的解鎖） */
+        AR.denied = false; lsSet(LS.before, { unlocked: true, email: email, code: code, productId: pid });
+        albumChanged(); hap([12, 30, 12, 30, 40]);
+        a2OkOpen({ simple: true, t: "BEFORE THE SKY 已解鎖", s: "9 首歌都可以聽完整版了。" });
+        done(true, "", pid); return;
+      }
+      /* B627T：手上那組碼兩張都能聽，新的這組只有 THE SKY → 把舊碼留給 BEFORE THE SKY，不會越買越少 */
+      var u0 = lsGet(LS.unlock, null) || {};
+      if (Array.isArray(data.albums) && data.albums.indexOf("classics") < 0 && data.albums.length && u0.unlocked && u0.code && u0.code !== code && AR.skyCovers(u0) && !(lsGet(LS.before, null) || {}).code)
+        lsSet(LS.before, { unlocked: true, email: u0.email, code: u0.code, from: "sky" });
       if (pid === "full-unlock") {
         lsSet(LS.feedpass, { unlocked: true, email: email, code: code, full: true });
-        unlockNow({ email: email, code: code, product: "full-unlock" });
+        unlockNow({ email: email, code: code, product: "full-unlock", albums: data.albums });
         loadLiveFeed(true); renderMoodWall(); cloudLoad(); done(true, "", pid); return;
       }
       if (pid === "upgrade-799") {
@@ -8974,7 +9051,7 @@ window.ALBUM_SWITCH = {
         renderMoodWall(); hap([12, 30, 40]); a2OkOpen({ simple: true, t: "影片已解鎖", s: "可以在 SIGNAL 觀看。" });
         done(true, "", pid); return;
       }
-      unlockNow({ email: email, code: code, product: data.product || "299" });
+      unlockNow({ email: email, code: code, product: data.product || "299", albums: data.albums });
       done(true, "", pid);
     }).catch(function () { if (!quiet) toast("連線失敗 · 後端未回應"); done(false, "net"); });
   }
@@ -10041,8 +10118,8 @@ window.ALBUM_SWITCH = {
   }
   /* 手上已經有的碼（已解鎖的手機）→ 記進帳號；不會改動這支手機的解鎖 */
   function acctHeld() {
-    var out = [], u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {}, vv = lsGet(LS.vids, null) || {};
-    if (u.code) out.push(u.code); if (f.code) out.push(f.code);
+    var out = [], u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {}, vv = lsGet(LS.vids, null) || {}, bf = lsGet(LS.before, null) || {};
+    if (bf.code) out.push(bf.code); if (u.code) out.push(u.code); if (f.code) out.push(f.code);
     for (var k in vv) if (vv[k] && vv[k].code) out.push(vv[k].code);
     return out.filter(function (c, i, a) { return c && a.indexOf(c) === i && !/^W1\./.test(c); });
   }
@@ -10056,7 +10133,7 @@ window.ALBUM_SWITCH = {
       if (!j || !j.ok) { if (j && j.error === "need_login") acctDrop(sess); if (cb) cb(0, j && (j.error === "need_login" || j.error === "need_otp") ? "nosess" : "net"); return;   /* B595：兌換碼自動登入的（need_otp）不算帳號登入，也不登出購票 */ }
       var em = j.email, have = acctHeld(), todo = (j.items || []).filter(function (x) { return x && x.code && have.indexOf(x.code) < 0; });
       /* 專輯（含 799／全解鎖）先開，頻道、影片後開，成功畫面只跳一次 */
-      var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
+      var rank = function (p) { return p === "full-unlock" ? 0 : p === "the-sky-album" || p === "299" || p === "599" ? 1 : p === "before-the-sky" ? 1.5 : p === "upgrade-799" ? 2 : p === "feed-pass" ? 3 : 4; };
       todo.sort(function (a, b) { return rank(a.productId) - rank(b.productId); });
       var n = 0, owned = (j.items || []).length > 0;
       try { localStorage.setItem(ACCT_EK, em); } catch (e) {}
@@ -10171,7 +10248,7 @@ window.ALBUM_SWITCH = {
     try {
       if (!acctSess()) return;
       var k = "sky:acctSync", last = Number(localStorage.getItem(k) || 0);
-      if (state.unlocked && Date.now() - last < 864e5) return;
+      if (state.unlocked && Date.now() - last < 864e5 && !lsGet(PAYK, null)) return;   /* B627T：剛去付過款 → 一定對一次 */
       localStorage.setItem(k, String(Date.now()));
       acctRestore(false);
     } catch (e) {}
@@ -10479,7 +10556,7 @@ window.ALBUM_SWITCH = {
   function osLoggedIn() {   /* V2-43：手機裡有這個人的任何東西（登入、專輯、SIGNAL）就顯示「登出」；只用兌換碼開過專輯的人也要能登出 */
     if (acctSess() || osGet("tk:session-test")) return true;
     var u = lsGet(LS.unlock, null) || {}, f = lsGet(LS.feedpass, null) || {};
-    return !!(u.unlocked || f.unlocked);
+    return !!(u.unlocked || f.unlocked || (lsGet(LS.before, null) || {}).unlocked);
   }
   function ownSetPaint() {
     var v = $("own-set-view"); if (!v) return;
@@ -10492,6 +10569,10 @@ window.ALBUM_SWITCH = {
     $("os-alb-c").textContent = EN ? nT + " of " + tot + " tracks unlocked" : "已解鎖 " + nT + "／" + tot + " 首";
     $("os-alb-s").textContent = (/^\d+$/.test(no) ? "No." + String(no).padStart(3, "0") + (EN ? " · " : "・") : "") + L("點一下播放", "Tap to play");
     var ai = $("os-alb-img"); if (ai && !ai.getAttribute("src")) ai.src = SKY_COVER;
+    var a2 = $("os-alb2"), a2n = CLASSICS.tracks.length;   /* B627T：12/28 起，買過的 BEFORE THE SKY 也列在這裡 */
+    a2.hidden = !(window.skyAlbumRule.on() && window.skyAlbumRule.has("classics"));
+    $("os-alb2-c").textContent = EN ? a2n + " of " + a2n + " tracks unlocked" : "已解鎖 " + a2n + "／" + a2n + " 首"; $("os-alb2-s").textContent = L("點一下播放", "Tap to play");
+    if (!a2.hidden && !$("os-alb2-img").getAttribute("src")) $("os-alb2-img").src = CLASSICS.coverImage;
     $("os-sec1").textContent = L("我的專輯", "My album"); $("os-sec2").textContent = L("設定", "Settings");
     t("os-acard", "Wallet " + L("專輯卡", "album card"), L("把專輯放進 Apple 錢包", "Put your album in Apple Wallet"));
     var acb = $("os-acard").querySelector("b"); if (acb && !acb.querySelector(".os-beta")) acb.insertAdjacentHTML("beforeend", ' <span class="os-beta">Beta</span>');
@@ -10558,7 +10639,7 @@ window.ALBUM_SWITCH = {
       [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
       /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
          用 Email 登入（或兌換碼）就全部回來；抽到的卡留著。 */
-      [LS.unlock, LS.feedpass, LS.vids, OS_AV, OS_NICK, "sky:acardNo", "sky:beta", PFK, PFQ, PFOK].forEach(function (k) { localStorage.removeItem(k); });
+      [LS.unlock, LS.feedpass, LS.vids, LS.before, OS_AV, OS_NICK, "sky:acardNo", "sky:beta", PFK, PFQ, PFOK].forEach(function (k) { localStorage.removeItem(k); });
       if (had) [FLS, REACT_KEY, MYMSG_KEY].forEach(function (k) { localStorage.removeItem(k); });   /* B619T：已經在帳號裡，登入就回來；不留給下一個人 */
       for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && (k.indexOf("tk:mine") === 0 || k.indexOf("dearchance:") === 0)) localStorage.removeItem(k); }
       localStorage.setItem("tk:loggedout", "1");
@@ -10576,6 +10657,7 @@ window.ALBUM_SWITCH = {
       '<button type="button" class="os-card os-acc" id="os-acc"><span class="os-acc-tx"><small id="os-acc-l"></small><b id="os-acc-n"></b><span id="os-acc-e"></span><small id="os-acc-s"></small></span><span class="os-av" id="os-acc-av"></span></button>' +
       /* V2-37（CÉON 12/01「我一點進去，應該是黑色這個新的頁面」）：OWN 外層就是這一頁：專輯卡＋我的專輯，再接設定 */
       '<button type="button" class="os-card os-acc" id="os-alb"><span class="os-acc-tx"><small id="os-alb-l"></small><b>THE SKY</b><span id="os-alb-c"></span><small id="os-alb-s"></small></span><span class="os-av os-cover"><img alt="" id="os-alb-img"><i class="os-cam os-play">' + osI("play") + '</i></span></button>' +
+      '<button type="button" class="os-card os-acc" id="os-alb2" hidden><span class="os-acc-tx"><small>CHANCE</small><b>BEFORE THE SKY</b><span id="os-alb2-c"></span><small id="os-alb2-s"></small></span><span class="os-av os-cover"><img alt="" id="os-alb2-img"><i class="os-cam os-play">' + osI("play") + '</i></span></button>' +
       '<p class="os-sec" id="os-sec1"></p>' +
       '<div class="os-card">' + osRow("os-acard", "wallet") + osRow("os-share", "share") + osRow("os-xfer", "swap") + osRow("os-up", "star") + '</div>' +
       '<p class="os-note" id="os-xnote" hidden></p>' +
@@ -10597,6 +10679,7 @@ window.ALBUM_SWITCH = {
     var clk = function (id) { var b = $(id); if (b) b.click(); };
     tap("os-back", function () { var b = $("own-b-back"); if (b) b.click(); });   /* V2-37：這頁就是 OWN 外層，返回＝原本 OWN 左上角的返回 */
     tap("os-alb", function () { clk("btn-goto-player"); try { if (audio.paused) togglePlay(); } catch (e) {} });   /* 卡片寫「點一下播放」：到播放頁並且真的開始播（在手指按下的同一刻呼叫，iPhone 才允許出聲） */
+    tap("os-alb2", function () { try { window.SkyOpen.play("classics", 0); } catch (e) {} clk("btn-goto-player"); });
     tap("os-acard", function () { clk("btn-acard"); });
     tap("os-share", function () { clk("btn-share"); });
     tap("os-xfer", function () { clk("btn-xfer"); });
@@ -11122,7 +11205,7 @@ window.ALBUM_SWITCH = {
   var PAYK = NS + ":paygo";
   function payMarkSet(pk) {
     var P = CFG.payment || {};
-    if ([P.productKey, P.productKeyFull, P.productKeyUpgrade || "upgrade-799"].indexOf(pk) < 0) return;   /* 只有專輯／全解鎖／升級（會寄兌換碼的）才記 */
+    if ([P.productKey, P.productKeyFull, P.productKeyUpgrade || "upgrade-799", "before-the-sky"].indexOf(pk) < 0) return;   /* 只有專輯／全解鎖／升級（會寄兌換碼的）才記 */
     lsSet(PAYK, { k: pk, t: Date.now(), n: 0 });
   }
   function payMarkClear() { try { localStorage.removeItem(PAYK); } catch (e) {} }
@@ -11183,6 +11266,7 @@ window.ALBUM_SWITCH = {
     var P = CFG.payment || {}, full = !!(feedPassInfo() || {}).full;
     if (k === (P.productKeyUpgrade || "upgrade-799")) return full;
     if (k === P.productKeyFull) return !!state.unlocked && full;
+    if (k === "before-the-sky") return window.skyAlbumRule.has("classics");
     return !!state.unlocked;
   }
   function payMarkCheck() {
@@ -11218,7 +11302,7 @@ window.ALBUM_SWITCH = {
   function a2CkOpen(o) {
     if (a2CkEl()) return a2CkEl();
     A276.o = o || {}; A276.busy = false;
-    var cur = esc(A276.o.cur || "NT$"), title = esc(CFG.albumTitle || "THE SKY");
+    var cur = esc(A276.o.cur || "NT$"), title = esc(A276.o.title || CFG.albumTitle || "THE SKY");
     var w = document.createElement("div");
     w.id = "a2ck"; w.className = "a2m a2pg"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-labelledby", "ck-t");
     w.innerHTML =
@@ -13561,7 +13645,7 @@ window.ALBUM_SWITCH = {
       '</div>' +
       (member ? "" :
         '<button class="lk-cta" id="lk-goshop">另外 3 張只有買了才抽得到 ✦<br>' +
-        '購買專輯 NT$299 · 解鎖全部 6 張＋所有歌曲 →</button>');
+        (window.skyAlbumRule.on() ? "購買 THE SKY NT$399 · 解鎖全部 6 張 →" : "購買專輯 NT$299 · 解鎖全部 6 張＋所有歌曲 →") + '</button>');
     var gs = $("lk-goshop");
     if (gs) gs.addEventListener("click", function () { go("purchase"); });
     var btn = $("lk-draw");
@@ -14958,7 +15042,7 @@ window.ALBUM_SWITCH = {
 <div class="tm-kv"><span>Support</span><span>heartbeats0693@gmail.com</span></div>
 <h3>2. What we sell</h3>
 <ul>
-<li><strong>Digital content</strong>: the album 《THE SKY》 (NT$299), All Access (NT$799: the album + SIGNAL channel + all channel videos), and the upgrade (NT$500 for album owners). Streamed in this app; no physical copy and no file download.</li>
+<li><strong>Digital content</strong>: the album 《THE SKY》 (NT$299; NT$399 from Dec 28, 2026), the album 《BEFORE THE SKY》 (NT$399, on sale from Dec 28, 2026; free to play until Dec 27; anyone who bought 《THE SKY》 by Dec 27 can play both), All Access (NT$799: the album + SIGNAL channel + all channel videos), and the upgrade (NT$500 for album owners). Streamed in this app; no physical copy and no file download.</li>
 <li><strong>Event tickets</strong>: e.g. the CHANCE birthday event. Date, venue, ticket types, seats and entry rules are shown on the ticket page and in the ticket terms you agree to at checkout.</li>
 <li><strong>Physical merch</strong>: e.g. the A3 poster set and poster set + No. 6 card. Price, quantity limits, pickup or shipping and shipping fees are shown on the merch page.</li>
 </ul>
@@ -15007,7 +15091,7 @@ window.ALBUM_SWITCH = {
 <div class="tm-kv"><span>客服信箱</span><span>heartbeats0693@gmail.com</span></div>
 <h3>二、商品內容</h3>
 <ul>
-<li><strong>數位內容</strong>：數位專輯《THE SKY》NT$299；全解鎖 NT$799（專輯＋SIGNAL 私訊頻道＋頻道內全部影片）；已購買專輯者升級 NT$500。於本 App 內線上串流，不提供實體載體或檔案下載。</li>
+<li><strong>數位內容</strong>：數位專輯《THE SKY》NT$299（2026/12/28 起 NT$399）；數位專輯《BEFORE THE SKY》NT$399（2026/12/28 起販售，12/27 以前免費收聽；12/27 以前購買《THE SKY》者可收聽兩張）；全解鎖 NT$799（專輯＋SIGNAL 私訊頻道＋頻道內全部影片）；已購買專輯者升級 NT$500。於本 App 內線上串流，不提供實體載體或檔案下載。</li>
 <li><strong>活動門票</strong>：例如 CHANCE 生日會。日期、地點、票種、座位與入場規則，以購票頁與結帳時同意的《購票須知》為準。</li>
 <li><strong>實體周邊</strong>：例如 A3 海報組、A3 海報組＋6 號小卡組合。價格、限購數量、現場領取或寄送方式與運費，以周邊購買頁為準。</li>
 </ul>
@@ -15203,7 +15287,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B625T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B627T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16125,7 +16209,7 @@ window.skyServerBuild = (function () {
 .os-cam.os-play .os-ic{width:15px;height:15px;margin-left:2px}
 .os-sec{margin:8px 2px -4px;font:500 15px/1.45 -apple-system,"PingFang TC",sans-serif;color:#8E8E8E;letter-spacing:.06em;text-align:left}
 .os-note{margin:-4px 4px 0;font:400 15px/1.5 -apple-system,"PingFang TC",sans-serif;color:#CFCFCF;text-align:left}
-.os-note[hidden]{display:none}
+.os-note[hidden],.os-acc[hidden]{display:none}
 .os-tx b .os-beta{display:inline-block;margin-left:6px;padding:0 8px;border:1px solid #5A5A5A;border-radius:999px;font:500 15px/1.4 -apple-system,sans-serif;color:#CFCFCF;vertical-align:1px}
 .os-round{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #262626;background:#141414;color:#F5F5F5;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .os-round svg{width:21px;height:21px}
@@ -16354,12 +16438,33 @@ body.sky-agree-on #a2tip{visibility:hidden}
   window.skyGuestPause = function () { if (guest && guest.isPlaying()) { guest.pause(); notify(); } };   /* 12/05：影片、FEED、直播要停歌時，BEFORE THE SKY 也一起停 */
   function makeGuest(albumId) {
     var cfg = lib()[albumId];
-    if (!cfg || !cfg.tracks.length || !cfg.tracks.every(function (t) { return t.free && t.audioPath; })) return null;
+    if (!cfg || !cfg.tracks.length || !cfg.tracks.every(function (t) { return t.audioPath; })) return null;
+    /* B627T：12/28 起沒買的人每首試聽 30 秒（p）；免費期間（f）放原本的檔；買過（t）走後台驗證的完整版 */
+    var RU = window.skyAlbumRule, kind = "", errAt = 0;
+    function lock() { return !RU.owns(albumId); }
+    function load(i, at) {   /* 換歌，或同一首但身分變了（剛買、過了 12/28）→ 換音檔；回 false＝不用換 */
+      var t = cfg.tracks[i], k = lock() ? "p" : t.free ? "f" : "t", go = at || 0;
+      if (i === cur && A.src && kind === k) return false;
+      if (i === cur && k !== "p" && kind && !A.ended && A.currentTime > 0) go = A.currentTime + (kind === "p" ? RU.preview(t).start : 0);   /* 解鎖後從同一個位置接著播 */
+      cur = i; kind = k; A.src = k === "p" ? RU.preview(t).src : k === "f" ? t.audioPath : window.__skySrc(t);
+      if (go > 0 && k !== "p") A.addEventListener("loadedmetadata", function s() { A.removeEventListener("loadedmetadata", s); try { if (cur === i) A.currentTime = go; } catch (e) {} });
+      return true;
+    }
+    function off() { return kind === "p" && cur >= 0 ? RU.preview(cfg.tracks[cur]).start : 0; }
     var A = new Audio(), cur = -1, subs = [], q = false, lyrCache = {}, N = cfg.tracks.length;
     A.preload = "none"; A.setAttribute("playsinline", ""); A.setAttribute("webkit-playsinline", "");
     function fire() { if (q) return; q = true; setTimeout(function () { q = false; subs.forEach(function (f) { try { f(); } catch (e) {} }); }, 0); }
     ["play", "playing", "pause", "ended", "emptied", "loadstart"].forEach(function (ev) { A.addEventListener(ev, fire); });
-    A.addEventListener("ended", function () { var lb = document.getElementById("btn-loop"); if (lb && lb.classList.contains("on")) { try { A.currentTime = 0; } catch (e) {} A.play().catch(function () {}); return; } G.next(); });   /* 12/05：BEFORE THE SKY 也照「單曲重複」 */
+    A.addEventListener("error", function () {   /* B627T：後台不認這支手機的碼 → 回到 30 秒試聽，不會按了沒聲音 */
+      if (kind !== "t" || Date.now() - errAt < 3000) return; errAt = Date.now(); var i = cur;
+      fetch(A.src, { headers: { Range: "bytes=0-1" } }).then(function (r) {
+        if ((r.status !== 401 && r.status !== 403) || cur !== i) return;
+        RU.denied = true; kind = ""; G.play(i); notify();
+        setTimeout(function () { if (window.skyBanner) window.skyBanner({ id: "bpv", title: A.paused ? L2("按播放鍵聽 30 秒試聽", "Tap play for the 30-second preview") : L2("先播 30 秒試聽", "Playing the 30-second preview"), ms: 3600 }); }, 900);
+      }).catch(function () {});
+    });
+    function L2(z, e) { return window.SKY_LANG === "en" ? e : z; }
+    A.addEventListener("ended", function () { if (kind === "p") { fire(); try { if (window.skyBuySheet) window.skyBuySheet.ended(cfg.tracks[cur], albumId); } catch (e) {} return; } var lb = document.getElementById("btn-loop"); if (lb && lb.classList.contains("on")) { try { A.currentTime = 0; } catch (e) {} A.play().catch(function () {}); return; } G.next(); });   /* 12/05：BEFORE THE SKY 也照「單曲重複」 */
     A.addEventListener("play", function () { if (window.skyFeedGuard) window.skyFeedGuard(A); });
     timeFns.forEach(function (fn) { A.addEventListener("timeupdate", fn); });
     function media(t) {
@@ -16378,29 +16483,27 @@ body.sky-agree-on #a2tip{visibility:hidden}
       album: albumId, tracks: cfg.tracks, guest: true,
       cur: function () { return cur; },
       isPlaying: function () { return !!A.src && !A.paused && !A.ended; },
-      isLocked: function () { return false; },
-      isPreview: function () { return false; },
+      isLocked: function (i) { return !!cfg.tracks[i] && lock(); },
+      isPreview: function (i) { return !!cfg.tracks[i] && lock(); },
       playable: function (i) { return !!cfg.tracks[i]; },
       play: function (i) {   /* 一樣要在點擊當下同步呼叫（iOS） */
         var t = cfg.tracks[i]; if (!t) return;
         var m = main(); if (m && m.isPlaying()) m.pause();
         guestOn = true;
         window.__noAutoStart = true;   /* 主畫面「第一次碰螢幕就播〈無視〉」不要再搶（已經在聽 BEFORE THE SKY） */
-        if (i !== cur || !A.src) { cur = i; A.src = t.audioPath; }
-        else if (A.ended) A.currentTime = 0;
+        if (!load(i) && A.ended) A.currentTime = 0;
         var p = A.play(); if (p && p.catch) p.catch(function () { fire(); });
         media(t); fire();
       },
       cue: function (i, at) {   /* B617T：at＝更新前聽到第幾秒 */   /* 12/13：開 App 抽到這首 → 主畫面先停在這首（不出聲），第一次碰螢幕再播 */
         var t = cfg.tracks[i]; if (!t) return;
-        guestOn = true; cur = i; A.src = t.audioPath; fire();
-        if (at > 0) A.addEventListener("loadedmetadata", function s() { A.removeEventListener("loadedmetadata", s); try { if (cur === i) A.currentTime = at; } catch (e) {} });
+        guestOn = true; load(i, at); fire();
       },
       pause: function () { A.pause(); fire(); },
       onChange: function (fn) { if (typeof fn === "function") subs.push(fn); },
-      time: function () { var d = A.duration; return { t: A.currentTime || 0, d: isFinite(d) ? d : 0, song: A.currentTime || 0, preview: false }; },
+      time: function () { var d = A.duration; return { t: A.currentTime || 0, d: isFinite(d) ? d : 0, song: (A.currentTime || 0) + off(), preview: kind === "p" }; },
       seek: function (s) { var d = A.duration; if (!A.src || !isFinite(d)) return; try { A.currentTime = Math.max(0, Math.min(s, d - 0.2)); } catch (e) {} fire(); },
-      seekSong: function (s) { var d = A.duration; if (!A.src || !isFinite(d) || s < 0 || s > d) return; try { A.currentTime = s; } catch (e) {} if (A.paused) G.play(cur); fire(); },
+      seekSong: function (s) { s -= off(); var d = A.duration; if (!A.src || !isFinite(d) || s < 0 || s > d) return; try { A.currentTime = s; } catch (e) {} if (A.paused) G.play(cur); fire(); },
       next: function () { G.play((cur + 1) % N); },
       prev: function () { if (A.currentTime > 3) { A.currentTime = 0; return; } G.play((cur - 1 + N) % N); },
       onTime: function (fn) { A.addEventListener("timeupdate", fn); },
@@ -16482,6 +16585,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (notifyQ) return; notifyQ = true;
     setTimeout(function () { notifyQ = false; subs.slice().forEach(function (fn) { try { fn(); } catch (e) { console.error(e); } }); }, 0);
   }
+  window.__skyOpenNotify = notify;   /* B627T：買到專輯 → 專輯頁馬上換 */
   function onChange(fn) { if (typeof fn === "function") subs.push(fn); }
   function mainChanged() {   /* 主播放器開始出聲 → 第二個播放器停下，鎖定畫面交回主播放器 */
     var m = main();
@@ -18040,7 +18144,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 #b604-acc .ba-r { display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:0 18px; border:0; border-top:1px solid rgba(255,255,255,.09); background:none; color:#F4EDE0; text-align:left;
   font:400 17px/1.3 -apple-system,"PingFang TC",sans-serif; -webkit-tap-highlight-color:transparent; }
 #b604-acc .ba-r:active { background:rgba(255,255,255,.06); }
-#b604-acc .ba-r[hidden] { display:none; }
+#b604-acc .ba-r[hidden], #b604-acc .ba-me[hidden] { display:none; }
 #b604-acc .ba-r span { flex:1; }
 #b604-acc .ba-r small { font-size:15px; color:#CFC6B8; }
 #b604-acc .ba-r.out { color:#F0DCA8; }
@@ -18304,7 +18408,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
       act.appendChild(pri); act.appendChild(sec2); root.appendChild(act);
       var pr = window.skyBuyAlbum ? window.skyBuyAlbum.price() : { cur: "NT$", n: 299 };
       buyB = el("button", "v1-btn v1a-buy", "<span>" + esc(L("購買專輯", "Buy album")) + "</span><b>" + esc(pr.cur + pr.n) + "</b>"); buyB.type = "button";
-      buyB.addEventListener("click", function () { hap(); if (window.skyBuySheet) window.skyBuySheet.ask(); }); root.appendChild(buyB);
+      buyB.addEventListener("click", function () { hap(); if (window.skyBuySheet) window.skyBuySheet.ask(a.id); }); root.appendChild(buyB);
       list = el("ol", "v1a-list"); root.appendChild(list);
       rowsPaint();
     }
@@ -18327,13 +18431,14 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     var w = buy.el; if (!w) return; buy.el = null;
     w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 420);
   }
-  function buyOpen() {
+  function buyOpen(id) {   /* B627T：id＝哪一張專輯（沒給＝THE SKY） */
     if (buy.el) return;
+    var old = id === "classics";
     var pr = window.skyBuyAlbum ? window.skyBuyAlbum.price() : { cur: "NT$", n: 299 };
     var signed = !!(acct().signedIn && acct().signedIn());
     var w = el("div", "", '<div class="bb-bg"></div><div class="bb-sh" role="dialog" aria-modal="true" aria-labelledby="bb-t"><i class="bb-grab" aria-hidden="true"></i>' +
       '<button type="button" class="bb-x" aria-label="' + esc(L("關閉", "Close")) + '"><i>' + SVG.x + '</i></button>' +
-      '<div class="bb-row"><span class="bb-cv"><img alt="" src="assets/images/cover-s.jpg"></span><div><div class="bb-t" id="bb-t">THE SKY</div><div class="bb-a">CHANCE</div><div class="bb-s">' + esc(L("數位專輯  ·  新歌陸續更新", "Digital album · New songs added over time")) + '</div></div></div>' +
+      '<div class="bb-row"><span class="bb-cv"><img alt="" src="' + (old ? esc(COVER.classics || lib().classics.coverImage) : "assets/images/cover-s.jpg") + '"></span><div><div class="bb-t" id="bb-t">' + (old ? "BEFORE THE SKY" : "THE SKY") + '</div><div class="bb-a">CHANCE</div><div class="bb-s">' + esc(old ? L("數位專輯  ·  9 首歌曲", "Digital album · 9 songs") : L("數位專輯  ·  新歌陸續更新", "Digital album · New songs added over time")) + '</div></div></div>' +
       '<button type="button" class="bb-buy"><span>' + esc(L("購買專輯", "Buy album")) + '</span><b>' + esc(pr.cur + pr.n) + '</b></button>' +
       '<button type="button" class="bb-in"' + (signed ? " hidden" : "") + '>' + esc(L("已購買？用 Email 登入", "Already bought? Sign in with email")) + '</button></div>');
     w.id = "b604-buy"; w.setAttribute("data-no-translate", "");
@@ -18341,7 +18446,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
     w.querySelector(".bb-bg").addEventListener("click", buyClose);
     w.querySelector(".bb-x").addEventListener("click", function () { hap(); buyClose(); });
-    w.querySelector(".bb-buy").addEventListener("click", function () { hap(); buyClose(); if (window.skyBuyAlbum) window.skyBuyAlbum.go(); });
+    w.querySelector(".bb-buy").addEventListener("click", function () { hap(); buyClose(); if (window.skyBuyAlbum) window.skyBuyAlbum.go(id); });
     w.querySelector(".bb-in").addEventListener("click", function () { hap(); buyClose(); try { acct().entry(); } catch (e) {} });
     var sh = w.querySelector(".bb-sh"), y0 = null, dy = 0;   /* 往下拉也能關 */
     sh.addEventListener("touchstart", function (e) { if (e.target.closest("button")) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = "none"; }, { passive: true });
@@ -18350,20 +18455,20 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { document.removeEventListener("keydown", k); buyClose(); } });
   }
   window.skyBuySheet = {
-    ask: function () {   /* B617T：專輯頁的購買鍵。購買紀錄還在確認時先不引導付款（跟試聽播完一樣） */
+    ask: function (id) {   /* B617T：專輯頁的購買鍵。購買紀錄還在確認時先不引導付款（跟試聽播完一樣） */
       var s = acct().sync ? acct().sync() : "";
       if (s === "busy" || s === "bad") { if (window.skyBanner) window.skyBanner({ id: "bbsync", title: L("正在確認你的購買紀錄", "Checking your purchases"), body: L("買過的專輯確認好會自動打開。", "Albums you own will open automatically."), ms: 4200 }); return; }
-      buyOpen();
+      buyOpen(id);
     },
-    ended: function (t) {
+    ended: function (t, id) {
       var s = acct().sync ? acct().sync() : "";
       if (s === "busy" || s === "bad") {   /* 購買紀錄還在同步／同步失敗：不當成沒買，不引導付款 */
         if (window.skyBanner) window.skyBanner({ id: "bbsync", title: L("試聽結束", "Preview ended"), body: L("正在確認你的購買紀錄，確認好會自動打開。", "We're still checking your purchases. They'll open automatically."), ms: 4200 });
         return;
       }
-      buyOpen();
+      buyOpen(id);
     },
-    open: buyOpen, close: buyClose
+    open: function (id) { buyOpen(id); }, close: buyClose
   };
   if (/[?&]buy=1(&|$)/.test(location.search)) (function wait(n) { if (busyUI() && n < 60) { setTimeout(function () { wait(n + 1); }, 250); return; } buyOpen(); })(0);   /* 測試頁：?buy=1 直接看視窗（不交易） */
 
@@ -18473,19 +18578,20 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
   function mask(e) { e = String(e || ""); var i = e.indexOf("@"); return i > 0 ? e.charAt(0) + "***" + e.slice(i) : e; }
   function accPaint() {
     var view = $("unlock-form-view"); if (!view) return;
-    var signed = !!(acct().signedIn && acct().signedIn()), box = $("b604-acc");
+    var signed = !!(acct().signedIn && acct().signedIn()), box = $("b604-acc"), AR = window.skyAlbumRule, bf = AR.on() && AR.has("classics");   /* B627T：bf＝有 BEFORE THE SKY */
     var note = view.querySelector(".own-rd-note"), ent = $("own-rd-open");
     if (note) note.hidden = signed; if (ent) ent.hidden = signed;   /* 已登入就不用再出現「已購買？用 Email 登入」 */
-    if (!signed) { if (box) box.hidden = true; return; }
+    if (!signed && !bf) { if (box) box.hidden = true; return; }
     if (!box) {
       box = el("div", ""); box.id = "b604-acc"; box.setAttribute("data-no-translate", "");
       box.innerHTML = '<p class="ba-l"></p><div class="ba-c"><div class="ba-me"><span class="ba-av"></span><span><b></b><small></small></span></div>' +
-        '<button type="button" class="ba-r" data-a="fid"><span></span><small></small></button><button type="button" class="ba-r" data-a="code"><span></span></button><button type="button" class="ba-r out" data-a="out"><span></span></button></div>';
+        '<button type="button" class="ba-r" data-a="alb2" hidden><span></span><small></small></button><button type="button" class="ba-r" data-a="fid"><span></span><small></small></button><button type="button" class="ba-r" data-a="code"><span></span></button><button type="button" class="ba-r out" data-a="out"><span></span></button></div>';
       var anchor = note || ent || view.firstChild; view.insertBefore(box, anchor);
       box.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("[data-a]"); if (!b) return; hap();
         var k = b.getAttribute("data-a");
         if (k === "fid") { acct().fidRow(); setTimeout(accPaint, 1500); setTimeout(accPaint, 6000); }
+        else if (k === "alb2") { try { window.SkyOpen.play("classics", 0); if (window.skyGo) window.skyGo("player"); } catch (e) {} }
         else if (k === "code") acct().code();
         else if (k === "out") acct().signOut();   /* B625T：跟 OWN 的「登出」同一個視窗 */
       });
@@ -18497,8 +18603,9 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     box.querySelector(".ba-av").innerHTML = av ? '<img alt="" src="' + av.replace(/"/g, "") + '">' : esc((Array.from(nick || em || "♪")[0] || "♪").toUpperCase());
     box.querySelector(".ba-me b").textContent = nick || L("已登入", "Signed in");
     box.querySelector(".ba-me small").textContent = mask(em);
+    var ar = box.querySelector('[data-a="alb2"]'); ar.hidden = !bf; ar.querySelector("span").textContent = "BEFORE THE SKY"; ar.querySelector("small").textContent = L("已擁有，播放", "Owned, play");   /* B627T */
     var fid = acct().fid ? acct().fid() : {}, fr = box.querySelector('[data-a="fid"]');
-    fr.hidden = !fid.ok; fr.querySelector("span").textContent = L("Face ID 登入", "Face ID sign-in"); fr.querySelector("small").textContent = fid.on ? L("已開啟", "On") : L("還沒開啟", "Off");
+    fr.hidden = !fid.ok || !signed; box.querySelector(".ba-me").hidden = !signed; if (!signed) box.querySelector(".ba-l").textContent = L("我的專輯", "My album"); fr.querySelector("span").textContent = L("Face ID 登入", "Face ID sign-in"); fr.querySelector("small").textContent = fid.on ? L("已開啟", "On") : L("還沒開啟", "Off");
     box.querySelector('[data-a="code"] span').textContent = L("我有兌換碼", "I have a code");
     box.querySelector('[data-a="out"] span').textContent = L("登出", "Sign out");
   }
@@ -18649,7 +18756,7 @@ window.skyUpd = (function () {
     face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1.2M15 9.5v1.2M12 9.5v3.6h-1M9.6 15.6a3.4 3.4 0 0 0 4.8 0"/></svg>'   /* B615T：Face ID */
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B625T", rows: [
+  var WN = { V: "B627T", rows: [
     ["note", "聽歌時可以去看 FEED，音樂不會斷；點開影片才會停。", "Music keeps playing while you browse FEED. It only stops when you open a video."],
     ["acct", "頭像和暱稱跟著帳號：登出、換手機，用 Email 或 Face ID 登入就回來。", "Your photo and nickname now follow your account. Sign in on any phone and they come back."],
     ["face", "登入更快：用 Email 登入一次，之後用 Face ID 就能進來。", "Faster sign-in: sign in with email once, then use Face ID."],   /* B615T（CÉON 12/21：Face ID 先在測試站測 OK，再搬到正式站） */
@@ -18712,15 +18819,16 @@ window.skyUpd = (function () {
     api.el.appendChild(more);
     return api;
   }
-  function card() {
+  function card(o) {   /* B627T：o＝別的說明卡（專輯新規則）；沒給＝這次更新了什麼 */
+    o = o || { t: ["這次更新了什麼", "What's new"], rows: WN.rows };
     if (document.getElementById("__updWN")) return;
-    var el = document.createElement("div"); el.id = "__updWN"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T("這次更新了什麼", "What's new")); el.setAttribute("data-no-translate", "");
+    var el = document.createElement("div"); el.id = "__updWN"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T(o.t[0], o.t[1])); el.setAttribute("data-no-translate", "");
     var h = '<div class="wn2-h"><h2 class="wn2-t"></h2><button type="button" class="wn2-x" aria-label="' + T("關閉", "Close") + '">' + IC.x + '</button></div>';
-    WN.rows.forEach(function () { h += '<div class="wn2-r"><span aria-hidden="true"></span><p></p></div>'; });
+    o.rows.forEach(function () { h += '<div class="wn2-r"><span aria-hidden="true"></span><p></p></div>'; });
     el.innerHTML = h;
-    el.querySelector(".wn2-t").textContent = T("這次更新了什麼", "What's new");
+    el.querySelector(".wn2-t").textContent = T(o.t[0], o.t[1]);
     var rs = el.querySelectorAll(".wn2-r");
-    WN.rows.forEach(function (r, i) { rs[i].firstChild.outerHTML = IC[r[0]]; rs[i].querySelector("p").textContent = EN() ? r[2] : r[1]; });
+    o.rows.forEach(function (r, i) { rs[i].firstChild.outerHTML = IC[r[0]]; rs[i].querySelector("p").textContent = EN() ? r[2] : r[1]; });
     function place() {   /* B603T（Figma 第 2 版）：PLAY 畫面卡片下緣在歌名區上方 10px，不蓋歌名和播放鍵；找不到歌名或空間不夠就靠上 */
       if (!el.parentNode) { window.removeEventListener("resize", place); return; }
       el.style.top = ""; var min = el.getBoundingClientRect().top;
@@ -18740,6 +18848,34 @@ window.skyUpd = (function () {
     fill(api, "up", T("關閉 App 再打開，即可更新", "Close and reopen the app to update"));
     return api;
   }
+  /* B627T（CÉON 12/22）：專輯新規則的橫幅＋說明卡。只在 12/27 以前出現；按過〔看說明〕就不再跳，沒按的下次再提醒。
+     每次打開 App 最多跳一則：Shooting Star 那顆也還沒按過的話，兩則輪流（這次這則、下次那則）。
+     看樣子：?rulebar=1（不記次數） */
+  var RC = { t: ["專輯新規則", "New album rules"], rows: [
+    ["note", "12/27 以前，BEFORE THE SKY 照樣免費聽。", "Until Dec 27, BEFORE THE SKY stays free."],
+    ["note", "12/28 起，每首歌試聽 30 秒，買專輯聽完整版。", "From Dec 28, every song is a 30-second preview. Buy the album to hear it in full."],
+    ["note", "兩張專輯分開賣，各 NT$399。", "The two albums are sold separately, NT$399 each."],
+    ["note", "12/27 以前買 THE SKY 的人，兩張都能聽完整版。", "If you buy THE SKY by Dec 27, you can play both albums in full."]
+  ] };
+  function ruleBar(preview) {
+    if (document.getElementById("__ruleBar")) return;
+    var api = pill({ id: "__ruleBar", ms: preview ? 0 : 10000, onTap: function () { if (!preview) try { localStorage.setItem("sky:rule1228", String(Date.now())); } catch (e) {} api.hide(); card(RC); } });
+    fill(api, "note", T("12/28 起，歌曲試聽 30 秒", "Dec 28: 30-sec previews"));
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "skyU-go"; btn.textContent = T("看說明", "Info"); api.el.appendChild(btn);
+    return api;
+  }
+  (function () {
+    var preview = /[?&]rulebar=1(&|$)/.test(location.search), R = window.skyAlbumRule, due = false;
+    try {
+      due = !R.on() && !localStorage.getItem("sky:rule1228");
+      if (due && !preview && !localStorage.getItem("sky:new-t2:ss-20261221")) { var tk = "sky:pillTurn"; if (localStorage.getItem(tk) === "rule") { due = false; localStorage.setItem(tk, "song"); } else localStorage.setItem(tk, "rule"); }
+    } catch (e) { due = false; }
+    window.__ruleTurn = due || preview;
+    if (!window.__ruleTurn) return;
+    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #a2ck, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #__updWN, #__updBar, #__updDone, #__avAsk, #b605-new, #b604-fl, #b604-buy"); }
+    var ok = 0, n = 0;
+    window.addEventListener("load", function () { setTimeout(function wait() { ok = busy() || document.hidden ? 0 : ok + 1; if (ok >= 3) { ruleBar(preview); return; } if (n++ < 400) setTimeout(wait, 300); }, 1800); });
+  })();
   /* B608T（CÉON 12/21「搬進去」）：測試頁 test-open.html 的更新通知。
      只比對「這個測試頁自己」的版本號（不看正式站、不看背景程式）：伺服器上的 test-open.html 比手機上這份新 → 跳「有新版本〔立即更新〕」；
      按了 → 更新中 → 換到新版網址 → 打開後跳「更新完成〔更新內容 ⌄〕」。同一個新版本這次開 App 只問一次。
@@ -18754,7 +18890,7 @@ window.skyUpd = (function () {
        ・從背景回到 App（離開 30 秒以上）、沒在聽歌、沒在結帳或打字、停在分頁上 → 直接換新版，回到原本那一頁、那一首、那一秒。
        ・其他時候等到有空檔（歌停了、結帳關了）才跳「有新版本〔立即更新〕」，每個版本每次開 App 問一次。 */
     var RK = "sky:updRet", chkBusy = false, pend = 0, calm = 0, tm = 0, hidAt = 0, backAt = 0, touched = 0;
-    var FORM = "#sky-splash,#skyAgree,#a2unlock,#a2ok,#a2tip,#a2ck,#a2vid,#a2guide,#a2tut,#__nickWrap,#__langBar,.tk-layer.in,#cx-shop.in,#skyWN,#__updWN,#__updDone,#b605-new,#b604-fl,#b604-buy,#cm-sheet.in";
+    var FORM = "#sky-splash,#skyAgree,#a2unlock,#a2ok,#a2tip,#a2ck,#a2vid,#a2guide,#a2tut,#__nickWrap,#__langBar,.tk-layer.in,#cx-shop.in,#skyWN,#__updWN,#__updDone,#__ruleBar,#b605-new,#b604-fl,#b604-buy,#cm-sheet.in";
     function shows(e) { if (!e) return false; var r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight && getComputedStyle(e).visibility !== "hidden"; }
     function sound() {
       try { var a = window.__skyEngine, SO = window.SkyOpen, b = SO && SO.engine && SO.engine(); if ((a && a.isPlaying()) || (b && b.isPlaying())) return true; } catch (e) {}
@@ -18809,7 +18945,7 @@ window.skyUpd = (function () {
     function change(server) {
       keep(); ss(DK, String(server)); window.__skyReloading = Date.now();
       var P = new URLSearchParams(location.search);
-      ["_v", "track", "tkbought", "tkmerch", "tkphoto", "dcback", "code", "recovery", "newsong", "updbar", "wn", "agree", "fl", "buy", "nudge", "reply", "signal"].forEach(function (k) { P.delete(k); });   /* 只用一次的參數不帶過去，才不會又跳一次付款結果或分享的歌 */
+      ["_v", "track", "tkbought", "tkmerch", "tkphoto", "dcback", "code", "recovery", "newsong", "updbar", "wn", "rulebar", "agree", "fl", "buy", "nudge", "reply", "signal"].forEach(function (k) { P.delete(k); });   /* 只用一次的參數不帶過去，才不會又跳一次付款結果或分享的歌 */
       P.set("_v", String(server)); location.replace(location.pathname + "?" + P.toString());
     }
     function ask() {
@@ -18845,7 +18981,7 @@ window.skyUpd = (function () {
     }
     if (document.readyState === "complete") boot(); else window.addEventListener("load", boot);
   })();
-  return { avail: avail, done: done, card: card, restart: restart, askAv: (window.skyUpd0 || {}).askAv };
+  return { avail: avail, done: done, card: card, rule: ruleBar, restart: restart, askAv: (window.skyUpd0 || {}).askAv };
 })();
 </script>
 <script id="b605t">
@@ -18903,7 +19039,7 @@ window.skyUpd = (function () {
       }, 0);
       return;
     }
-    if (seen()) return;
+    if (seen() || window.__ruleTurn) return;   /* B627T：這次輪到「專輯新規則」 */
     when(pill, 0);
   }, preview ? 4000 : 1600);   /* 看樣子晚一點開始，等「放到主畫面」提示先出現再一起等它收掉 */
 })();
@@ -18943,4 +19079,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B625T-->
+<!--sky-build:B627T-->
