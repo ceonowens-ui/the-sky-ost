@@ -168,7 +168,7 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
 </div>
 
 <!-- 結果 -->
-<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good')hideOverlay()"><div class="ov"><div class="ovbrand">CHANCE 生日會</div><div class="ovicon" id="ovIcon"></div><h2 id="ovTitle">可以入場</h2><p class="ovsub" id="ovSub"></p><div class="seatbox" id="ovSeatBox"><span>座位</span><b class="seat" id="ovSeat"></b></div><p id="ovLine1"></p><p id="ovLine2"></p><div class="id" id="ovId"></div><div class="ovgap"></div><button class="btn primary ovbtn" id="ovBtn" onclick="event.stopPropagation();ovAct()">掃描下一張</button><button class="btn ovbtn ovbtn2" id="ovBtn2" style="display:none" onclick="event.stopPropagation();ovNo()">不放行</button></div></div>
+<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good')hideOverlay()"><div class="ov"><div class="ovbrand" id="ovBrand">CHANCE 生日會</div><div class="ovicon" id="ovIcon"></div><h2 id="ovTitle">可以入場</h2><p class="ovsub" id="ovSub"></p><div class="seatbox" id="ovSeatBox"><span id="ovSeatLab">座位</span><b class="seat" id="ovSeat"></b></div><p id="ovLine1"></p><p id="ovLine2"></p><div class="id" id="ovId"></div><div class="ovgap"></div><button class="btn primary ovbtn" id="ovBtn" onclick="event.stopPropagation();ovAct()">掃描下一張</button><button class="btn ovbtn ovbtn2" id="ovBtn2" style="display:none" onclick="event.stopPropagation();ovNo()">不放行</button></div></div>
 
 <!-- 手動查票：查 → 核對 → 確認才放行 -->
 <div class="sheet" id="manualSheet" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheetbox"><!-- B563T：拿掉小字英文標 Manual --><h3>手動查票</h3>
@@ -502,6 +502,7 @@ let ovMode = "";
 function show(kind, title, sub, l1, person, id, mode) {
   const ov = $("overlay"); clearTimeout(ovTimer); ov.className = "overlay show " + kind; ovOpen = true; ovKind = kind; ovMode = mode || "";
   $("ovIcon").innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";   /* B565T：info＝不是入場票 */
+  const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 情人節演唱會" : "CHANCE 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
   $("ovTitle").textContent = title; $("ovSub").textContent = sub || ""; const seat = person && person.seatName || ""; $("ovSeat").textContent = seat; $("ovSeatBox").classList.toggle("show", !!seat); $("ovLine1").textContent = l1 || ""; $("ovLine2").textContent = personLine(person); $("ovId").textContent = id || "";
   $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
   $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */
@@ -606,7 +607,7 @@ function manualPickAt(i) { const x = (manualRender.list || [])[i]; if (x) manual
 function manualAsk(x) {
   manualPick = x; $("manualFind").style.display = "none"; $("manualConfirm").style.display = "block";
   $("mcName").textContent = x.name || "（沒有姓名）";
-  $("mcLine").textContent = [x.seatName ? "座位 " + x.seatName : "", x.p4 ? "手機末 " + x.p4 : "", x.seat ? "No." + x.seat : "", x.owner || ""].filter(Boolean).join(" · ") || "請核對票號與對方出示的票";
+  $("mcLine").textContent = [x.seatName ? (curEvent === "meet-20270214" ? "" : "座位 ") + x.seatName : "", x.p4 ? "手機末 " + x.p4 : "", x.seat ? "No." + x.seat : "", x.owner || ""].filter(Boolean).join(" · ") || "請核對票號與對方出示的票";
   $("mcId").textContent = x.id; $("mcSt").textContent = ST[x.status] || x.status || "";
   const can = x.status === "valid";
   const pr = !x.off && x.status === "used" ? pend().find((y) => y.id === x.id) : null;   /* 12/18：這支手機送出過、沒收到結果的票 */
