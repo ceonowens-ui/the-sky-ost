@@ -15290,7 +15290,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B633T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B634T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15539,6 +15539,12 @@ window.skyServerBuild = (function () {
 #screen-live .lt-game .lt-big{margin-top:14px}
 #screen-live .lt-game .lt-btn{width:100%;margin-top:14px}
 #screen-live .lt-game:active .lt-btn{opacity:.8}
+/* B634T（CÉON 12/23「打開遊戲的時候還會有網頁的外框，它應該是全屏幕」）：從主畫面的 App 打開 → 遊戲直接鋪滿 App */
+#sky-game{position:fixed;inset:0;z-index:2147483600;background:#05060d}
+#sky-game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05060d}
+#sky-game button{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:50%;color:#fff3d6;font-size:26px;line-height:46px;padding:0;background:#1a1c3ab0;-webkit-tap-highlight-color:transparent}
+#sky-game.ready button{display:none}
+html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
 </style>
 <script id="b629t-js">
 (function () {
@@ -15557,9 +15563,37 @@ window.skyServerBuild = (function () {
   var live = document.getElementById("screen-live");
   if (live && window.MutationObserver) new MutationObserver(card).observe(live, { childList: true });
   card();
+  /* B634T：加到主畫面的 App 一離開自己的網址，手機就會自動加上網頁外框 → 改成遊戲鋪在 App 裡面，不離開。一般瀏覽器照舊開網頁 */
+  var box = null, alive = 0, ORIGIN = GAME.replace(/\/$/, "");
+  function inApp() { return navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+  function sendSafe() {   /* 瀏海有多寬：上、右、下、左 */
+    if (!box) return;
+    var d = document.createElement("div"); d.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    box.appendChild(d); var c = getComputedStyle(d), v = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(parseFloat); d.remove();
+    box.firstChild.contentWindow.postMessage({ safe: v }, ORIGIN);
+  }
+  function openGame() {
+    if (box) return;
+    window.__noAutoStart = true;   /* 剛滑過畫面就點遊戲：B633T 會在 0.8 秒後才自動放歌，跟遊戲的聲音疊在一起 → 遊戲開著時不自動放 */
+    box = document.createElement("div"); box.id = "sky-game";
+    box.innerHTML = '<iframe src="' + GAME + '" title="Shooting Star" allow="autoplay; fullscreen; screen-wake-lock"></iframe><button type="button" aria-label="' + T("關閉", "Close") + '">✕</button>';
+    box.lastChild.onclick = closeGame;   /* 遊戲還沒載好時用的；載好後換遊戲自己的關閉鈕（會跟著橫拿轉） */
+    document.body.appendChild(box); document.documentElement.classList.add("sky-game-on");
+  }
+  function closeGame() { if (!box) return; box.remove(); box = null; document.documentElement.classList.remove("sky-game-on"); }
+  window.addEventListener("message", function (e) {
+    if (!box || e.origin !== ORIGIN || e.source !== box.firstChild.contentWindow || !e.data) return;
+    if (e.data.star === "ready") {   /* 遊戲每 2 秒報平安；5 秒沒聲音（斷網、重新載入）就換回 App 自己的關閉鈕，一定出得去 */
+      var first = !box.classList.contains("ready"); box.classList.add("ready"); if (first) sendSafe();
+      clearTimeout(alive); alive = setTimeout(function () { if (box) box.classList.remove("ready"); }, 5000);
+    } else if (e.data.star === "leave") { clearTimeout(alive); box.classList.remove("ready"); }
+    else if (e.data.star === "close") closeGame();
+  });
+  window.addEventListener("resize", function () { if (box) { sendSafe(); setTimeout(sendSafe, 350); } });
   document.addEventListener("click", function (e) {
     if (!e.target.closest || !e.target.closest("#screen-live .lt-game")) return;
     try { if (window.skyStopMusic) window.skyStopMusic(); } catch (x) {}   /* 遊戲有自己的歌，不要兩首一起放 */
+    if (inApp()) { e.preventDefault(); openGame(); return; }
     try { sessionStorage.setItem(KEY, "1"); } catch (x) {}
   });
   /* 從遊戲按「上一頁」回來 → 停在 LIVE，不要跳回 PLAY */
@@ -19122,4 +19156,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B633T-->
+<!--sky-build:B634T-->
