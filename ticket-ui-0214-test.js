@@ -2191,7 +2191,7 @@ function coverClockKey() {
      → (1) 一載入就把目前這一筆標成「最底層」；(2) 我們自己的返回鍵／滑動返回，就算紀錄沒對上，也一定關掉最上面那一頁。 */
   try { if (history.state && history.state.tk) history.replaceState(null, ""); } catch (e) {}
   window.addEventListener("popstate", function (e) {
-    closeSheet(); qrClose(true, true); if (document.getElementById("tk-paycover")) payCover(false);   // 只有黑底等待中才收；換頁的返回不要動到「不跳提示」的標記   /* B563T：QR 卡片有自己的一筆紀錄，上一頁只收卡片（那一筆記的層數＝現在的層數，下面不會多關一頁） */
+    closeSheet(); qrClose(true, true); v3dClose(true); if (document.getElementById("tk-paycover")) payCover(false);   // 只有黑底等待中才收；換頁的返回不要動到「不跳提示」的標記   /* B563T：QR 卡片有自己的一筆紀錄，上一頁只收卡片（那一筆記的層數＝現在的層數，下面不會多關一頁） */
     var mine = !!(S.navBack && Date.now() - S.navBack < 2000);
     var want = (e.state && e.state.tk) || 0, anim = TK_APP || mine; S.navBack = 0;   // B466T
     if (mine && S.layers.length && want >= S.layers.length) want = S.layers.length - 1;   // B552T
@@ -3689,12 +3689,12 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   }
   function o14Tier() { var b = S.buy || {}, ev = buyEvent(b.evId) || buyEv(); return ev && (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0] || null; }
   function o14Name(T) { return sxEN() ? ({ vvip: "1V1", vip: "Front", ga: "Back" })[T.key] || T.name : T.name; }
+  function o14Sub(k) { return ({ vvip: o14L("一對一 60 秒", "1:1, 60 sec"), vip: o14L("散場擊掌", "High five"), ga: o14L("後區站立", "Standing") })[k] || ""; }
   function o14TiersHTML(ev, b) {
-    var sub = { vvip: o14L("一對一 60 秒", "1:1, 60 sec"), vip: o14L("散場擊掌", "High five"), ga: o14L("後區站立", "Standing") };
     return (ev.tiers || []).map(function (t) {
       var left = tierLeft(t), own = c14Own(ev, t), off = left === 0 || own, on = b.tier === t.key && !off;
       var note = own ? o14L("你已經有這張票了", "You already have this") : left === 0 ? o14L("已售完", "Sold out") : left <= 10 ? o14L("剩 " + left + " 張", left + " left") : "";
-      return '<button type="button" class="o14-t" role="radio" aria-checked="' + on + '" data-act="o14-tier" data-tier="' + esc(t.key) + '"' + (off ? ' disabled' : '') + '><i class="rd" aria-hidden="true"></i><span class="tx"><b>' + esc(o14Name(t)) + '</b><span>' + esc(c14Doors(t.key)) + o14L(" 進場 · ", " doors · ") + esc(sub[t.key] || "") + '</span>' + (note ? '<em>' + esc(note) + '</em>' : '') + '</span><strong>' + nt(t.price) + '</strong></button>';
+      return '<button type="button" class="o14-t" role="radio" aria-checked="' + on + '" data-act="o14-tier" data-tier="' + esc(t.key) + '"' + (off ? ' disabled' : '') + '><i class="rd" aria-hidden="true"></i><span class="tx"><b>' + esc(o14Name(t)) + '</b><span>' + esc(c14Doors(t.key)) + o14L(" 進場 · ", " doors · ") + esc(o14Sub(t.key)) + '</span>' + (note ? '<em>' + esc(note) + '</em>' : '') + '</span><strong>' + nt(t.price) + '</strong></button>';
     }).join("");
   }
   function o14QtyHTML(ev, T, b) {
@@ -3785,6 +3785,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     return '<div class="o14"><header><button type="button" class="bk" data-act="back" aria-label="' + o14L("返回", "Back") + '"><i aria-hidden="true"></i></button><h1>' + (pre ? o14L("開賣前準備", "Get ready") : o14L("選票與結帳", "Tickets & checkout")) + '</h1><span></span></header><div class="o14-sc">' +
       o14EvHTML(ev) +
       '<div class="hd"><h2 id="o14-h">' + o14L("選擇票種", "Choose a ticket") + '</h2><button type="button" class="lk" data-act="o14-perks">' + o14L("比較票種與福利", "Compare") + '</button></div>' +
+      '<button type="button" class="v3" data-act="o14-3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span>' + o14L("3D 看場地", "See the venue in 3D") + '</span><i aria-hidden="true"></i></button>' +
       '<div class="ts" role="radiogroup" aria-labelledby="o14-h" data-o="t">' + o14TiersHTML(ev, b) + '</div><div class="qt" data-o="q">' + o14QtyHTML(ev, T, b) + '</div>' +
       '<div class="hd"><h2>' + o14L("購票人", "Your details") + '</h2>' + (o14Me().full ? '<button type="button" class="lk" data-act="co-who" data-o="w">' + o14L("修改", "Edit") + '</button>' : '') + '</div><div class="wh">' + o14Who() + '</div>' +
       '<div data-o="b">' + r14BuyHTML(ev, T, b) + '</div><div class="ag" data-o="a">' + o14AgreeHTML(b) + '</div></div>' +
@@ -3805,6 +3806,31 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     setTimeout(function () { if (S.buy === b && S.layers.indexOf("checkout") >= 0) evReload(); }, 5200);
   }
   function o14Tap(k) { var b = S.buy; if (!o14On() || o14Busy()) return; if (b.tier !== k) { b.tier = S.buySel = k; b.tq = 1; } hap(6); o14Sync(); }
+  /* ---------- 12/23（CÉON「放進測試站」）：3D 看場地（Codex 設計）。venue3d-0214.html 按了才載入，疊在選票頁上面；只看場地，不碰保留和付款 ---------- */
+  var v3dEl = null;
+  function v3dOpen() {
+    var b = S.buy, ev = b && (buyEvent(b.evId) || buyEv()); if (v3dEl || !ev || !o14On() || o14Busy()) return;
+    var q = { en: sxEN() ? 1 : 0, z: (ev.tiers || []).map(function (t) { return { k: t.key, n: o14Name(t), p: t.price, c: t.cap, t: c14Doors(t.key), b: o14Sub(t.key), o: c14Own(ev, t) ? 2 : tierLeft(t) === 0 ? 1 : 0 }; }) };
+    var e = v3dEl = document.createElement("div"); e.className = "v3d"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", o14L("3D 看場地", "3D venue"));
+    e.innerHTML = '<div class="v3d-w"><p role="status">' + o14L("載入中…", "Loading…") + '</p><button type="button">' + o14L("回到選票", "Back to tickets") + '</button></div><iframe title="' + o14L("3D 看場地", "3D venue") + '"></iframe>';
+    var f = e.querySelector("iframe"), bad = function () { if (v3dEl === e && !e.classList.contains("on")) e.querySelector("p").textContent = o14L("3D 場地現在打不開，不影響買票。", "The 3D view can’t open right now. You can still buy tickets."); };
+    e.querySelector("button").addEventListener("click", function () { v3dClose(); });
+    e.addEventListener("keydown", function (v) { if (v.key === "Escape") { v.stopPropagation(); v3dClose(); } });
+    f.addEventListener("load", bad); setTimeout(bad, 10000);
+    f.src = "venue3d-0214.html?v=4ba148a#" + encodeURIComponent(JSON.stringify(q));
+    document.body.appendChild(e); hap(6);
+    try { history.pushState({ tk: S.layers.length, v3d: 1 }, ""); } catch (x) {}   /* 自己佔一筆瀏覽紀錄（層數不變）→ 手機的「上一頁」只關 3D，選票頁還在 */
+  }
+  function v3dClose(pop) {   // pop＝手機「上一頁」叫的（那一筆紀錄已經退掉了）
+    var e = v3dEl; if (!e) return; v3dEl = null; e.remove(); if (!pop) try { history.back(); } catch (x) {}
+    var b = document.querySelector('.tk-layer[data-layer=checkout] [data-act="o14-3d"]'); if (b) try { b.focus({ preventScroll: true }); } catch (x) {}
+  }
+  window.addEventListener("message", function (e) {
+    var f = v3dEl && v3dEl.querySelector("iframe"), m = e.data && e.data.v3d; if (!f || !m || e.origin !== location.origin || e.source !== f.contentWindow) return;
+    if (m === "ready") { v3dEl.classList.add("on"); try { f.focus({ preventScroll: true }); } catch (x) {} return; }
+    if (m === "pick") { var ev = buyEvent((S.buy || {}).evId) || buyEv(), t = ev && (ev.tiers || []).filter(function (x) { return x.key === e.data.key; })[0]; if (t && tierLeft(t) !== 0 && !c14Own(ev, t)) o14Tap(t.key); }
+    if (m === "pick" || m === "close") v3dClose();
+  });
   function o14Light() { var x = sheetEl && sheetEl.querySelector(".tk-box"); if (x) { x.classList.add("o14-box"); x.scrollTop = 0; } }
   function o14Terms() { var b = S.buy; if (b) b.tSeen = true; r14Open(R14); o14Keep(); }
   function o14Perks() {
@@ -3836,6 +3862,8 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
 .o14-sc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 18px 20px}\
 .o14 .ev{display:flex;align-items:center;gap:12px;margin-bottom:16px}.o14 .ev img{width:56px;height:62px;border-radius:10px;object-fit:cover;object-position:50% 12%}.o14 .ev p{min-width:0}.o14 .ev b{display:block;font-size:18px;font-weight:700}.o14 .ev span{color:var(--soft)}\
 .o14 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}.o14 .hd h2{font-size:20px;font-weight:700}.o14 .lk{min-height:44px;color:var(--blue);font-weight:600;font-size:17px}\
+.o14 .v3{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:2px 0 10px;padding:8px 16px 8px 14px;border-radius:14px;background:#dfeafa;color:#143f7c;font-weight:700;font-size:18px;text-align:left}.o14 .v3 svg{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}.o14 .v3 span{flex:1}.o14 .v3 i{width:10px;height:10px;border:solid currentColor;border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}\
+.v3d{--st:env(safe-area-inset-top);position:fixed;inset:0;z-index:100010;padding:var(--st) 0 env(safe-area-inset-bottom);background:#f4f7fc;color:#10243e;font:400 18px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif}html:has(#tk-test-banner) .v3d{--st:calc(env(safe-area-inset-top) + 40px)}.v3d iframe{display:block;width:100%;height:100%;border:0;opacity:0;pointer-events:none}.v3d.on iframe{opacity:1;pointer-events:auto}.v3d-w{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center}.v3d-w p{margin:0;color:inherit}.v3d-w button{min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#dfeafa;color:#143f7c;font:700 18px/1.4 -apple-system,"PingFang TC",sans-serif;cursor:pointer}.v3d.on .v3d-w{visibility:hidden}\
 .o14 .ts{display:grid;gap:8px}.o14 .o14-t{display:flex;align-items:center;gap:12px;width:100%;min-height:74px;padding:10px 14px;border:1px solid #c3d0df;border-radius:15px;background:#fff;text-align:left}.o14 .o14-t[aria-checked=true]{border-color:#235da7;background:#e6f1ff;box-shadow:inset 0 0 0 1px #235da7}.o14-t .rd{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1.5px solid #7d90a7;border-radius:50%}.o14-t[aria-checked=true] .rd{border-color:#164b90;background:#164b90}.o14-t[aria-checked=true] .rd::after,.o14 .ck[aria-checked=true] i::after{content:"";width:6px;height:11px;margin-top:-3px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}\
 .o14-t .tx{flex:1;min-width:0}.o14-t .tx b{display:block;font-size:19px;font-weight:700}.o14-t .tx span{display:block;font-size:16px;color:var(--soft)}.o14-t .tx em{display:block;font-style:normal;font-size:16px;font-weight:700;color:#a13328}.o14-t strong{font-size:19px;font-weight:700;white-space:nowrap}.o14 .o14-t[disabled]{background:#e9eef4;opacity:1}.o14-t[disabled] :is(.tx b,strong){color:var(--soft)}\
 .o14 .qt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;margin-bottom:8px;border-bottom:1px solid var(--line)}.o14 .qt .lb{color:var(--soft)}.o14 .qt .n{min-width:44px;font-size:20px;font-weight:700;text-align:center;white-space:nowrap}.o14 .st{display:flex;align-items:center}.o14 .st button{width:46px;height:46px;border:1px solid #c3d0df;border-radius:50%;background:#fff;font-size:24px;line-height:1}.o14 .st button[disabled]{opacity:.4}\
@@ -5651,6 +5679,7 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
     if (act === "c14-open") return o14Open(null);
     if (act === "o14-tier") return o14Tap(b.getAttribute("data-tier"));
     if (act === "o14-perks") return o14Perks();
+    if (act === "o14-3d") return v3dOpen();
     if (act === "o14-terms") return o14Terms();
     if (act === "r14-ver") return r14Ver(b.getAttribute("data-v"));
     if (act === "o14-login") return seatGate(buyEv(), function () { if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); });
