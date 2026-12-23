@@ -14077,31 +14077,7 @@ window.ALBUM_SWITCH = {
 
   /* ---------- 控制鍵綁定 ---------- */
   $("btn-play").addEventListener("click", togglePlay);
-  /* B340T：進 App 後「第一次碰螢幕」就開始播《I'M SORRY》（未購＝30 秒試聽、已購＝完整版、上次停在這首就接著播）。
-     iPhone／瀏覽器規定有聲音的播放必須先有一次觸碰，無法完全不碰就出聲（封面影片能自動播是因為靜音）。
-     本來就控制影音的地方（播放鍵、迷你播放列、進度條、歌詞／待播面板、加主畫面教學影片、SIGNAL 影音）不搶，避免重複播放或互相打架。 */
-  (function () {
-    if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return;
-    if (window.__firstGuest) return;   /* 12/13：這次抽到舊歌 → 由 BEFORE THE SKY 播放器負責第一次碰螢幕就播 */
-    var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
-    if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
-    var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true;
-    function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e) {
-      if (!armed) return;
-      if (window.__noAutoStart) { disarm(); return; }   /* 自動化回歸測試用的開關（舊測試維持原意）；正式使用者不會有這個值 */
-      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
-      if (!audio.paused || state.playing || state.cur !== idx) { disarm(); return; }   /* 已經在播，或使用者自己選了別首 → 不管 */
-      var t = e.target && e.target.closest ? e.target : null;
-      if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }   /* 點的是播放器本身 → 交給它，不再自動播 */
-      disarm();
-      try { togglePlay(); window.__autoStart = { at: Date.now(), via: e.type }; } catch (_) {}
-    }
-    document.addEventListener("touchend", kick, true);
-    document.addEventListener("click", kick, true);
-  })();
+  /* CÉON 12/24「進入 app 不放歌」：以前第一次碰螢幕就會自己開始播，拿掉了；按播放才播。 */
   $("btn-prev").addEventListener("click", prev);
   $("btn-next").addEventListener("click", next);
   (function () {                                     /* B126T：單曲重複開關 */
@@ -16861,23 +16837,6 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var f = window.__firstGuest; if (!f) return;
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i, f.t); notify();
-    var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true;
-    function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e) {
-      if (!armed) return;
-      if (window.__noAutoStart) { disarm(); return; }
-      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
-      var m = main();
-      if (!guestOn || g.cur() !== f.i || g.isPlaying() || (m && m.isPlaying())) { disarm(); return; }   /* 已經在播別的，或使用者自己選了別首 → 不管 */
-      var t = e.target && e.target.closest ? e.target : null;
-      if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }
-      disarm();
-      try { g.play(f.i); window.__autoStart = { at: Date.now(), via: e.type, album: f.album }; } catch (_) {}
-    }
-    document.addEventListener("touchend", kick, true);
-    document.addEventListener("click", kick, true);
   })();
 
   /* ---------- 分頁島：開著時點任何分頁 → 先收 OPEN；PLAY 就停在主播放器，別的分頁收完再過去 ---------- */
