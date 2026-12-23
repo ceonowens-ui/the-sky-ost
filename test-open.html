@@ -10618,7 +10618,7 @@ window.ALBUM_SWITCH = {
   /* B604T：登出（原本 OWN「登出」那段，抽出來給未購帳號區共用，內容不變） */
   function osOutWhy() { return !pfDirty() ? "" : !acctSess() || PF.need ? "email" : PF.askAv ? "photo" : ""; }   /* 還有東西沒存進帳號：是哪一種 */
   function osOutShow(why) { if (a2UnlockEl()) a2UnlockPaint("out", { why: why }); else a2UnlockOpen({ state: "out", why: why, focus: false }); }
-  function osWhoLeft() { try { return !!(JSON.parse(lsGet("tk:who", null) || "null") || {}).q; } catch (e) { return false; } }   /* 購票填的姓名、手機還沒存進帳號 */
+  function osWhoLeft() { return !!pfObj(lsGet("tk:who", null)).q; }   /* 購票填的姓名、手機還沒存進帳號 */
   function osOutAsk() { if (PF.out || a2UnlockEl()) return; PF.ask = Date.now(); osOutShow(osOutWhy()); }
   function osSignOut(force) {
     /* B619T：登出前先把頭像、暱稱這些存進帳號，存好才清手機；存不上去就先問，不直接清掉（B625T：改在視窗裡問） */
