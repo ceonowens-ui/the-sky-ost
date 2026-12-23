@@ -14105,15 +14105,17 @@ window.ALBUM_SWITCH = {
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
     var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true;
-    function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e) {
+    var armed = true, wait = 0;
+    function disarm() { armed = false; clearTimeout(wait); document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
+    function kick(e, late) {
       if (!armed) return;
       if (window.__noAutoStart) { disarm(); return; }   /* 自動化回歸測試用的開關（舊測試維持原意）；正式使用者不會有這個值 */
       if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
       if (!audio.paused || state.playing || state.cur !== idx) { disarm(); return; }   /* 已經在播，或使用者自己選了別首 → 不管 */
       var t = e.target && e.target.closest ? e.target : null;
       if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }   /* 點的是播放器本身 → 交給它，不再自動播 */
+      /* B633T（CÉON 12/24）：不在 PLAY 時，手指一放開就播會讓小播放列在「點擊」之前冒出來，iPhone 就把這一下當成沒點（SHOP 第一下按 LIVE、立即購票都沒反應）→ 先等點擊，等到了才播；0.8 秒沒有點擊（用滑的、按住不放）就照原本的做法 */
+      if (e.type === "touchend" && late !== true && !$("screen-player").classList.contains("active")) { clearTimeout(wait); wait = setTimeout(function () { kick(e, true); }, 800); return; }
       disarm();
       try { togglePlay(); window.__autoStart = { at: Date.now(), via: e.type }; } catch (_) {}
     }
@@ -15296,7 +15298,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B632T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B634T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16920,9 +16922,9 @@ body.sky-agree-on #a2tip{visibility:hidden}
     g.cue(f.i, f.t); notify();
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
     var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true;
-    function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e) {
+    var armed = true, wait = 0;
+    function disarm() { armed = false; clearTimeout(wait); document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
+    function kick(e, late) {
       if (!armed) return;
       if (window.__noAutoStart) { disarm(); return; }
       if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
@@ -16930,6 +16932,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       if (!guestOn || g.cur() !== f.i || g.isPlaying() || (m && m.isPlaying())) { disarm(); return; }   /* 已經在播別的，或使用者自己選了別首 → 不管 */
       var t = e.target && e.target.closest ? e.target : null;
       if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }
+      if (e.type === "touchend" && late !== true && !document.getElementById("screen-player").classList.contains("active")) { clearTimeout(wait); wait = setTimeout(function () { kick(e, true); }, 800); return; }   /* B633T：不在 PLAY 時先等點擊（原因寫在 THE SKY 播放器那一段） */
       disarm();
       try { g.play(f.i); window.__autoStart = { at: Date.now(), via: e.type, album: f.album }; } catch (_) {}
     }
@@ -19128,4 +19131,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B632T-->
+<!--sky-build:B634T-->
