@@ -405,7 +405,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       try { render(); } catch (e) {}
     }).catch(function () {});
   }
-  function loadEvents() { var t0 = Date.now(); return api("/ticket/events").then(function (j) { if (!j || !Array.isArray(j.events)) return; clkSync(Number(j.now), t0); S.events = j.events.filter(is14).map(noTestTag); try { if (S.events.some(seatEv)) seatLoad(function () {}, true); } catch (e) {} ltPriceSync(); if (!C.demo) try { localStorage.setItem("tk:evs0214:" + C.api, JSON.stringify({ t: Date.now(), ev: S.events })); } catch (e) {} try { qSync(); } catch (e) {} }).catch(function () {}); }
+  function loadEvents() { var t0 = Date.now(); return api("/ticket/events").then(function (j) { if (!j || !Array.isArray(j.events)) throw new Error("events"); S.evFail = false; clkSync(Number(j.now), t0); S.events = j.events.filter(is14).map(noTestTag); try { if (S.events.some(seatEv)) seatLoad(function () {}, true); } catch (e) {} ltPriceSync(); if (!C.demo) try { localStorage.setItem("tk:evs0214:" + C.api, JSON.stringify({ t: Date.now(), ev: S.events })); } catch (e) {} try { qSync(); } catch (e) {} }).catch(function () { S.evFail = true; clearTimeout(evAgainT); evAgainT = setTimeout(function () { if (S.evFail && evShown()) evReload(); }, 3000); }); }
+  var evAgainT = 0;
   function evCache() { if (C.demo) return; try { var o = JSON.parse(localStorage.getItem("tk:evs0214:" + C.api) || "null"); if (o && Array.isArray(o.ev) && o.ev.length && Date.now() - o.t < 7 * 864e5) S.events = o.ev; } catch (e) {} }   // B454T：上次看到的活動先顯示，後台回來再更新，不用每次等
   /* B565T（CÉON 11/14）：按「更新票券」沒連上（或登入過期）就照實說，不說「票券已更新」 */
   function refreshTx() { var en = sxEN(); return S.stale || !S.session ? (en ? "No connection — tickets not updated." : "連不上網路，票券沒有更新。") : (en ? "Tickets updated" : "票券已更新"); }
@@ -1940,7 +1941,7 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
     var _soldOut = _tiers && _tiers.length ? _tiers.every(function(t){return t.left===0;}) : false;
     var T = SHOP_TEXT, A = T.assets;
     var goLabel = _soldOut ? T.goSoldOut : _onSale ? T.goTickets : T.goRemind;
-    var evName  = is14(ev) ? 'CHANCE 出道十年 首場演唱會' : ev ? (ev.name || 'CHANCE') : (S.loading ? '載入中…' : '尚未公布活動');
+    var evName  = is14(ev) ? 'CHANCE 出道十年 首場演唱會' : ev ? (ev.name || 'CHANCE') : (S.loading || S.evFail ? '載入中…' : '尚未公布活動');
     var evDate  = ev && ev.startAt ? (md(ev.startAt) + '（' + wk(ev.startAt) + '）' + hm(ev.startAt)) : '';
     var evVenue = ev ? (ev.venue || '地點待公布') : '';
     var capacity=ev && (ev.capacity || (_tiers || []).reduce(function(a,t){return a+(+t.cap||0);},0));
@@ -1978,8 +1979,8 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
         (ticketsVisible() ? '<section class="sv3-sec" id="sv3-tickets">' +
           '<div class="sv3-sec-hd"><span class="sv3-sec-num bd">' + esc(T.secTickets) + '</span><i class="sv3-sec-line"></i></div>' +
           '<button class="sv3-block" data-act="open-buy" data-ev="' + esc(ev ? ev.id : '') + '"' + (_soldOut && !_soldSeat && !is14(ev) ? ' disabled' : '') + '>' +   /* SV2：選位場次售完 → 卡片還是能按，進活動頁 */
-            '<div class="sv3-grid"><div><h2 class="sv3-block-h">' + esc(evName) + '</h2>' + (ev && !_soldOut && !is14(ev) ? '<p class="sv3-lead">這一次，我們見面吧。</p>' : '') + '</div><div class="sv3-ticket">' + sv3TicketSVG(ev) + '</div></div><p class="sv3-block-m sky-event-facts">' + [evDate ? esc(evDate + ' · 台北時間') : (ev || !S.loading ? '時間待公布' : ''), evVenue ? esc(evVenue) : '', evCapacity ? esc(evCapacity) : '', evPrice].filter(Boolean).join('<br>') + '</p>' +
-            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + (_soldOut ? ' sv3-sold' : '') + '"' + (!ev && S.loading || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
+            '<div class="sv3-grid"><div><h2 class="sv3-block-h">' + esc(evName) + '</h2>' + (ev && !_soldOut && !is14(ev) ? '<p class="sv3-lead">這一次，我們見面吧。</p>' : '') + '</div><div class="sv3-ticket">' + sv3TicketSVG(ev) + '</div></div><p class="sv3-block-m sky-event-facts">' + [evDate ? esc(evDate + ' · 台北時間') : (ev || !(S.loading || S.evFail) ? '時間待公布' : ''), evVenue ? esc(evVenue) : '', evCapacity ? esc(evCapacity) : '', evPrice].filter(Boolean).join('<br>') + '</p>' +
+            '<span class="sv3-go sv3-buy' + (_onSale ? ' on' : '') + (_soldOut ? ' sv3-sold' : '') + '"' + (!ev && (S.loading || S.evFail) || _pre ? ' style="' + (_pre ? 'display:none' : 'visibility:hidden') + '"' : '') + '>' + esc(goLabel) + (_onSale && _minP ? ' <small>NT$' + _minP.toLocaleString('en-US') + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' & up' : ' 起') : '') + '</small>' : '') + '</span>' +   /* B443T：購票按鈕，動作和價格同一行 */
             (_pre ? cdBoxes('sv3-cdb') + '<span class="pv-gold">' + (sxEN() ? 'See the seat map & event' : '先看座位圖與活動') + ' <i>›</i></span>' : '') +
             (_soldSeat ? '<span class="pv-gold">' + (sxEN() ? 'See the event & seat map' : '看活動與座位圖') + ' <i>›</i></span>' : '') +   /* SV2 */   /* B576T：開賣倒數；B578T：改成四格；B579T（CÉON 選 Figma 4）：金色實心「先看座位圖與活動 ›」 */
           '</button>' +
