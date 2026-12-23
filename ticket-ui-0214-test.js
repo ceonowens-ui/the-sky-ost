@@ -1536,6 +1536,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     $("#tk-otp2").addEventListener("input", function () { if (/^\d{6}$/.test((this.value || "").trim())) login(); });
   }
   function acceptIncoming(pt) {
+    if (pt && !S.session && !S.accBusy && is14(S.accEv)) return a14Login(pt);
     if (!pt || !S.session || S.accBusy) return;   /* B563T：送出中再按不會送第二次（第二次的「已失效」會把「這張票是你的了」蓋掉） */
     var hd = holderRead(); if (hd && !a14Ok()) hd = null;   /* B567T：姓名、手機沒填好就不送；剛登入完沒填 → 把登入那塊換成「接受這張票」按鈕，填好再按 */
     if (!hd) { var ar = sheetEl && sheetEl.querySelector("#tk-accarea"); if (ar && !ar.querySelector('[data-sact="accept"]')) { ar.innerHTML = '<button class="tk-btn p" data-sact="accept">' + (is14(S.accEv) ? o14L("同意並收下這張票", "Agree and accept this ticket") : sxEN() ? "Accept this ticket" : "接受這張票") + '</button>'; var nb2 = ar.querySelector("button"); nb2.addEventListener("click", function () { sheetAct2("accept", nb2); }); } return; }
@@ -1543,7 +1544,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var payload = { session: S.session, name: hd.name, phone: hd.phone }; if (is14(S.accEv)) payload.agree = { v: S.accV, lang: sxEN() ? "en" : "zh" }; if (pt.token) payload.token = pt.token; else payload.code = pt.code;
     api("/ticket/transfer/accept", payload).then(function (j) {
       var tkey = pt.token || pt.code, again = !j.ok && j.error === "self" && S.accDone === tkey;   /* B563T：同一筆這次已經收下過，後台說「本來就是你的」＝成功，照樣顯示成功 */
-      S.accBusy = false; S.pendingTransfer = null;
+      S.accBusy = false; if (!j.ok && j.error === "no_session" && is14(S.accEv)) { clearSession(); return a14Login(pt); } S.pendingTransfer = null;
       if (!j.ok && !again) { var m = { frozen: "開演前 3 小時起停止轉讓", self: "這張票本來就是你的", transfer_expired: "轉讓已失效，請對方重新產生", transfer_invalid: "轉讓已被取消或已完成", expired: "這場已經結束了", code_wrong: "代碼不對或已過期", locked: "輸錯太多次，10 分鐘後再試" }[j.error] || j.message || "接受失敗";
         if (j.error === "need_name" || j.error === "need_phone") { S.pendingTransfer = pt; var ab3 = sheetEl && sheetEl.querySelector('[data-sact="accept"]'); if (ab3) ab3.disabled = false; return msg("#tk-trmsg", sxEN() ? (j.error === "need_name" ? "Please enter your name" : "Please enter your mobile number") : m); }   /* B567T：後台說姓名／手機沒填 → 留在原畫面 */
         return sheet('<div class="tk-big"><div class="ic">✕</div><h3>' + esc(m) + '</h3></div><button class="tk-btn p" data-sact="close">好</button>'); }
@@ -3888,6 +3889,11 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     $("#a14-ck").addEventListener("click", function () { S.accOk = !S.accOk; this.setAttribute("aria-checked", S.accOk); hap(8); if (S.accOk) msg("#tk-trmsg", ""); });
     $("#a14-tm").addEventListener("click", function () { r14Ver(S.accV); });
     if (!ok) bindLogin2(function () { acceptIncoming(S.pendingTransfer); });
+  }
+  function a14Login(pt) {   /* 登入過期：把按鈕換成登入，登入完接著收 */
+    var ar = $("#tk-accarea"); if (!ar) return;
+    ar.innerHTML = loginPartHTML(o14L("登入並收下", "Sign in and accept")); bindLogin2(function () { acceptIncoming(pt); });
+    msg("#tk-lmsg2", o14L("登入已過期，請重新登入，再收下這張票。", "Your sign-in has expired. Please sign in again to accept this ticket.")); var sc = ar.closest(".o14-sc"); if (sc) sc.scrollTop = sc.scrollHeight;   /* 不叫鍵盤：Email 已經填好，鍵盤會蓋住登入格 */
   }
   function a14Ok() {
     if (!is14(S.accEv) || S.accOk) return true;
