@@ -14095,33 +14095,7 @@ window.ALBUM_SWITCH = {
 
   /* ---------- 控制鍵綁定 ---------- */
   $("btn-play").addEventListener("click", togglePlay);
-  /* B340T：進 App 後「第一次碰螢幕」就開始播《I'M SORRY》（未購＝30 秒試聽、已購＝完整版、上次停在這首就接著播）。
-     iPhone／瀏覽器規定有聲音的播放必須先有一次觸碰，無法完全不碰就出聲（封面影片能自動播是因為靜音）。
-     本來就控制影音的地方（播放鍵、迷你播放列、進度條、歌詞／待播面板、加主畫面教學影片、SIGNAL 影音）不搶，避免重複播放或互相打架。 */
-  (function () {
-    if (CFG.albumId !== "the-sky" || new URLSearchParams(location.search).has("track")) return;
-    if (window.__firstGuest) return;   /* 12/13：這次抽到舊歌 → 由 BEFORE THE SKY 播放器負責第一次碰螢幕就播 */
-    var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
-    if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
-    var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true, wait = 0;
-    function disarm() { armed = false; clearTimeout(wait); document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e, late) {
-      if (!armed) return;
-      if (window.__noAutoStart) { disarm(); return; }   /* 自動化回歸測試用的開關（舊測試維持原意）；正式使用者不會有這個值 */
-      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
-      if (!audio.paused || state.playing || state.cur !== idx) { disarm(); return; }   /* 已經在播，或使用者自己選了別首 → 不管 */
-      var t = e.target && e.target.closest ? e.target : null;
-      if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }   /* 點的是播放器本身 → 交給它，不再自動播 */
-      /* B633T（CÉON 12/24）：不在 PLAY 時，手指一放開就播會讓小播放列在「點擊」之前冒出來，iPhone 就把這一下當成沒點（SHOP 第一下按 LIVE、立即購票都沒反應）→ 先等點擊，等到了才播；0.8 秒沒有點擊（用滑的、按住不放）就照原本的做法 */
-      if (e.type === "touchend" && late !== true && !$("screen-player").classList.contains("active")) { clearTimeout(wait); wait = setTimeout(function () { kick(e, true); }, 800); return; }
-      disarm();
-      try { togglePlay(); window.__autoStart = { at: Date.now(), via: e.type }; } catch (_) {}
-    }
-    document.addEventListener("touchend", kick, true);
-    document.addEventListener("click", kick, true);
-  })();
+  /* CÉON 12/24「進入 app 不放歌」：以前第一次碰螢幕就會自己開始播，拿掉了；按播放才播。 */
   $("btn-prev").addEventListener("click", prev);
   $("btn-next").addEventListener("click", next);
   (function () {                                     /* B126T：單曲重複開關 */
@@ -15547,6 +15521,12 @@ window.skyServerBuild = (function () {
 #screen-live .lt-game .lt-big{margin-top:14px}
 #screen-live .lt-game .lt-btn{width:100%;margin-top:14px}
 #screen-live .lt-game:active .lt-btn{opacity:.8}
+/* B634T（CÉON 12/23「打開遊戲的時候還會有網頁的外框，它應該是全屏幕」）：從主畫面的 App 打開 → 遊戲直接鋪滿 App */
+#sky-game{position:fixed;inset:0;z-index:2147483600;background:#05060d}
+#sky-game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05060d}
+#sky-game button{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:50%;color:#fff3d6;font-size:26px;line-height:46px;padding:0;background:#1a1c3ab0;-webkit-tap-highlight-color:transparent}
+#sky-game.ready button{display:none}
+html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
 </style>
 <script id="b629t-js">
 (function () {
@@ -15565,9 +15545,37 @@ window.skyServerBuild = (function () {
   var live = document.getElementById("screen-live");
   if (live && window.MutationObserver) new MutationObserver(card).observe(live, { childList: true });
   card();
+  /* B634T：加到主畫面的 App 一離開自己的網址，手機就會自動加上網頁外框 → 改成遊戲鋪在 App 裡面，不離開。一般瀏覽器照舊開網頁 */
+  var box = null, alive = 0, ORIGIN = GAME.replace(/\/$/, "");
+  function inApp() { return navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+  function sendSafe() {   /* 瀏海有多寬：上、右、下、左 */
+    if (!box) return;
+    var d = document.createElement("div"); d.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    box.appendChild(d); var c = getComputedStyle(d), v = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(parseFloat); d.remove();
+    box.firstChild.contentWindow.postMessage({ safe: v }, ORIGIN);
+  }
+  function openGame() {
+    if (box) return;
+    window.__noAutoStart = true;   /* 剛滑過畫面就點遊戲：B633T 會在 0.8 秒後才自動放歌，跟遊戲的聲音疊在一起 → 遊戲開著時不自動放 */
+    box = document.createElement("div"); box.id = "sky-game";
+    box.innerHTML = '<iframe src="' + GAME + '" title="Shooting Star" allow="autoplay; fullscreen; screen-wake-lock"></iframe><button type="button" aria-label="' + T("關閉", "Close") + '">✕</button>';
+    box.lastChild.onclick = closeGame;   /* 遊戲還沒載好時用的；載好後換遊戲自己的關閉鈕（會跟著橫拿轉） */
+    document.body.appendChild(box); document.documentElement.classList.add("sky-game-on");
+  }
+  function closeGame() { if (!box) return; box.remove(); box = null; document.documentElement.classList.remove("sky-game-on"); }
+  window.addEventListener("message", function (e) {
+    if (!box || e.origin !== ORIGIN || e.source !== box.firstChild.contentWindow || !e.data) return;
+    if (e.data.star === "ready") {   /* 遊戲每 2 秒報平安；5 秒沒聲音（斷網、重新載入）就換回 App 自己的關閉鈕，一定出得去 */
+      var first = !box.classList.contains("ready"); box.classList.add("ready"); if (first) sendSafe();
+      clearTimeout(alive); alive = setTimeout(function () { if (box) box.classList.remove("ready"); }, 5000);
+    } else if (e.data.star === "leave") { clearTimeout(alive); box.classList.remove("ready"); }
+    else if (e.data.star === "close") closeGame();
+  });
+  window.addEventListener("resize", function () { if (box) { sendSafe(); setTimeout(sendSafe, 350); } });
   document.addEventListener("click", function (e) {
     if (!e.target.closest || !e.target.closest("#screen-live .lt-game")) return;
     try { if (window.skyStopMusic) window.skyStopMusic(); } catch (x) {}   /* 遊戲有自己的歌，不要兩首一起放 */
+    if (inApp()) { e.preventDefault(); openGame(); return; }
     try { sessionStorage.setItem(KEY, "1"); } catch (x) {}
   });
   /* 從遊戲按「上一頁」回來 → 停在 LIVE，不要跳回 PLAY */
@@ -16920,24 +16928,6 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var f = window.__firstGuest; if (!f) return;
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i, f.t); notify();
-    var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
-    var armed = true, wait = 0;
-    function disarm() { armed = false; clearTimeout(wait); document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
-    function kick(e, late) {
-      if (!armed) return;
-      if (window.__noAutoStart) { disarm(); return; }
-      if (document.body.classList.contains("sky-feed") || (e.target && e.target.closest && e.target.closest('.navbtn[data-screen="mood"],#__sigBar'))) { disarm(); return; }   /* B621T：打開 App 第一下就去 FEED 的人，維持安靜（FEED 不再停歌，所以這裡不要自己開始播） */
-      var m = main();
-      if (!guestOn || g.cur() !== f.i || g.isPlaying() || (m && m.isPlaying())) { disarm(); return; }   /* 已經在播別的，或使用者自己選了別首 → 不管 */
-      var t = e.target && e.target.closest ? e.target : null;
-      if (t && t.closest(SKIP)) { if (t.closest(OWNS)) disarm(); return; }
-      if (e.type === "touchend" && late !== true && !document.getElementById("screen-player").classList.contains("active")) { clearTimeout(wait); wait = setTimeout(function () { kick(e, true); }, 800); return; }   /* B633T：不在 PLAY 時先等點擊（原因寫在 THE SKY 播放器那一段） */
-      disarm();
-      try { g.play(f.i); window.__autoStart = { at: Date.now(), via: e.type, album: f.album }; } catch (_) {}
-    }
-    document.addEventListener("touchend", kick, true);
-    document.addEventListener("click", kick, true);
   })();
 
   /* ---------- 分頁島：開著時點任何分頁 → 先收 OPEN；PLAY 就停在主播放器，別的分頁收完再過去 ---------- */
