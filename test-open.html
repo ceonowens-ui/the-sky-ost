@@ -14095,7 +14095,7 @@ window.ALBUM_SWITCH = {
     var idx = FIRST_IDX >= 0 ? FIRST_IDX : TRACKS.findIndex(function (t) { return t.n === 5 && t.title === "無視"; });   /* 12/13：第一次碰螢幕播這次抽到的第一首（V2-40 原本固定〈無視〉） */
     if (idx < 0) idx = TRACKS.findIndex(function (t) { return t.n === 1 && /sorry/i.test(t.title); }); if (idx < 0) return;
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -15287,7 +15287,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B627T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B629T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15528,6 +15528,45 @@ window.skyServerBuild = (function () {
 </script>
 <script src="shop-content.js?v=3" defer></script>
 <script src="live.js?v=L2" defer></script><!-- B595：LIVE 分頁（先不直播：只有頁面） -->
+<style id="b629t-css">
+/* B629T（CÉON 12/23「我們也把這個遊戲放在 Live 的那個裏面」）：LIVE 分頁的 Shooting Star 遊戲卡。玻璃外框、字、按鈕都沿用 LIVE 頁原本的樣式，字都 ≥15px */
+#screen-live .lt-game{position:relative;display:block;margin:0 14px;padding:16px 18px 18px;border-radius:28px;color:#F3EADB;text-decoration:none;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.32));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 22px 56px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
+#screen-live .lt-game::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#screen-live .lt-game img{display:block;width:100%;height:auto;aspect-ratio:57/26;object-fit:cover;border-radius:20px;background:#151024}
+#screen-live .lt-game .lt-big{margin-top:14px}
+#screen-live .lt-game .lt-btn{width:100%;margin-top:14px}
+#screen-live .lt-game:active .lt-btn{opacity:.8}
+</style>
+<script id="b629t-js">
+(function () {
+  var GAME = "https://shooting-star-test-hkzwe.anthonywen0693.workers.dev/", KEY = "sky:backLive";
+  function T(zh, en) { return window.SKY_LANG === "en" ? en : zh; }
+  function card() {
+    var el = document.getElementById("screen-live"), hero = el && el.querySelector(".lt-hero");
+    if (!hero || el.querySelector(".lt-game")) return;
+    hero.insertAdjacentHTML("afterend", '<div class="lt-sec">' + T("遊戲", "Game") + '</div><a class="lt-game" href="' + GAME + '" data-no-translate>' +
+      '<img src="game-card/shooting-star.jpg" width="1140" height="520" alt="Shooting Star">' +
+      '<div class="lt-big">' + T("走進 Chance 的回憶", "Walk into Chance's memories") + '</div>' +
+      '<div class="lt-sub">' + T("手機橫著拿，打開聲音。", "Turn your phone sideways, sound on.") + '</div>' +
+      '<span class="lt-btn w">' + T("開始玩", "Play") + '</span></a>');
+  }
+  /* LIVE 頁每次重畫（換頁、按提醒）內容都會整個換掉 → 畫完馬上補回遊戲卡（同一格畫面內，不會閃） */
+  var live = document.getElementById("screen-live");
+  if (live && window.MutationObserver) new MutationObserver(card).observe(live, { childList: true });
+  card();
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("#screen-live .lt-game")) return;
+    try { if (window.skyStopMusic) window.skyStopMusic(); } catch (x) {}   /* 遊戲有自己的歌，不要兩首一起放 */
+    try { sessionStorage.setItem(KEY, "1"); } catch (x) {}
+  });
+  /* 從遊戲按「上一頁」回來 → 停在 LIVE，不要跳回 PLAY */
+  window.addEventListener("pageshow", function () {
+    try { if (sessionStorage.getItem(KEY) !== "1") return; sessionStorage.removeItem(KEY); } catch (x) { return; }
+    var s = document.getElementById("screen-live");
+    if (window.skyGo && s && !s.classList.contains("active")) window.skyGo("live");
+  });
+})();
+</script>
 <script src="shop-content-t314.js?v=B314T" defer></script>
 <script>
 /* B459T（CÉON 11/08）：開賣前 3 天（11/12 00:00–11/15 12:00 台北時間）還沒登入購票的人，打開 App 上方出現一條提醒。
@@ -16871,7 +16910,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     var g = guestFor(f.album); if (!g || !g.cue) return;
     g.cue(f.i, f.t); notify();
     var OWNS = "#btn-play,#btn-prev,#btn-next,#mini-player,#prog,#cp-dock,#cp-panel,#cp-share-quick,#cp-menu-wrap";
-    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
+    var SKIP = OWNS + ",#sky-me,.sky-cta-login,#om-home,#a2vid,#a2tip [data-t=tut],#a2tip [data-t=install],video:not(#cover-video),audio,.chat-video,[data-src],input,textarea,select,label,#b605-new,.skyA,#__updWN,#skyWN,#skyAgree,.lt-game";   /* B611T：點通知（新歌上架、更新完成、更新內容）不算「第一次碰螢幕」，不會先播抽到的那首再換歌；B612T：「同意並更新」卡也一樣 */
     var armed = true;
     function disarm() { armed = false; document.removeEventListener("touchend", kick, true); document.removeEventListener("click", kick, true); }
     function kick(e) {
@@ -19079,4 +19118,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B627T-->
+<!--sky-build:B629T-->
