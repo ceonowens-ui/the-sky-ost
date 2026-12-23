@@ -560,7 +560,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return best && bd <= 2 ? em.slice(0, at + 1) + best : "";
   }
   function nickHint(T) { return T && T.key === "vvip" && !is14(buyEv()) ? "CHANCE 在海報上署名會用這個名字，請確認寫法" : "請填真實姓名，現場會核對"; }   /* B468T（CÉON 11/09）：稱呼改成真實姓名，現場用姓名＋手機後 4 碼核對 */
-  function nickInput(cls) { var v = (S.buy && S.buy.nick) || lsGet("tk:nick") || ""; return '<input class="tk-in' + (cls ? " " + cls : "") + '" id="tk-bnick" type="text" maxlength="20" aria-required="true" autocomplete="name" enterkeyhint="done" placeholder="例如：王小明" value="' + esc(v) + '">'; }
+  function nickInput(cls, v0) { var v = v0 || (S.buy && S.buy.nick) || lsGet("tk:nick") || ""; return '<input class="tk-in' + (cls ? " " + cls : "") + '" id="tk-bnick" type="text" maxlength="20" aria-required="true" autocomplete="name" enterkeyhint="done" placeholder="例如：王小明" value="' + esc(v) + '">'; }
   /* B346T：門票要手機（現場用「姓名＋手機後 4 碼」核對；後台 M3 起必填） */
   function phoneInput() { var v = (S.buy && S.buy.phone) || lsGet("tk:phone") || meGet().phone || ""; return '<input class="tk-in tkb-in" id="tk-bph" type="tel" inputmode="tel" aria-required="true" maxlength="20" autocomplete="tel" enterkeyhint="done" placeholder="例如：0912345678" value="' + esc(v) + '">'; }
 
@@ -665,7 +665,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (bad.length) {
       coWhoOpen();
       msg("#tk-bmsg", bad.length > 1 ? "還有 " + bad.length + " 項要修正：" + bad.map(function (x) { return CO_LBL[x.id]; }).join("、") : "請修正：" + CO_LBL[bad[0].id]);
-      var f = bad[0].el; try { f.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} setTimeout(function () { f.focus(); }, 250);
+      var f = bad[0].el; if (o14On()) { o14Jump(f); return null; } try { f.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} setTimeout(function () { f.focus(); }, 250);
       return null;
     }
     if (S.buy && S.buy.kind !== "pp" && $("#tk-bph")) { var ir = invRead(); if (ir.err) { msg("#tk-bmsg", (sxEN() ? "Please fix: " : "請修正：") + (sxEN() ? "E-invoice" : "電子發票")); try { ir.el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} setTimeout(function () { ir.el.focus(); }, 250); return null; } }   // B496T
@@ -3700,11 +3700,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     return '<span class="lb">' + (one ? o14L(T.name + "每個帳號限 1 張", o14Name(T) + ": 1 per account") : o14L("每個帳號合計限 5 張", "Up to 5 per account")) + '</span>' + (!T ? '' : one ? '<b class="n">' + o14L("1 張", "1 ticket") + '</b>' :
       '<span class="st"><button type="button" data-act="co-tq" data-d="-1" aria-label="' + o14L("減少", "Fewer") + '"' + (q <= 1 ? ' disabled' : '') + '>−</button><b class="n" aria-live="polite">' + q + '</b><button type="button" data-act="co-tq" data-d="1" aria-label="' + o14L("增加", "More") + '"' + (q >= mx ? ' disabled' : '') + '>＋</button></span>');
   }
-  function o14Me() { var b = S.buy || {}, nk = String(b.nick || lsGet("tk:nick") || "").trim(), ph = String(b.phone || lsGet("tk:phone") || meGet().phone || "").trim(); return { nk: nk, ph: ph, full: !!S.session && !b.whoOpen && !nickCheck(nk).err && !phoneCheck(ph).err }; }
+  function o14Me() { var b = S.buy || {}, nk = String(b.nick || lsGet("tk:nick") || meGet().name || "").trim(), ph = String(b.phone || lsGet("tk:phone") || meGet().phone || "").trim(); return { nk: nk, ph: ph, full: !!S.session && !b.whoOpen && !nickCheck(nk).err && !phoneCheck(ph).err }; }
   function o14Who() {   /* 購票人：沒登入先登入；填好的收成一張卡，要改再打開 */
     if (!S.session) return '<button type="button" class="o14-sec" data-act="o14-login">' + o14L("用 Email 驗證碼登入", "Sign in with an email code") + '</button>';
     var m = o14Me(), nk = m.nk, ph = m.ph, full = m.full;
-    var f = '<label for="tk-bnick">' + o14L("真實姓名", "Full name") + '</label>' + nickInput("o14-in") + '<label for="tk-bph">' + o14L("手機號碼", "Phone") + '</label>' + phoneInput().replace("tkb-in", "o14-in") + '<p class="ht">' + o14L("只用在現場核對（姓名＋手機後 4 碼）", "Only used for checks at the door") + '</p>';
+    var f = '<label for="tk-bnick">' + o14L("真實姓名", "Full name") + '</label>' + nickInput("o14-in", nk) + '<label for="tk-bph">' + o14L("手機號碼", "Phone") + '</label>' + phoneInput().replace("tkb-in", "o14-in") + '<p class="ht">' + o14L("只用在現場核對（姓名＋手機後 4 碼）", "Only used for checks at the door") + '</p>';
     return (full ? '<div class="tkc-who o14-card"><p><b>' + esc(nk) + '</b><span>' + esc(ph) + '</span></p></div>' : '') + '<div id="tk-cowho"' + (full ? ' hidden' : '') + '>' + f + '</div>' +
       '<div class="o14-mail"><p>' + o14L("門票寄到 ", "Tickets go to ") + '<b>' + esc(maskEmail(myEmail())) + '</b></p><p data-inv>' + o14L("發票也寄到這裡，由夏米爾企業社開立", "Your e-invoice goes there too") + '</p></div>';
   }
@@ -3762,6 +3762,12 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var v = String(e.target.value || ""), r = id === "tk-bnick" ? nickCheck(v) : phoneCheck(v); if (r.err) return;
     if (id === "tk-bnick") { S.buy.nick = r.v; lsSet("tk:nick", r.v); } else { S.buy.phone = r.v; lsSet("tk:phone", r.v); meSet({ phone: r.v }); }
   });
+  /* 12/23（CÉON iPhone「兩個都點不進去」）：捲動動畫跑到一半就放游標，iPhone 的觸控位置會跟畫面錯開，手指點不到輸入格。
+     改成先一次捲到定位、再放游標；而且要在手指按下的當下就放，鍵盤才會自己出來。欄位停在上面，不會被鍵盤蓋住 */
+  function o14Jump(f) {
+    var sc = f.closest(".o14-sc"); if (sc) sc.scrollTop += f.getBoundingClientRect().top - sc.getBoundingClientRect().top - 52;
+    try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+  }
   function o14Css() {
     if (document.getElementById("o14-css")) return;
     var s = document.createElement("style"); s.id = "o14-css";
@@ -3780,7 +3786,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
 .o14 .wh label{display:block;margin:8px 0 6px;font-weight:600}.o14 #tk-cowho[hidden]{display:none!important}#tk-layers .tk-layer .o14 .tk-in.o14-in{display:block;width:100%;height:52px;min-height:52px;margin:0;padding:0 14px;border:1px solid #9fb2c8!important;border-radius:12px;background:#fff!important;color:var(--ink)!important;-webkit-text-fill-color:var(--ink);font-size:18px!important;text-align:left;box-shadow:none}.o14 .o14-in::placeholder{color:#6c7f95!important;-webkit-text-fill-color:#6c7f95}#tk-layers .o14 .tk-in.o14-in.err{border-color:#a13328!important}#tk-layers .o14 .tk-ferr{margin:6px 2px;color:#a13328!important;font-size:16px!important}.o14 .wh .ht{margin-top:8px;color:var(--soft);font-size:16px}\
 .o14 .o14-sec{width:100%;min-height:52px;border-radius:14px;background:#dfeafa;color:#143f7c;font-weight:700;font-size:18px}\
 .o14 .ag{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;margin-top:6px}.o14 .ck{display:flex;align-items:center;gap:10px;min-height:48px}.o14 .ck i{flex:none;display:grid;place-items:center;width:25px;height:25px;border:1.5px solid #7d90a7;border-radius:7px;background:#fff}.o14 .ck[aria-checked=true] i{border-color:#164b90;background:#164b90}.o14 .ag .lk{text-decoration:underline;text-underline-offset:4px;font-size:18px}\
-.o14 footer{flex:none;padding:12px 18px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}.o14 footer .ht{margin-bottom:9px;color:var(--soft);font-size:16px;text-align:center}\
+.o14 footer{flex:none;padding:12px 18px max(16px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fff}.tk-layer.ft-kb .o14 footer{display:none}.o14 footer .ht{margin-bottom:9px;color:var(--soft);font-size:16px;text-align:center}\
 #tk-layers .o14 .o14-pay{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:56px;border-radius:15px;background:#10243e!important;color:#fff!important;font-size:19px;font-weight:700}#tk-layers .o14 .o14-pay :is(span,b){color:inherit!important;font-weight:700}#tk-layers .o14 .o14-pay[disabled]:not(.pm-busy){background:#e2e8ef!important;color:#4b5d73!important;opacity:1;cursor:default}#tk-layers .o14 .o14-pay.pm-busy{display:block;width:56px!important;height:56px;margin:0 auto;border-radius:50%!important;background:#10243e!important;color:#fff!important}\
 #tk-layers .o14 #tk-bmsg{margin:0;padding:0;min-height:0;color:#a13328!important;font-size:17px;font-weight:600;line-height:1.5;text-align:center;background:none}#tk-layers .o14 #tk-bmsg:not(:empty){margin-bottom:8px}#tk-layers .o14 .o14-nt{margin:0 0 10px;padding:10px 14px;border:0;border-radius:12px;background:#e6f1ff;color:#143f7c!important;font-size:16px;line-height:1.5}\
 .tk-sheet .tk-box.o14-box{background:#fff!important;color:#10243e!important;border-color:#d6e0ec!important}.tk-sheet .o14-box :is(h3,h4,p,li,span,b,small,.pt,div){color:#10243e!important;-webkit-text-fill-color:#10243e}.tk-sheet .o14-box .tk-eyebrow{display:none}.tk-sheet .o14-box h3{margin:4px 0 12px;font:700 23px/1.4 -apple-system,"PingFang TC",sans-serif;text-align:left}.tk-sheet .o14-box :is(li,p){font-size:17px!important;line-height:1.65}.tk-sheet .o14-box .pt{margin-top:20px;font:700 19px/1.4 -apple-system,"PingFang TC",sans-serif!important}.tk-sheet .o14-box .c14-must{border-color:#b3372b;background:#fff6f4}.tk-sheet .o14-box .c14-must>p{color:#a13328!important;-webkit-text-fill-color:#a13328}\
@@ -5290,20 +5296,21 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
      最後的欄位才捲得到鍵盤上面。付款中、失敗彈回、列內有鍵盤焦點一定顯示（CSS）。狀態存在 WeakMap；監聽只掛一次。 */
   var FT = (function () {
     var KB = 120, KB_OFF = 80, PROBE = 650, SETTLE = 160;
-    var FOOT = ".cx9-foot,.tkb-foot", st = new WeakMap();
+    var FOOT = ".cx9-foot,.tkb-foot,.o14 footer", st = new WeakMap();
     var coarse = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
     function S(L) { var s = st.get(L); if (!s) { s = { probe: 0, settle: 0, probing: false }; st.set(L, s); } return s; }
     function layerOf(t) { var L = t && t.closest && t.closest(".tk-layer"); return L && L.querySelector(FOOT) ? L : null; }
     function textish(t) { return !!(t && (t.isContentEditable || t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && !/^(checkbox|radio|button|submit|reset|range|color|file|image|hidden)$/i.test(t.type || "")))); }
     function editable(t) { return !!(t && (textish(t) || t.tagName === "SELECT")); }
     function typingIn(L) { var a = document.activeElement; return !!(a && L.contains(a) && editable(a)); }
-    function kh() { var v = window.visualViewport; return v ? Math.max(0, window.innerHeight - v.height) : 0; }
+    var H0 = 0; window.addEventListener("orientationchange", function () { H0 = 0; });
+    function kh() { var v = window.visualViewport; return v ? Math.max(0, Math.max(H0, window.innerHeight) - v.height) : 0; }
     function measure(L) { var f = L.querySelector(FOOT), fh = f && f.offsetHeight; if (fh && L.__ftH !== fh) { L.__ftH = fh; L.style.setProperty("--ft-h", fh + "px"); } }   // 給 scroll-padding 用：錯誤定位不會停在列後面
     document.addEventListener("scroll", function (e) { var L = e.target; if (L && L.classList && L.classList.contains("tk-layer") && !L.__ftRaf && L.querySelector(FOOT)) L.__ftRaf = requestAnimationFrame(function () { L.__ftRaf = 0; measure(L); }); }, { capture: true, passive: true });
     function kbOn(L, h) { if (!L.classList.contains("ft-kb")) L.classList.add("ft-kb"); if (h > KB && /^(cxd|cxc)$/.test(L.getAttribute("data-layer") || "")) L.style.paddingBottom = (h + 24) + "px"; }   // B398T：鍵盤留白只留在卡包兩頁（B279T 原本就有）；周邊、購票打字中改版面會讓 iOS 游標掉到框外
     /* B398T（CÉON 11/03：「填表時藍色游標會掉到框的下面」）：iOS 在 fixed 捲動層裡，鍵盤升起、欄位被捲到中間（scrollIntoView）之後，
        游標常常停在舊位置。鍵盤穩定、欄位捲完之後把外層捲 1px 再捲回來，逼 iOS 重算游標位置（看不出來，不會改到內容）。 */
-    function caret(L) { var a = document.activeElement; if (!a || !L.contains(a) || !textish(a)) return; var y = L.scrollTop; L.scrollTop = y + 1; requestAnimationFrame(function () { L.scrollTop = y; }); }
+    function caret(L) { var a = document.activeElement; if (!a || !L.contains(a) || !textish(a)) return; L = a.closest(".o14-sc") || L; var y = L.scrollTop; L.scrollTop = y + 1; requestAnimationFrame(function () { L.scrollTop = y; }); }
     function kbOff(L) { var s = S(L); clearTimeout(s.probe); clearTimeout(s.settle); s.probing = false; if (!L.classList.contains("ft-kb")) return; L.classList.remove("ft-kb"); L.style.paddingBottom = ""; }
     function vvCheck() {
       var h = kh(); [].forEach.call(document.querySelectorAll(".tk-layer.ft-kb, .tk-layer.in"), function (L) {
@@ -5315,7 +5322,7 @@ html:not([lang^=zh]) .c14-tx h1{font-size:40px}\
     }
     if (window.visualViewport) { var vvR = 0; visualViewport.addEventListener("resize", function () { cancelAnimationFrame(vvR); vvR = requestAnimationFrame(vvCheck); }); }
     document.addEventListener("focusin", function (e) {
-      var t = e.target, L = layerOf(t); if (!L || !editable(t)) return; var s = S(L); measure(L);
+      var t = e.target, L = layerOf(t); if (!L || !editable(t)) return; var s = S(L); measure(L); H0 = t.closest(".o14") ? Math.max(H0, window.innerHeight) : 0;
       clearTimeout(s.car2); s.car2 = setTimeout(function () { caret(L); }, 750);   // 周邊／卡包聚焦後 320ms 會平滑捲到中間，捲完再修一次游標
       if (kh() > KB) { kbOn(L, kh()); return; }   // 鍵盤已開著（換欄位）
       if (!textish(t) || !coarse) return;   // select、桌機：等可視區真的變矮才藏
