@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta name="robots" content="noindex,nofollow"><!-- test-open.html：測試頁（OPEN、專輯頁、登入；連測試後台）；正式站 index.html 沒動 -->
+<meta name="robots" content="noindex,nofollow"><!-- test-open.html：唯一的測試頁（CÉON 12/23：改的都放同一個網址）。App＋2/14 演唱會售票都在這裡，連測試後台；正式站 index.html 沒動。轉正時：2/14 的部分（ticket-ui-0214-test.js、venue3d-0214.html、shop-assets/concert-0214）要 CÉON 說才搬 -->
 <script>window.SKY_SW = "sw.js"; window.SKY_SW_SCOPE = "./"; window.SKY_PUSH_SRC = "test";</script><!-- B602：推播用哪一支背景程式、訂閱記成哪一群（測試頁記 test；這頁 pushOk 照舊只認 test.html，所以不會訂閱推播） -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
@@ -10025,7 +10025,7 @@ window.ALBUM_SWITCH = {
       card.innerHTML = head + '<h3 id="a2u-t" class="m-t">' + (y === "photo" ? L("頭像還沒存進帳號", "Your photo isn't saved yet") : y ? L("還沒存進帳號", "Not saved to your account yet") : L("要登出嗎？", "Sign out?")) + '</h3><p class="m-s pg-sub">' +
         (y === "email" ? L("現在登出，頭像和暱稱會不見。用 Email 登入一次就會存好。", "Your photo and nickname will be lost if you sign out now. Sign in with email once to save them.") :
          y === "photo" ? L("現在登出，頭像會不見。", "It will be lost if you sign out now.") :
-         y === "net" ? L("網路連不上。現在登出，頭像和暱稱可能會不見。", "We couldn't connect. If you sign out now, your photo and nickname may be lost.") :
+         y === "net" ? osWhoLeft() ? L("網路連不上。現在登出，剛填的姓名、手機可能會不見。", "We couldn't connect. If you sign out now, the name and phone number you just entered may be lost.") : L("網路連不上。現在登出，頭像和暱稱可能會不見。", "We couldn't connect. If you sign out now, your photo and nickname may be lost.") :
          L("用 Email 登入，專輯和設定就會回來。", "Sign in with your email to get your album and settings back.")) + '</p><div class="m-b">' +
         (y === "email" ? bt("outmail", L("用 Email 登入", "Sign in with email"), "pri") : y === "photo" ? bt("outsave", L("存好再登出", "Save and sign out"), "pri") : y === "net" ? bt("outgo", L("再試一次", "Try again"), "pri") : bt("outgo", L("登出", "Sign out"), "pri")) +
         (y ? bt("outnow", L("直接登出", "Sign out anyway"), "m-link") : bt("close", L("先不要", "Not now"), "m-link")) + '</div>';
@@ -10618,6 +10618,7 @@ window.ALBUM_SWITCH = {
   /* B604T：登出（原本 OWN「登出」那段，抽出來給未購帳號區共用，內容不變） */
   function osOutWhy() { return !pfDirty() ? "" : !acctSess() || PF.need ? "email" : PF.askAv ? "photo" : ""; }   /* 還有東西沒存進帳號：是哪一種 */
   function osOutShow(why) { if (a2UnlockEl()) a2UnlockPaint("out", { why: why }); else a2UnlockOpen({ state: "out", why: why, focus: false }); }
+  function osWhoLeft() { try { return !!(JSON.parse(lsGet("tk:who", null) || "null") || {}).q; } catch (e) { return false; } }   /* 購票填的姓名、手機還沒存進帳號 */
   function osOutAsk() { if (PF.out || a2UnlockEl()) return; PF.ask = Date.now(); osOutShow(osOutWhy()); }
   function osSignOut(force) {
     /* B619T：登出前先把頭像、暱稱這些存進帳號，存好才清手機；存不上去就先問，不直接清掉（B625T：改在視窗裡問） */
@@ -10626,17 +10627,17 @@ window.ALBUM_SWITCH = {
     if (!go && (acctSess() || pfDirty())) {
       var ended = false, end = function (ok) {
         if (ended) return; ended = true; PF.out = false; A267.busy = false;
-        if (ok || !pfDirty()) { osSignOut(true); return; }
+        if ((ok || !pfDirty()) && !osWhoLeft()) { osSignOut(true); return; }
         ownSetPaint(); osOutShow(osOutWhy() || "net");
       };
       if (!acctSess()) { end(false); return; }
-      PF.out = true; A267.busy = true; ownSetPaint(); osOutShow("busy"); pfSync(function (ok) { end(ok && !PF.askAv); }); setTimeout(function () { end(false); }, 9000);
+      PF.out = true; A267.busy = true; ownSetPaint(); osOutShow("busy"); pfSync(function (ok) { var fin = function () { end(ok && !PF.askAv); }; if (window.__tkWhoFlush) window.__tkWhoFlush(fin); else fin(); }); setTimeout(function () { end(false); }, 9000);
       return;
     }
     var had = !!acctSess() || !!lsGet(PFK, null);
       /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西） */
     try {
-      [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
+      [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:who", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
       /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
          用 Email 登入（或兌換碼）就全部回來；抽到的卡留著。 */
       [LS.unlock, LS.feedpass, LS.vids, LS.before, OS_AV, OS_NICK, "sky:acardNo", "sky:beta", PFK, PFQ, PFOK].forEach(function (k) { localStorage.removeItem(k); });
@@ -15092,7 +15093,7 @@ window.ALBUM_SWITCH = {
 <h3>二、商品內容</h3>
 <ul>
 <li><strong>數位內容</strong>：數位專輯《THE SKY》NT$299（2026/12/28 起 NT$399）；數位專輯《BEFORE THE SKY》NT$399（2026/12/28 起販售，12/27 以前免費收聽；12/27 以前購買《THE SKY》者可收聽兩張）；全解鎖 NT$799（專輯＋SIGNAL 私訊頻道＋頻道內全部影片）；已購買專輯者升級 NT$500。於本 App 內線上串流，不提供實體載體或檔案下載。</li>
-<li><strong>活動門票</strong>：例如 CHANCE 生日會。日期、地點、票種、座位與入場規則，以購票頁與結帳時同意的《購票須知》為準。</li>
+<li><strong>活動門票</strong>：例如 CHANCE 演唱會。日期、地點、票種與入場規則，以購票頁與結帳時同意的《購票須知》為準。</li>
 <li><strong>實體周邊</strong>：例如 A3 海報組、A3 海報組＋6 號小卡組合。價格、限購數量、現場領取或寄送方式與運費，以周邊購買頁為準。</li>
 </ul>
 <p>其他商品（例如卡包、寫給 Chance 的信），以各自的購買頁說明為準。</p>
@@ -15149,7 +15150,7 @@ window.ALBUM_SWITCH = {
 <h3>3. What we collect</h3>
 <ol>
 <li><strong>Email address</strong> (required: it is how you unlock content and find your tickets)</li>
-<li><strong>Name and mobile number</strong> (when you buy event tickets or merch: for entry checks and to contact you)</li>
+<li><strong>Name and mobile number</strong> (when you buy event tickets or merch: for entry checks and to contact you. The name and number you enter when you buy or accept a concert ticket are saved to your account, so they fill in when you sign in)</li>
 <li><strong>Delivery details</strong> (only if you choose shipping: recipient, address, postcode, country and phone)</li>
 <li><strong>Purchase records</strong> (items, amounts, order numbers, times)</li>
 <li><strong>Ticket and entry records</strong> (seat, ticket number, transfers, entry time)</li>
@@ -15168,10 +15169,10 @@ window.ALBUM_SWITCH = {
 <h3>6. If you don't provide data</h3>
 <p>Without an email address we cannot complete a purchase or send codes and tickets. Without a name and mobile number we cannot sell event tickets or merch; without delivery details we cannot ship.</p>
 <h3>7. Security and browser storage</h3>
-<p>We use HTTPS across the site and access controls; no internet transfer is perfectly secure. The app uses your browser's local storage for unlock status, sign-in, card collection progress and playback preferences. Once you sign in, the account data in section 3 is also saved to your account; the rest stays on your device, and your email and code are only sent to us to check access when you unlock or play paid content.</p>
+<p>We use HTTPS across the site and access controls; no internet transfer is perfectly secure. The app uses your browser's local storage for unlock status, sign-in, card collection progress and playback preferences. Once you sign in, the account data, name and mobile number in section 3 are also saved to your account; the rest stays on your device, and your email and code are only sent to us to check access when you unlock or play paid content.</p>
 <h3>8. Minors</h3>
 <p>Buyers under 18 need consent from a parent or legal guardian.</p>
-<div class="tm-meta">Updated: December 22, 2026</div>` : `<p>依《個人資料保護法》第 8 條規定告知如下。</p>
+<div class="tm-meta">Updated: December 23, 2026</div>` : `<p>依《個人資料保護法》第 8 條規定告知如下。</p>
 <h3>一、蒐集機構</h3>
 <p>夏米爾企業社（統一編號 38472654）</p>
 <h3>二、蒐集目的</h3>
@@ -15187,7 +15188,7 @@ window.ALBUM_SWITCH = {
 <h3>三、個人資料類別</h3>
 <ol>
 <li><strong>電子郵件信箱</strong>（必要，作為解鎖與找回票券的憑證）</li>
-<li><strong>姓名與手機號碼</strong>（購買活動門票或周邊時蒐集，供現場核對與聯繫）</li>
+<li><strong>姓名與手機號碼</strong>（購買活動門票或周邊時蒐集，供現場核對與聯繫；購買或收下演唱會門票時填寫的姓名與手機號碼會存進你的帳號，登入後自動帶出）</li>
 <li><strong>收件資料</strong>（僅選擇寄送時：收件人、地址、郵遞區號、國家、電話）</li>
 <li><strong>購買紀錄</strong>（商品、金額、訂單編號、時間）</li>
 <li><strong>票券與入場紀錄</strong>（座位、票號、轉讓紀錄、入場時間）</li>
@@ -15206,10 +15207,10 @@ window.ALBUM_SWITCH = {
 <h3>六、不提供個人資料的影響</h3>
 <p>未提供電子郵件信箱，將無法完成購買、收取兌換碼或票券；未提供姓名與手機號碼，無法購買活動門票與周邊；未提供收件資料，無法寄送商品。</p>
 <h3>七、資料安全與瀏覽器儲存</h3>
-<p>本營業人採取合理的技術與管理措施保護你的個人資料，包含全站 HTTPS 加密傳輸與存取權限控管；但網際網路傳輸無法保證絕對安全。本 App 使用瀏覽器本機儲存，記錄你的解鎖狀態、登入狀態、抽卡收藏進度與播放偏好；登入後，第三節的「帳號資料」會同時存進你的帳號，其他只存在你的裝置；其中的信箱與兌換碼，只在你解鎖或播放付費內容時傳送至本營業人伺服器驗證。</p>
+<p>本營業人採取合理的技術與管理措施保護你的個人資料，包含全站 HTTPS 加密傳輸與存取權限控管；但網際網路傳輸無法保證絕對安全。本 App 使用瀏覽器本機儲存，記錄你的解鎖狀態、登入狀態、抽卡收藏進度與播放偏好；登入後，第三節的「帳號資料」和姓名、手機號碼會同時存進你的帳號，其他只存在你的裝置；其中的信箱與兌換碼，只在你解鎖或播放付費內容時傳送至本營業人伺服器驗證。</p>
 <h3>八、未成年人</h3>
 <p>未滿 18 歲者購買本服務，應經法定代理人同意。</p>
-<div class="tm-meta">版本日期：2026 年 12 月 22 日</div>`;
+<div class="tm-meta">版本日期：2026 年 12 月 23 日</div>`;
   var RULES_HTML = DOC_EN ? `<h3>1. Your album</h3>
 <p>Your album belongs to the email you bought it with. On any phone or computer, sign in with that email (OWN → "Already bought? Sign in with email"; we email you a 6-digit code) and it opens — no need to buy again. The Home Screen app and Safari keep separate data, so you may need to sign in once in each. Your code still works as a backup if you can't receive email.</p>
 <h3>2. Your tickets</h3>
@@ -15287,7 +15288,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B629T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B631T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15604,7 +15605,7 @@ window.skyServerBuild = (function () {
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
   var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-merch-b-test.js?v=mb9";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=x037070";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
@@ -16060,7 +16061,7 @@ window.skyServerBuild = (function () {
    做法：PLAY 首屏穩定（load＋封面圖完成）後的 idle，用與 SHOP <img> 完全相同的相對網址預載＋解碼首屏 2 張主圖，
    並保留 Image 物件引用（留在記憶體快取，SHOP 重建 <img> 時直接命中）。省流量／2G 跳過；不碰音訊、封面、影片、票務 JS。 */
 (function ShopPrewarm() {
-  var URLS = ["shop-assets/bday-1227/poster-shop-full.webp", "shop-assets/cardpack-v1.webp"];   /* B475T：SHOP 背景換成生日會海報（舊的 portrait.jpg 別的場次才用） */   /* 與 ticket-ui-shop 的 A.portrait／A.merch 相同字串 */
+  var URLS = ["shop-assets/concert-0214/portrait.jpg", "shop-assets/concert-0214/home.jpg", "shop-assets/cardpack-v1.webp"];   /* B475T：SHOP 背景換成生日會海報（舊的 portrait.jpg 別的場次才用） */   /* 與 ticket-ui-shop 的 A.portrait／A.merch 相同字串 */
   var keep = [], started = false;
   function skip() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -19118,4 +19119,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B629T-->
+<!--sky-build:B631T-->
