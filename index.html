@@ -18423,8 +18423,8 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
     w.classList.remove("in"); setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 420);
   }
   function buyOpen(id) {   /* B627T：id＝哪一張專輯（沒給＝THE SKY） */
-    if (buy.el) return;
-    var old = id === "classics";
+    var old = id === "classics", has = function () { try { return window.skyAlbumRule.has(old ? "classics" : "the-sky"); } catch (e) { return false; } };
+    if (buy.el || has()) return;   /* 已經擁有這張 → 不開 */
     var pr = window.skyBuyAlbum ? window.skyBuyAlbum.price() : { cur: "NT$", n: 299 };
     var signed = !!(acct().signedIn && acct().signedIn());
     var w = el("div", "", '<div class="bb-bg"></div><div class="bb-sh" role="dialog" aria-modal="true" aria-labelledby="bb-t"><i class="bb-grab" aria-hidden="true"></i>' +
@@ -18434,6 +18434,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
       '<button type="button" class="bb-in"' + (signed ? " hidden" : "") + '>' + esc(L("已購買？用 Email 登入", "Already bought? Sign in with email")) + '</button></div>');
     w.id = "b604-buy"; w.setAttribute("data-no-translate", "");
     document.body.appendChild(w); buy.el = w;
+    var own = setInterval(function () { if (buy.el !== w) clearInterval(own); else if (has()) { clearInterval(own); buyClose(); } }, 300);   /* 視窗開著時登入解鎖了 → 收起來，不讓買過的人再買一次 */
     requestAnimationFrame(function () { requestAnimationFrame(function () { w.classList.add("in"); }); });
     w.querySelector(".bb-bg").addEventListener("click", buyClose);
     w.querySelector(".bb-x").addEventListener("click", function () { hap(); buyClose(); });
