@@ -6784,6 +6784,7 @@ window.skyAlbumRule = (function () {
     sim = sessionStorage.getItem(SK) || "";
   } catch (e) {}
   function rec(k) { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch (e) { return {}; } }
+  try { var u0 = rec(U); if (u0.product === "before-the-sky") { if (u0.code && !rec(B).code) localStorage.setItem(B, JSON.stringify({ unlocked: true, email: u0.email, code: u0.code, productId: "before-the-sky" })); localStorage.removeItem(U); } } catch (e) {}   /* 舊版畫面把 BEFORE THE SKY 的碼記成 THE SKY → 放回正確的專輯 */
   var R = {
     test: test, sim: sim === "new", testApi: "https://the-sky-ost-api-test.anthonywen0693.workers.dev", denied: false, KEY: B,
     on: function () { return R.sim || Date.now() >= AT; },
@@ -8773,11 +8774,11 @@ window.ALBUM_SWITCH = {
         fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", back: backTo, rule: sim ? "new" : undefined }),   /* PAY1：付完款回到同一頁（主站白名單） */
+          body: JSON.stringify({ productKey: productKey, email: email, name: name || "", amt: ctl.amt, back: backTo, rule: sim ? "new" : undefined }),   /* PAY1：付完款回到同一頁（主站白名單） */
           signal: ac ? ac.signal : undefined
         }).then(function (r) {
           if (dead()) throw { gone: 1 };
-          if (r.status >= 400 && r.status < 500) return r.json().catch(function () { return null; }).then(function (j) { throw { http: 1, msg: j && j.message }; });
+          if (r.status >= 400 && r.status < 500) return r.json().catch(function () { return null; }).then(function (j) { throw { http: 1, msg: j && j.message, price: j && j.error === "price_changed" ? j.price : 0 }; });
           if (!r.ok) throw { net: 1 };
           return r.text();
         }).then(function (html) {
@@ -8794,7 +8795,7 @@ window.ALBUM_SWITCH = {
         }).catch(function (er) {
           clearTimeout(tmo);
           if (dead() || (er && er.gone)) return;               /* 已返回／已逾時／已作廢（含 AbortError）：什麼都不做 */
-          ctl.fail(er && er.http ? "http" : "net", er && er.msg);
+          ctl.fail(er && er.price ? "price" : er && er.http ? "http" : "net", er && (er.price || er.msg));
         });
       } catch (e) { clearTimeout(tmo); if (!dead()) ctl.fail("net"); }
       return;
@@ -11395,8 +11396,14 @@ window.ALBUM_SWITCH = {
     s.innerHTML = html || ""; s.hidden = !html;
     if (html) { try { s.scrollIntoView({ block: "nearest", behavior: a2Reduce() ? "auto" : "smooth" }); } catch (e) {} }
   }
+  /* 專輯價錢變了（結帳頁開著跨過 12/28 0 點）：先把畫面改成現在的價錢，請他看過再按一次，不直接送出 */
+  function a2CkPrice(n) {
+    var en = window.SKY_LANG === "en", p = a2CkEl().querySelector(".ck-pr"), m = (A276.o.cur || "NT$") + n; A276.o.price = n; if (p) p.textContent = m; a2CkBtnReset();
+    a2CkStatus('<p class="ck-st-t">' + (en ? "The price is now " + m : "金額更新為 " + m) + '</p><p>' + (en ? "The album price changed on Dec 28. You have not been charged. Tap again to continue." : "專輯價格從 12/28 起調整。還沒有扣款，確認後再按一次前往付款。") + '</p>');
+  }
   function a2CkFail(kind, msg) {
     A276.busy = false; A276.att = (A276.att || 0) + 1;   /* 這次的請求作廢：晚到的回應不會再 submit */
+    if (kind === "price") { a2CkPrice(msg); return; }
     if (kind === "http") {   /* 後端明確拒絕（例如停售、售完）：照後端訊息說，不重送；狀態框只有文字，返回用頂部那顆 */
       a2CkBtnReset();
       a2CkStatus('<p class="ck-st-t">暫時無法前往付款</p><p>' + esc(msg || "請稍後再試。") + '</p>');
@@ -11440,6 +11447,7 @@ window.ALBUM_SWITCH = {
     else a2CkErr("c", "");
     if (!ok) { var first = !$("ck-err-e").hidden ? $("ck-e") : $("ck-c"); try { first.scrollIntoView({ block: "center", behavior: a2Reduce() ? "auto" : "smooth" }); } catch (e) {} try { first.focus({ preventScroll: true }); } catch (e) {} return; }   /* B335T（P2-10）：焦點到第一個錯誤欄位 */
     if (A276.o.preview) { a2CkStatus('<p class="ck-st-t">預覽</p><p>不會前往付款，也不會建立訂單。</p>'); return; }
+    if (/^(the-sky-album|before-the-sky)$/.test(A276.o.pk) && window.skyAlbumRule.price() > Number(A276.o.price)) { a2CkPrice(window.skyAlbumRule.price()); return; }
     a2CkStatus("");
     lsSet(NS + ":lastemail", v);   /* 與原本 askEmail 相同：記住，下次不用再打 */
     A276.busy = true;
@@ -11448,7 +11456,7 @@ window.ALBUM_SWITCH = {
        15 秒內沒拿到完整回應＝逾時：中止請求、不走備用 GET、不自動重送，由使用者決定「再試一次」或「返回」 */
     var att = (A276.att = (A276.att || 0) + 1);
     goEcpay(A276.o.pk, v, "", {
-      ms: 15000,
+      ms: 15000, amt: A276.o.price,
       live: function () { return A276.att === att && !!a2CkEl(); },
       fail: function (k, msg) { if (A276.att === att && a2CkEl()) a2CkFail(k, msg); }
     });
@@ -15288,7 +15296,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B631T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B632T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -19119,4 +19127,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B631T-->
+<!--sky-build:B632T-->
