@@ -324,6 +324,7 @@ async function api(path, opt = {}, timeout = 5000) {
 /* ===== 連線：navigator.onLine 不準，實際問一次後台 ===== */
 function setNet(s) {
   const was = netState; netState = s;
+  if (was === "down" && s === "ok" && keyState !== "wait" && $("screen-check").classList.contains("active")) setTimeout(runCheck, 0);   /* 12/24：網路回來，確認頁自己重新確認 */
   if (was === "down" && s === "ok" && keyUnverified) setTimeout(rosterRefresh, 0);   /* B565T：網路回來就檢查離線時打的鑰匙 */
   renderKey();
   const p = $("netPill"), b = $("netBar");
@@ -331,10 +332,10 @@ function setNet(s) {
   b.textContent = DEMO ? "DEMO · 本機模擬" : s === "ok" ? "連線正常・可以掃碼" : s === "down" ? (mode === "pk" ? "網路中斷・先不要交付" : offlineBlock() ? "網路中斷・暫停放行" : "網路中斷・離線人工核對") : "連線確認中";   /* B485T */ b.className = "netbar" + (DEMO ? " checking" : s === "ok" ? "" : s === "down" ? " down" : " checking");
   renderCheck();
 }
-async function probe() {
+const noNet = () => !navigator.onLine && netState !== "ok";   /* 12/24：App 裡開的網頁有時明明有網路卻回報沒有 → 後台問得到就算有網路 */
+async function probe(ms = 4000) {
   if (DEMO) { modesOn(true, true); setNet("ok"); return "ok"; }
-  if (!navigator.onLine) { setNet("down"); return "down"; }
-  try { const j = await api("/ticket/ping", { cache: "no-store" }, 4000); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
+  try { const j = await api("/ticket/ping", { cache: "no-store" }, ms); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
   return netState;
 }
 window.addEventListener("online", () => { probe().then(() => syncQueue()); }); window.addEventListener("offline", () => setNet("down"));
@@ -352,6 +353,7 @@ function init() {
   $("event").addEventListener("change", () => { curEvent = $("event").value; localStorage.setItem(LS.ev, curEvent || ""); runCheck(); });
   renderPend(); renderQueue(); renderDups(); probe();
   setInterval(() => { if (!document.hidden) probe(); }, 10000);
+  if (staffBy() && (DEMO || localStorage.getItem(LS.key))) { go("check"); runCheck(); }   /* 12/24：登入成功過一次，之後打開直接到主頁 */
   setInterval(syncQueue, 20000);
 }
 
@@ -396,6 +398,7 @@ function checkMsg(t) { const m = $("checkMsg"); m.textContent = t || ""; m.class
 async function runCheck() {
   const run = ++checkRun; keyState = "wait"; checkMsg(""); $("btnStart").disabled = true; renderCheck();
   await probe(); if (run !== checkRun) return;
+  if (netState !== "ok") { await probe(8000); if (run !== checkRun) return; }   /* 12/24：第一次慢，再多等一次才說中斷 */
   if (netState !== "ok") {   /* B485T：沒網路時改用手機裡存的名單（入場開始後下載的）離線人工核對 */
     if (!curEvent) { curEvent = localStorage.getItem(LS.ev) || ""; if (curEvent) $("evRow").style.display = "none"; }   /* B563T：斷線時重新整理（或 iPhone 自己把分頁重載），場次還沒載到就是空的 → 手機裡明明有名單卻說「沒有名單」。改用上次選的場次去找名單 */
     if (!roster || !roster.event || roster.event.id !== curEvent) roster = rosterLoad(curEvent);
@@ -581,7 +584,7 @@ async function handleCode(text) {
     return show("info", "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR", "", null, "");
   }
   if (DEMO) { if (!/^DEMO-/.test(p.id)) return show("stop", "DEMO 練習模式", "不能驗真票", "這支手機開的是練習用的畫面。請改開正式的掃票機網址，再掃這張票。", null, p.id); return applyResult(demoCheck(p), p.id, ""); }   /* B473T：練習模式掃到真票要講清楚，不能顯示「查無此票」 */
-  if (!navigator.onLine || netState === "down") { if (Date.now() - probeKick > 3000) { probeKick = Date.now(); probe(); } setNet("down"); return offlineFlow(p, text, false); }   /* B565T：已經知道沒網路就不用等 4 秒，直接離線人工核對；背景再問一次網路回來了沒 */
+  if (noNet() || netState === "down") { if (Date.now() - probeKick > 3000) { probeKick = Date.now(); probe(); } setNet("down"); return offlineFlow(p, text, false); }   /* B565T：已經知道沒網路就不用等 4 秒，直接離線人工核對；背景再問一次網路回來了沒 */
   if (offDone(p.id)) return;   /* B563T */
   const op = opFor(p.id), hadPend = pend().some((x) => x.id === p.id), body = JSON.stringify({ staffKey: key(), qr: text, eventId: curEvent, op, dev: devId(), by: staffBy() }); let j, retried = false;
   for (let i = 0; i < 2; i++) {   /* B565T：等 2 秒沒回應就用同一個 op 再送一次（總共還是 4 秒）。同一個 op 後台只算一次 */
@@ -660,11 +663,11 @@ let syncing = false;
 function queueDrop(sent) { const ks = sent.map((x) => JSON.stringify(x)); localStorage.setItem(LS.queue, JSON.stringify(queue().filter((x) => { const i = ks.indexOf(JSON.stringify(x)); if (i < 0) return true; ks.splice(i, 1); return false; }))); }
 /* 補傳：每批最多 10 筆（B563T，原本 100）；後台回 processed＝處理了前幾筆，只移除那幾筆（舊後台沒有 processed＝整批都處理了），還有剩就送下一批 */
 async function syncQueue() {
-  if (DEMO || syncing || !navigator.onLine) return; if (!queue().length || !key()) return;
+  if (DEMO || syncing || noNet()) return; if (!queue().length || !key()) return;
   syncing = true;
   let rounds = 0;
   try {
-    while (navigator.onLine && rounds++ < 50) {
+    while (!noNet() && rounds++ < 50) {
       const q = queue(); if (!q.length) break;
       if (q[0].tid) {   /* B485T：離線手動放行（沒有 QR）→ 用票號補傳，一次一筆 */
         const it = q[0]; let r;
@@ -717,7 +720,7 @@ async function manualSearch() {
   const q = $("manualId").value.trim(); if (!q) return;
   $("manualMsg").textContent = ""; $("manualList").innerHTML = "";
   if (DEMO) { const Q = q.toUpperCase(), ql = q.toLowerCase(); return manualRender(DEMO_T.filter((t) => t.id === Q || t.id.endsWith("-" + Q) || t.n.toLowerCase().includes(ql) || t.p4 === q || t.seatName === Q.replace(/\s+/g, "")).map((t) => ({ id: t.id, name: t.n, owner: t.o, p4: t.p4, seat: String(t.sn).padStart(3, "0"), seatName: t.seatName, status: demoUsed.has(t.id) ? "used" : t.s }))); }
-  if (!navigator.onLine || netState === "down") { setNet("down"); return manualOffline(q); }
+  if (noNet() || netState === "down") { setNet("down"); return manualOffline(q); }
   $("manualMsg").textContent = "查詢中…";
   let j; const run = ++manualRun;   /* B563T */
   try { j = await api("/ticket/lookup", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, q }) }, 6000); }
@@ -743,7 +746,7 @@ async function manualCheckin() {
   const id = x.id;
   $("manualSheet").classList.remove("show"); manualConfirmHide();
   if (DEMO) { const i = DEMO_T.findIndex((t) => t.id === id); return i < 0 ? show("bad", "不可入場", "請找主管協助", "查無此票", null, id) : handleCode(demoQrOf(i)); }
-  if (x.off || !navigator.onLine) { setNet("down"); if (x.status !== "valid") { lastCode = ""; return show("stop", "網路中斷", "暫停放行・請通知主管", "還沒問到後台。恢復連線後再查一次這張票。", null, id); }   /* 12/18：「已入場＋待確認」的票只能問後台，剛好斷線就暫停，不能離線放行 */ if (offlineBlock()) return stopped(id); return offlineAdmit({ id, op: opFor(id), who: x }); }   /* B485T：離線查到、核對過的，直接離線放行 */
+  if (x.off || noNet()) { setNet("down"); if (x.status !== "valid") { lastCode = ""; return show("stop", "網路中斷", "暫停放行・請通知主管", "還沒問到後台。恢復連線後再查一次這張票。", null, id); }   /* 12/18：「已入場＋待確認」的票只能問後台，剛好斷線就暫停，不能離線放行 */ if (offlineBlock()) return stopped(id); return offlineAdmit({ id, op: opFor(id), who: x }); }   /* B485T：離線查到、核對過的，直接離線放行 */
   const how = "可能已經核銷。請重新查這張票，看狀態再決定。";
   if (offDone(id, x)) return;   /* B563T：跟掃碼一樣，這支手機離線放行過、還沒補傳完的票不再放第二次 */
   const op = opFor(id); busy = true;   /* B473T：手動放行也帶 op（逾時後再放行或重掃不會變成「已使用」）；送出期間鏡頭不收票，結果不會互相蓋掉 */
@@ -785,7 +788,7 @@ async function pkScan(text) {
   const p = parse(text);
   if (!p) return pkShow("info", "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR");
   if (DEMO) return pkAnswer(demoPk(p));
-  if (!navigator.onLine || netState === "down") { probe(); return pkDown(); }
+  if (noNet() || netState === "down") { probe(); return pkDown(); }
   let j; try { j = await api("/ticket/pickup/find", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, qr: text, dev: devId() }) }, 8000); } catch (e) { setNet("down"); return pkDown(); }
   return pkAnswer(j);
 }
@@ -845,7 +848,7 @@ async function floorLoad() {
   try { j = DEMO ? demoFloor() : await api("/ticket/floor", { method: "POST", cache: "no-store", body: JSON.stringify({ staffKey: key(), eventId: ev }) }, 15000); } catch (e) {}
   if (run !== floorRun || ev !== curEvent) return;
   if (j && j.ok && j.tickets) { floor = j; floor.ev = ev; floorGot = Date.now(); floorErr = ""; }
-  else floorErr = j && (j.error === "forbidden" || j.__http === 403) ? "現場鑰匙失效，請重新登入。" : navigator.onLine ? "現在連不上後台。" : "現在沒有網路。";
+  else floorErr = j && (j.error === "forbidden" || j.__http === 403) ? "現場鑰匙失效，請重新登入。" : !noNet() ? "現在連不上後台。" : "現在沒有網路。";
   floorPaint();
 }
 const floorPk = () => (floor.orders || []).filter((o) => o.mode === "pickup" && o.status !== "refunded");
