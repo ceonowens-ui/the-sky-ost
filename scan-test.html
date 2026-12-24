@@ -122,6 +122,18 @@ body.pk .modes button.on{background:#2f6fd0;color:#fff}body.pk .inonly{display:n
 .btn.mrow{padding-top:14px;padding-bottom:14px;gap:5px}.btn.mrow b{font-size:27px;line-height:1.25;font-weight:800;color:var(--cream)}.btn.mrow span.big{font-size:20px;font-weight:700;color:var(--cream)}.btn.mrow span{font-size:16px}
 #manualConfirm .mc b,#mcName{display:block;font-size:36px;line-height:1.2;font-weight:800}#mcLine{font-size:22px;font-weight:700;line-height:1.45}#mcSt{font-size:18px}
 @media(max-height:700px){.ovbrand{display:none}.overlay.stop .ovicon,.overlay.stop .ovicon svg{height:44px!important}.overlay .ov p#ovLine1{font-size:18px;line-height:1.35}.overlay:not(.pk) .ovicon,.overlay.pk .ovicon{width:50px;height:50px;font-size:30px}.ov h2{margin-top:6px!important}.pbox,.pcells,.seatbox{margin-top:9px}.seatbox{padding:6px 12px 8px}.ov .seat{font-size:46px}}
+/* 現場狀況：只能看。格子裡不放號碼（放了會太小），點格子看大字 */
+.modes.three{grid-template-columns:1fr 1fr 1.25fr}.modes.three button{font-size:19px;padding:0 4px}
+#floor{display:none}body.st #floor{display:block}body.st #reader{height:0!important;min-height:0!important;margin:0;overflow:hidden;opacity:0}body.st #btnManual,body.st .who,body.st .mini,body.st .last,body.st #camErr,body.st #netBar,body.st #wakeTip{display:none!important}body.st .modes button.on{background:#f4ecd9;color:#17120a}
+.fstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.fstats div{padding:12px 8px 14px;border:1px solid rgba(244,236,217,.28);border-radius:16px;background:#141414;text-align:center;color:#d9cfba;font-size:18px;font-weight:650;line-height:1.35}.fstats b{display:block;font-size:clamp(50px,15.5vw,64px);line-height:1.08;font-weight:800;color:#fff;font-variant-numeric:lining-nums tabular-nums}
+.fnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:17px;line-height:1.4;color:#d9cfba}.fnote button{flex:none;min-height:46px;padding:0 18px;border:1px solid rgba(244,236,217,.4);border-radius:12px;background:none;color:var(--cream);font-size:18px;font-weight:700}
+.fold{display:none;margin-top:10px;padding:14px;border-radius:14px;background:#f2c230;color:#1a1300;font-size:19px;font-weight:750;line-height:1.4}.fold.show{display:block}
+.fh{margin:22px 0 8px;font-size:23px;font-weight:800;color:var(--cream)}.fkey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:18px;font-weight:650;color:var(--cream)}.fkey span{display:flex;align-items:center;gap:7px}.fkey i{width:20px;height:24px;border-radius:5px}
+.fkey i.in,.fmap button.in{background:#2fae55}.fkey i.no,.fmap button.no{background:#f0dcae}.fkey i.none,.fmap button.none{background:#1b1b1b;box-shadow:inset 0 0 0 1px #4d4a44}
+.fscreen{margin:14px 34px 10px;padding:3px 0;border-radius:6px;background:#3a3a3a;color:#fff;font-size:17px;font-weight:650;text-align:center}
+.fmap{margin:0 -10px}.frow{display:grid;grid-template-columns:25px repeat(var(--n),1fr);gap:2px;margin-bottom:4px}.frow>b{font-size:17px;line-height:32px;font-weight:700;color:#d9cfba;text-align:center}.fmap button{min-width:0;height:32px;padding:0;border:0;border-radius:5px;cursor:pointer}.fmap button.sel{outline:3px solid #fff;outline-offset:1px}
+.prow{margin-top:10px;padding:14px 16px;border:1px solid rgba(244,236,217,.28);border-radius:16px;background:#141414;font-size:18px;line-height:1.45;color:#d9cfba}.prow b{display:block;font-size:27px;line-height:1.25;font-weight:800;color:#fff;overflow-wrap:anywhere}.prow em{display:block;font-style:normal;font-size:20px;font-weight:700;color:var(--cream)}.prow.ok{border-color:#2fae55}.prow strong{display:block;margin-top:4px;font-size:20px;color:#f0dcae}.prow.ok strong{color:#6fdc8f}
+#floorSheet .sheetbox{text-align:center}.fseat{font-size:24px;font-weight:750;color:#d9cfba}.fst{display:inline-block;margin:10px 0 12px;padding:9px 20px;border-radius:999px;font-size:22px;font-weight:800;background:#f0dcae;color:#1a1300}.fst.in{background:#2fae55;color:#fff}.fst.none{background:#333;color:#fff}#fPhone{margin:8px 0 14px;font-size:26px;font-weight:750;color:#fff}#fPk .prow{text-align:left}
 details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);cursor:pointer}
 </style>
 </head>
@@ -168,13 +180,22 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
   <!-- 3 掃碼 -->
   <section id="screen-scan" class="screen">
     <div class="scanhead"><button class="backbtn" onclick="stopScan()" aria-label="結束掃碼">‹</button><span id="scanTitle">掃描入場碼</span></div>
-    <div class="modes" id="modes" style="display:none"><button id="mIn" class="on" aria-pressed="true" onclick="setMode('in')">入場</button><button id="mPk" aria-pressed="false" onclick="setMode('pk')">領周邊</button></div>
+    <div class="modes" id="modes" style="display:none"><button id="mIn" class="on" aria-pressed="true" onclick="setMode('in')">入場</button><button id="mPk" aria-pressed="false" onclick="setMode('pk')">領周邊</button><button id="mSt" style="display:none" aria-pressed="false" onclick="setMode('st')">現場狀況</button></div>
     <div class="netbar checking" id="netBar" role="status">連線確認中</div>
     <button class="pendbar" id="pendBar" onclick="openManual()"></button>
     <!-- B565T：重複入場紅條、鑰匙提示、不自動鎖定提示 -->
     <div class="dupbar" id="dupBar" role="alert"><span id="dupText"></span><button class="btn" onclick="dupAck()">知道了</button></div>
     <button class="pendbar" id="keyBar" onclick="keyBarGo()"></button>
     <button class="pendbar" id="wakeTip" onclick="this.classList.remove('show')">請把手機設成不自動鎖定（設定 → 螢幕顯示與亮度 → 自動鎖定 → 永不）。按這裡關掉。</button>
+    <div id="floor">
+      <div class="fstats"><div>已入場<b id="fIn">–</b><span id="fAll"></span></div><div>周邊已領<b id="fPd">–</b><span id="fPa"></span></div></div>
+      <div class="fold" id="fOld" role="alert"></div>
+      <div class="fnote"><span id="fAt">讀取中…</span><button onclick="floorLoad()">更新</button></div>
+      <div id="fBody" style="display:none">
+        <div class="fh">座位</div><div class="fkey" id="fKey"></div><div class="fscreen">銀幕</div><div class="fmap" id="fMap"></div><div class="fnote" id="fNoSeat"></div>
+        <div class="fh" id="fPkH">周邊</div><div id="fList"></div>
+      </div>
+    </div>
     <div id="reader"></div>
     <div class="camerr" id="camErr"><div class="msgbox show" id="camMsg"></div><button class="btn line" onclick="startCamera(true)">重開相機</button></div>
     <button class="btn line" id="btnManual" style="margin-top:14px" onclick="mode==='pk'?pkOpen():openManual()">手動查票</button>
@@ -206,6 +227,10 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
   <div class="row"><input id="pkQ" placeholder="領取碼／姓名／手機末 4 碼" autocomplete="off" onkeydown="if(event.key==='Enter')pkSearch()" /></div>
   <button class="btn primary" onclick="pkSearch()">查詢</button><div class="last" id="pkMsg"></div><div id="pkList"></div>
   <button class="btn ghost" onclick="pkClose()">取消</button></div></div>
+
+<!-- 現場狀況：點座位看是誰。只能看 -->
+<div class="sheet" id="floorSheet" onclick="if(event.target===this)floorClose()"><div class="sheetbox"><div class="fseat" id="fSeat"></div><div class="fst" id="fSt"></div><div class="pname" id="fName"></div><div id="fPhone"></div><div id="fPk"></div>
+  <div class="grid2" style="margin-top:14px"><button class="btn" onclick="floorStep(-1)">‹ 左邊</button><button class="btn" onclick="floorStep(1)">右邊 ›</button></div><button class="btn ghost" onclick="floorClose()">關閉</button></div></div>
 
 <!-- Demo QR -->
 <div class="sheet" id="qrSheet" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheetbox" style="text-align:center"><!-- B563T：拿掉小字英文標 Demo Ticket --><h3 id="qrTitle">測試票</h3>
@@ -272,9 +297,9 @@ function setNet(s) {
   renderCheck();
 }
 async function probe() {
-  if (DEMO) { modesOn(true); setNet("ok"); return "ok"; }
+  if (DEMO) { modesOn(true, true); setNet("ok"); return "ok"; }
   if (!navigator.onLine) { setNet("down"); return "down"; }
-  try { const j = await api("/ticket/ping", { cache: "no-store" }, 4000); if (j && j.ok) modesOn(!!j.scanPick); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
+  try { const j = await api("/ticket/ping", { cache: "no-store" }, 4000); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
   return netState;
 }
 window.addEventListener("online", () => { probe().then(() => syncQueue()); }); window.addEventListener("offline", () => setNet("down"));
@@ -451,7 +476,7 @@ function camDead() {
   return !tr || tr.readyState === "ended" || v.paused || v.ended;
 }
 function camWatch() {
-  if (document.hidden || camBusy || !camOn || !$("screen-scan").classList.contains("active")) return;
+  if (mode === "st" || document.hidden || camBusy || !camOn || !$("screen-scan").classList.contains("active")) return;
   if (Date.now() - camAt < 4000) return;   /* 剛開好先不檢查，避免一直重開 */
   if (camDead()) { camAt = Date.now(); startCamera(true); }
 }
@@ -462,7 +487,7 @@ async function stopScan() { wakeOff();   /* B565T */ try { if (scanner && camOn)
 async function onScan(text) {
   const now = Date.now();
   if (!$("screen-scan").classList.contains("active")) return;   /* B563T：不在掃碼畫面就不收票 */
-  if (ovOpen || busy || $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show") || (text === lastCode && now - lastAt < 6000)) return;   /* B473T：手動查票開著時鏡頭不收票 */   /* 結果還在畫面上不收新票；同一張留在鏡頭前不算重掃 */
+  if (mode === "st" || ovOpen || busy || $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show") || (text === lastCode && now - lastAt < 6000)) return;   /* B473T：手動查票開著時鏡頭不收票 */   /* 結果還在畫面上不收新票；同一張留在鏡頭前不算重掃 */
   lastCode = text; lastAt = now; busy = true; $("reader").classList.add("asking");   /* B565T：一掃到就在鏡頭上顯示「查詢中…」 */
   try { await (mode === "pk" ? pkScan(text) : handleCode(text)); } finally { $("reader").classList.remove("asking"); setTimeout(() => { busy = false; }, 600); }
 }
@@ -686,12 +711,13 @@ async function manualCheckin() {
 /* ===== 領周邊（CÉON 12/24） =====
    掃的是同一張入場 QR。只查周邊、只記領取：不會把票變成已入場，也不看入場時間。
    一定要先按「確認領取」、畫面變綠色，才把東西交給對方；兩支手機同時按，後台只會讓一支變綠色。 */
-function modesOn(on) { $("modes").style.display = on ? "" : "none"; if (!on && mode === "pk") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
+function modesOn(on, fl) { $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
 function setMode(m) {
-  mode = m === "pk" ? "pk" : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = "";
-  document.body.classList.toggle("pk", mode === "pk");
-  for (const [id, k] of [["mIn", "in"], ["mPk", "pk"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
-  $("scanTitle").textContent = mode === "pk" ? "領周邊" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
+  mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = "";
+  document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
+  for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
+  $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "現場狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
+  if (mode === "st") { floorPaint(); floorLoad(); } else { floorClose(); setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
   ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
@@ -766,6 +792,67 @@ async function pkSearch() {
   $("pkList").innerHTML = L.map((o, i) => '<button class="btn mrow" onclick="pkAt(' + i + ')"><b>' + esc(o.name || NO_NAME) + '</b><span class="big">' + esc(o.p4 ? "手機末 " + o.p4 : NO_PHONE) + '</span><span class="big">' + esc((o.items || []).join("、")) + "</span><span>" + esc(["領取碼 " + o.code, o.status === "refunded" ? "已退款" : o.mode === "ship" ? "寄送" : o.pickedAt ? "已領取" : "待領取"].filter(Boolean).join(" · ")) + "</span></button>").join("");
 }
 function pkAt(i) { const o = (pkSearch.list || [])[i]; if (!o) return; pkClose(); pkAnswer({ ok: true, orders: [o] }); }
+/* ===== 現場狀況（CÉON 12/24）：入場幾張、座位、周邊領了沒。只讀，不能改票。每 20 秒自己更新；連不上就寫清楚是幾點的資料 ===== */
+let floor = null, floorErr = "", floorRun = 0, floorSel = "", floorGot = 0;
+const floorOn = () => mode === "st" && $("screen-scan").classList.contains("active");
+const twS = (ms) => tw(ms).split(" ")[1] + ":" + String(new Date(ms).getUTCSeconds()).padStart(2, "0");
+async function floorLoad() {
+  const run = ++floorRun, ev = curEvent; $("fAt").textContent = "更新中…"; let j = null;
+  try { j = DEMO ? demoFloor() : await api("/ticket/floor", { method: "POST", cache: "no-store", body: JSON.stringify({ staffKey: key(), eventId: ev }) }, 15000); } catch (e) {}
+  if (run !== floorRun || ev !== curEvent) return;
+  if (j && j.ok && j.tickets) { floor = j; floor.ev = ev; floorGot = Date.now(); floorErr = ""; }
+  else floorErr = j && (j.error === "forbidden" || j.__http === 403) ? "現場鑰匙失效，請重新登入。" : navigator.onLine ? "現在連不上後台。" : "現在沒有網路。";
+  floorPaint();
+}
+const floorPk = () => (floor.orders || []).filter((o) => o.mode === "pickup" && o.status !== "refunded");
+function floorPaint() {
+  if (floor && floor.ev !== curEvent) { floor = null; floorErr = ""; }
+  const late = floor && Date.now() - floorGot > 60000, old = floorErr || (late ? "超過 1 分鐘沒有更新。" : "");
+  $("fOld").classList.toggle("show", !!old); $("fOld").textContent = old ? old + (floor ? "下面是 " + tw(floor.at) + " 的資料，不是最新的。" : "還沒有資料可以看。") : "";
+  $("fAt").textContent = floor ? twS(floor.at) + " 更新，會自動更新" : floorErr ? "還沒讀到資料" : "讀取中…"; $("fBody").style.display = floor ? "" : "none";
+  if (!floor) { for (const i of ["fIn", "fPd"]) $(i).textContent = "–"; $("fAll").textContent = $("fPa").textContent = ""; return; }
+  const T = floor.tickets, inn = T.filter((t) => t.s === "used").length, pk = floorPk(), done = pk.filter((o) => o.pickedAt), open = pk.filter((o) => !o.pickedAt), ship = floor.orders.filter((o) => o.mode === "ship" && o.status !== "refunded").length;
+  $("fIn").textContent = inn; $("fAll").textContent = "共 " + T.length + " 張票"; $("fPd").textContent = done.length; $("fPa").textContent = "現場領共 " + pk.length + " 筆";
+  const M = floor.map, by = {}; for (const t of T) if (t.seat) by[t.seat] = t; floor.by = by;
+  const seats = M ? Object.values(M.rows).reduce((a, r) => a + r.length, 0) : 0, sat = Object.keys(by).length;
+  $("fKey").innerHTML = '<span><i class="in"></i>已入場 ' + inn + '</span><span><i class="no"></i>還沒到 ' + (T.length - inn) + "</span>" + (M ? '<span><i class="none"></i>沒有人坐 ' + (seats - sat) + "</span>" : "");
+  if (M) {
+    const keys = Object.keys(M.rows).sort((a, b) => a - b), max = Math.max(...keys.map((k) => Math.max(...M.rows[k])));
+    $("fMap").style.setProperty("--n", max);
+    $("fMap").innerHTML = keys.map((k) => { let h = '<div class="frow"><b>' + esc(k) + "</b>"; for (let n = 1; n <= max; n++) { const id = k + "-" + n, t = by[id]; h += M.rows[k].includes(n) ? '<button class="' + (t ? t.s === "used" ? "in" : "no" : "none") + (id === floorSel ? " sel" : "") + '" aria-label="' + esc((M.rowName[k] || k) + n + (t ? t.s === "used" ? " 已入場" : " 還沒到" : " 沒有人坐")) + '" onclick="floorSeat(\'' + id + '\')"></button>' : "<span></span>"; } return h + "</div>"; }).join("");
+  } else $("fMap").innerHTML = '<div class="fnote">這一場沒有座位圖。</div>';
+  const no = M ? T.filter((t) => !t.seat).length : 0; $("fNoSeat").textContent = no ? "另外有 " + no + " 張票沒有座位。" : ""; $("fNoSeat").style.display = no ? "" : "none";
+  $("fPkH").textContent = "周邊：還沒領 " + open.length + " 筆"; done.sort((a, b) => String(b.pickedAt).localeCompare(String(a.pickedAt)));
+  $("fList").innerHTML = open.concat(done).map((o) => floorRow(o)).join("") + (pk.length ? "" : '<div class="fnote">沒有現場領的周邊。</div>') + (ship ? '<div class="fnote">另外有 ' + ship + " 筆是寄送的，沒有算在裡面。</div>" : "");
+  if (floorSel) floorSeat(floorSel, true);
+}
+const floorState = (o) => o.status === "refunded" ? "已退款，不用給" : o.mode === "ship" ? "寄送，不用現場給" : o.pickedAt ? "已領取 " + tw(o.pickedAt) + (o.pickedBy ? "・" + o.pickedBy + " 交付" : "") : "還沒領";
+function floorRow(o, seat) {
+  const where = [...new Set((o.tix || []).map((id) => (floor.tickets.find((t) => t.id === id) || {}).seatName).filter(Boolean))].join("、");
+  return '<div class="prow' + (o.mode === "pickup" && o.pickedAt ? " ok" : "") + '">' + (seat ? "" : "<b>" + esc(o.name || NO_NAME) + "</b><em>" + esc([o.p4 ? "手機末 " + o.p4 : NO_PHONE, where].filter(Boolean).join(" · ")) + "</em>") + "<em>" + esc((o.items || []).join("、")) + "</em>領取碼 " + esc(o.code) + "<strong>" + esc(floorState(o)) + "</strong></div>";
+}
+function floorSeat(id, keep) {
+  if (!floor || !floor.map) return; floorSel = id; const [r, n] = id.split("-"), t = floor.by[id];
+  $("fSeat").textContent = "座位 " + (floor.map.rowName[r] || r) + n; $("fSt").className = "fst" + (t ? t.s === "used" ? " in" : "" : " none"); $("fSt").textContent = t ? t.s === "used" ? "已入場" + (t.at ? " " + tw(t.at) : "") : "還沒到" : "沒有人坐";
+  $("fName").style.display = $("fPhone").style.display = t ? "" : "none"; if (t) { nameTo($("fName"), t.n); $("fPhone").textContent = t.p4 ? "手機末 4 碼 " + t.p4 : NO_PHONE; }
+  const L = t ? floor.orders.filter((o) => (o.tix || []).includes(t.id)) : []; $("fPk").innerHTML = !t ? '<div class="prow">這個位子沒有票。</div>' : L.length ? L.map((o) => floorRow(o, true)).join("") + (L[0].tix.length > 1 ? '<div class="fnote">這個人名下有 ' + L[0].tix.length + " 張票，周邊只領一次。</div>" : "") : '<div class="prow"><em>沒有買周邊</em></div>';
+  $("fMap").querySelectorAll("button.sel").forEach((b) => b.classList.remove("sel")); const b = $("fMap").querySelector('button[onclick*="\'' + id + '\'"]'); if (b) b.classList.add("sel");
+  if (!keep) { $("floorSheet").classList.add("show"); $("floorSheet").querySelector(".sheetbox").scrollTop = 0; }
+}
+function floorStep(d) { const [r, n] = floorSel.split("-"), L = (floor && floor.map.rows[r]) || [], i = L.indexOf(Number(n)) + d; if (L[i] != null) floorSeat(r + "-" + L[i]); }
+function floorClose() { floorSel = ""; $("floorSheet").classList.remove("show"); $("fMap").querySelectorAll("button.sel").forEach((b) => b.classList.remove("sel")); }
+setInterval(() => { if (floorOn() && !document.hidden) floorLoad(); }, 20000);
+setInterval(() => { if (floorOn() && !document.hidden && floor && Date.now() - floorGot > 60000) floorPaint(); }, 5000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && floorOn()) { floorPaint(); floorLoad(); } });
+window.addEventListener("offline", () => { if (floorOn()) floorLoad(); }); window.addEventListener("online", () => { if (floorOn()) floorLoad(); });
+/* 練習模式的假現場：A 廳全部座位。除了 A、B、C、D 四張測試票，其他都是編出來的人 */
+function demoFloor() {
+  const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i), rows = { 1: [...R(1, 6), ...R(13, 18)], 11: R(5, 16) }; for (let r = 2; r <= 10; r++) rows[r] = r % 2 ? R(1, 18) : [...R(1, 13), ...R(15, 18)];
+  const tickets = [], now = Date.now(); let k = 0;
+  for (const r in rows) for (const n of rows[r]) { const d = DEMO_T.findIndex((t) => t.seatName === String.fromCharCode(64 + Number(r)) + n), seat = r + "-" + n; if (d >= 0) { const t = DEMO_T[d], u = t.s === "used" || demoUsed.has(t.id); tickets.push({ id: t.id, s: u ? "used" : "valid", n: t.n, p4: t.p4, seat, seatName: r + "排" + n, at: u ? new Date(now - 6e5).toISOString() : null }); continue; } k++; if (r === "1" || r === "10" || k % 9 === 0) continue; const u = k % 3 === 0; tickets.push({ id: "DEMO-" + seat, s: u ? "used" : "valid", n: "範例" + k, p4: String(1000 + k * 7).slice(-4), seat, seatName: r + "排" + n, at: u ? new Date(now - k * 4e4).toISOString() : null }); }
+  const ex = tickets.filter((t) => /^DEMO-\d/.test(t.id)).filter((t, i) => i % 17 === 0).map((t, i) => ({ code: "EX000" + i, items: ["A3 海報組 ×1"], mode: i === 5 ? "ship" : "pickup", status: "paid", name: t.n, p4: t.p4, pickedAt: i % 3 === 1 ? new Date(now - i * 3e5).toISOString() : null, pickedBy: "範例", tix: [t.id] }));
+  return { ok: true, at: now, map: { name: "微風影城 A 廳", rows, rowName: Object.fromEntries(Object.keys(rows).map((r) => [r, r + "排"])) }, tickets, orders: DEMO_M.map((m) => ({ ...m, tix: [DEMO_T[m.t].id] })).concat(ex) };
+}
 /* 練習模式的假周邊：A 買 1 組、B 買 2 組、C 沒買 */
 const DEMO_M = [{ t: 0, tradeNo: "DEMOPICKA00001", items: ["A3 海報組 ×1"] }, { t: 1, tradeNo: "DEMOPICKB00002", items: ["A3 海報組 ×2"] }].map((m) => ({ ...m, code: m.tradeNo.slice(-6), mode: "pickup", status: "paid", name: DEMO_T[m.t].n, p4: DEMO_T[m.t].p4, pickedAt: null }));
 function demoPk(p) { const i = DEMO_T.findIndex((x) => x.id === p.id), t = DEMO_T[i]; if (!t) return { ok: false, reason: "not_found" }; if (t.v !== p.ver) return { ok: false, reason: "invalid_sig" }; return { ok: true, ticket: { id: t.id, name: t.n, p4: t.p4, seatName: t.seatName }, orders: DEMO_M.filter((m) => m.t === i).map((m) => ({ ...m })) }; }
