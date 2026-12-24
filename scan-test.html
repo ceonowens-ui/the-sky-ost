@@ -181,7 +181,7 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
       <div class="chk"><span>票券</span><b id="cList">–</b></div>
       <div class="msgbox" id="checkMsg"></div>
     </div>
-    <div class="starts" id="starts"><button class="btn primary" id="btnStart" onclick="startScan()" disabled>開始掃碼</button><button class="btn primary cream" id="btnFloor" style="display:none" onclick="openFloor()" disabled>現場狀況</button></div>
+    <div class="starts" id="starts"><button class="btn primary" id="btnStart" onclick="startScan()" disabled>開始掃碼</button><button class="btn primary cream" id="btnFloor" style="display:none" onclick="openFloor()" disabled>票券狀況</button></div>
     <div class="textrow"><button class="textbtn" onclick="runCheck()">重新確認</button><button class="textbtn" onclick="go('setup')">回登入</button></div>
     <details class="more"><summary>更多</summary>
       <div class="card" id="queueCard" style="display:none"><div class="sub" id="queueInfo"></div></div>
@@ -197,7 +197,7 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
   <!-- 3 掃碼 -->
   <section id="screen-scan" class="screen">
     <div class="scanhead"><button class="backbtn" onclick="stopScan()" aria-label="結束掃碼">‹</button><span id="scanTitle">掃描入場碼</span></div>
-    <div class="modes" id="modes" style="display:none"><button id="mIn" class="on" aria-pressed="true" onclick="setMode('in')">入場</button><button id="mPk" aria-pressed="false" onclick="setMode('pk')">領周邊</button><button id="mSt" style="display:none" aria-pressed="false" onclick="setMode('st')">現場狀況</button></div>
+    <div class="modes" id="modes" style="display:none"><button id="mIn" class="on" aria-pressed="true" onclick="setMode('in')">入場</button><button id="mPk" aria-pressed="false" onclick="setMode('pk')">領周邊</button><button id="mSt" style="display:none" aria-pressed="false" onclick="setMode('st')">票券狀況</button></div>
     <div class="netbar checking" id="netBar" role="status">連線確認中</div>
     <button class="pendbar" id="pendBar" onclick="openManual()"></button>
     <!-- B565T：重複入場紅條、鑰匙提示、不自動鎖定提示 -->
@@ -748,7 +748,7 @@ function setMode(m) {
   mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = "";
   document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
   for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
-  $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "現場狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
+  $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "票券狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
   if (mode === "st") { floorPaint(); floorLoad(); } else { hallClose(); floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
