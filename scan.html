@@ -108,6 +108,7 @@ body{background:#0b0b0b;color:var(--cream)}.app{padding-top:calc(10px + env(safe
 .dupbar{display:none;margin-top:10px;padding:14px;border-radius:14px;background:#a52222;color:#fff;font-size:17px;font-weight:750;line-height:1.45}.dupbar.show{display:block}.dupbar .btn{margin-top:10px;background:#fff;color:#a52222;border:0;font-size:18px;font-weight:800}
 .pendbar.keybad{background:#a52222;border-color:#fff;color:#fff;font-size:17px}
 /* 領周邊（CÉON 12/24：同一台掃碼機可以掃票，也可以掃周邊）。藍色＝周邊，跟入場的綠、紅、黃分開 */
+.starts{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}.starts.two{grid-template-columns:1fr 1fr}.starts .btn{margin-top:0}.btn.primary.cream{background:#f4ecd9}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 10px;padding:6px;border:1px solid rgba(244,236,217,.28);border-radius:18px;background:#111}.modes button{min-height:56px;border:0;border-radius:13px;background:transparent;color:#d9cfba;font-size:21px;font-weight:750;cursor:pointer}.modes button.on{background:var(--goldg);color:#17120a}
 body.pk .modes button.on{background:#2f6fd0;color:#fff}body.pk .inonly{display:none!important}
 .overlay.ask{background:#1c4587}.overlay.ask .ovbtn{background:#f4ecd9;color:#181209}.overlay.ask .ovbtn2{border-color:#fff!important;color:#fff!important}
@@ -164,7 +165,7 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
       <div class="chk"><span>票券</span><b id="cList">–</b></div>
       <div class="msgbox" id="checkMsg"></div>
     </div>
-    <button class="btn primary" id="btnStart" style="margin-top:14px" onclick="startScan()" disabled>開始掃碼</button>
+    <div class="starts" id="starts"><button class="btn primary" id="btnStart" onclick="startScan()" disabled>開始掃碼</button><button class="btn primary cream" id="btnFloor" style="display:none" onclick="openFloor()" disabled>現場狀況</button></div>
     <div class="textrow"><button class="textbtn" onclick="runCheck()">重新確認</button><button class="textbtn" onclick="go('setup')">回登入</button></div>
     <details class="more"><summary>更多</summary>
       <div class="card" id="queueCard" style="display:none"><div class="sub" id="queueInfo"></div></div>
@@ -352,6 +353,7 @@ function renderCheck() {
   const offOk = net === "down" && keyState === "ok" && curEvent && !offlineBlock();
   $("btnStart").disabled = !((net === "ok" && keyState === "ok" && curEvent) || offOk);
   $("btnStart").textContent = offOk ? "開始掃碼（離線・人工核對）" : "開始掃碼";
+  $("btnFloor").disabled = !(keyState === "ok" && curEvent); $("starts").classList.toggle("two", !offOk && $("btnFloor").style.display !== "none");
   renderCount();
 }
 function checkMsg(t) { const m = $("checkMsg"); m.textContent = t || ""; m.classList.toggle("show", !!t); }
@@ -441,8 +443,15 @@ async function rosterRefresh() {   /* 掃碼時有網路，每分鐘更新一次
 setInterval(rosterRefresh, 60000);
 
 /* ===== 掃碼 ===== */
+let noCam = false;   /* 從「現場狀況」按鈕進來：先不開相機，切到入場或領周邊才開 */
+function openFloor() {
+  if ($("btnFloor").disabled) return;
+  $("scanEvent").textContent = evName(); $("scanBy").textContent = "掃碼人員：" + staffBy() + " · 手機 " + devId();
+  noCam = true; $("camErr").classList.remove("show"); go("scan"); setMode("st"); beepInit(); renderPend(); renderDups(); renderKey(); wakeOn();
+}
 async function startScan() {
   if ($("btnStart").disabled) return;
+  noCam = false; if (mode === "st") mode = "in";   /* 按「開始掃碼」就是要掃碼，不要停在現場狀況 */
   $("scanEvent").textContent = evName(); $("scanBy").textContent = "掃碼人員：" + staffBy() + " · 手機 " + devId();
   go("scan"); setMode(mode); beepInit(); renderPend(); renderDups(); renderKey(); wakeOn(); await startCamera();   /* B565T：wakeOn 螢幕不自動變暗 */
 }
@@ -483,7 +492,7 @@ function camWatch() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { setTimeout(camWatch, 300); wakeLk = null; wakeOn(); } });   /* B565T：回到這頁再要一次螢幕保持亮著 */
 window.addEventListener("pageshow", () => setTimeout(camWatch, 300));
 setInterval(camWatch, 3000);
-async function stopScan() { wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
+async function stopScan() { noCam = false; wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
 async function onScan(text) {
   const now = Date.now();
   if (!$("screen-scan").classList.contains("active")) return;   /* B563T：不在掃碼畫面就不收票 */
@@ -708,13 +717,13 @@ async function manualCheckin() {
 /* ===== 領周邊（CÉON 12/24） =====
    掃的是同一張入場 QR。只查周邊、只記領取：不會把票變成已入場，也不看入場時間。
    一定要先按「確認領取」、畫面變綠色，才把東西交給對方；兩支手機同時按，後台只會讓一支變綠色。 */
-function modesOn(on, fl) { $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
+function modesOn(on, fl) { $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = $("btnFloor").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
 function setMode(m) {
   mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = "";
   document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
   for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
   $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "現場狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
-  if (mode === "st") { floorPaint(); floorLoad(); } else { floorClose(); setTimeout(camWatch, 300); }
+  if (mode === "st") { floorPaint(); floorLoad(); } else { floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
   ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
