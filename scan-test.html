@@ -71,6 +71,12 @@ body:has(#screen-setup.active),body:has(#screen-check.active){display:flex;flex-
 body:has(#screen-setup.active)>.app,body:has(#screen-check.active)>.app{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;width:100%}
 #screen-setup.active,#screen-check.active{margin:auto 0;width:100%}
 .brandC i{font-style:normal;font-family:"Times New Roman",serif}
+/* 12/24：登入頁底圖＝演唱會主照片；臉在上面、字在下面，往下漸層變黑 */
+body:has(#screen-setup.active):before{content:"";position:absolute;top:0;left:0;right:0;height:min(68vh,150vw);z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(11,11,11,.18) 0%,rgba(11,11,11,.22) 34%,rgba(11,11,11,.74) 58%,#0b0b0b 96%),url(shop-assets/scan-hero.jpg) 50% 0/cover no-repeat}
+@media (max-height:640px){body:has(#screen-setup.active):before{background:linear-gradient(180deg,rgba(11,11,11,.66),rgba(11,11,11,.8) 60%,#0b0b0b 96%),url(shop-assets/scan-hero.jpg) 50% 0/cover no-repeat}}
+body:has(#screen-setup.active){position:relative}body:has(#screen-setup.active)>.app{position:relative;z-index:1}
+#screen-setup.active{margin:auto 0 0}#screen-setup .field{background:rgba(11,11,11,.66)}#screen-setup .note{color:#d9cfba;font-size:15px}
+#screen-setup .brandC b,#screen-setup .brandC span,#screen-setup .ttl{text-shadow:0 1px 14px rgba(0,0,0,.55)}
 .brandC{text-align:center;padding:22px 0 6px}.brandC b{display:block;font:400 clamp(30px,9vw,38px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.12em;color:var(--cream)}.brandC span{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;font-size:19px;letter-spacing:.14em;color:#d9cfba}.brandC span:before,.brandC span:after{content:"";width:34px;height:1px;background:rgba(217,207,186,.45)}
 .ttl{text-align:center;font-size:clamp(28px,8.4vw,34px);font-weight:800;margin:24px 0 22px;color:var(--cream)}
 .field{display:flex;align-items:center;gap:10px;min-height:58px;margin-top:14px;padding:0 16px;border:1px solid rgba(244,236,217,.55);border-radius:14px;background:#0b0b0b}.field svg{width:24px;height:24px;flex:none;stroke:var(--cream);fill:none;stroke-width:1.7}.field input{border:0;background:transparent;padding:0;min-height:54px;border-radius:0;color:var(--cream);font-size:18px}.field input::placeholder{color:#b9b0a0}.field input:focus{outline:none}.field:focus-within{border-color:#d8bc80}
