@@ -66,6 +66,17 @@ input,select{width:100%;border:1px solid var(--line);background:#0b0b0b;color:va
 /* 三步掃碼（CÉON 11/07）：黑、米白、金色、大字。登入 → 確認活動及連線 → 掃碼；不確定就暫停放行 */
 :root{--cream:#f4ecd9;--goldg:linear-gradient(180deg,#f0dcae,#c9a765)}
 body{background:#0b0b0b;color:var(--cream)}.app{padding-top:calc(10px + env(safe-area-inset-top))}
+/* 12/24：登入頁、確認頁整塊放畫面中間（內容比畫面長就照常往下捲） */
+body:has(#screen-setup.active),body:has(#screen-check.active){display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+body:has(#screen-setup.active)>.app,body:has(#screen-check.active)>.app{flex:1 0 auto;min-height:0;display:flex;flex-direction:column;width:100%}
+#screen-setup.active,#screen-check.active{margin:auto 0;width:100%}
+.brandC i{font-style:normal;font-family:"Times New Roman",serif}
+/* 12/24：登入頁底圖＝演唱會主照片；臉在上面、字在下面，往下漸層變黑 */
+body:has(#screen-setup.active):before{content:"";position:absolute;top:0;left:0;right:0;height:min(68vh,150vw);z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(11,11,11,.18) 0%,rgba(11,11,11,.22) 34%,rgba(11,11,11,.74) 58%,#0b0b0b 96%),url(shop-assets/scan-hero.jpg) 50% 0/cover no-repeat}
+@media (max-height:640px){body:has(#screen-setup.active):before{background:linear-gradient(180deg,rgba(11,11,11,.66),rgba(11,11,11,.8) 60%,#0b0b0b 96%),url(shop-assets/scan-hero.jpg) 50% 0/cover no-repeat}}
+body:has(#screen-setup.active){position:relative}body:has(#screen-setup.active)>.app{position:relative;z-index:1}
+#screen-setup.active{margin:auto 0 0}#screen-setup .field{background:rgba(11,11,11,.66)}#screen-setup .note{color:#d9cfba;font-size:15px}
+#screen-setup .brandC b,#screen-setup .brandC span,#screen-setup .ttl{text-shadow:0 1px 14px rgba(0,0,0,.55)}
 .brandC{text-align:center;padding:22px 0 6px}.brandC b{display:block;font:400 clamp(30px,9vw,38px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.12em;color:var(--cream)}.brandC span{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;font-size:19px;letter-spacing:.14em;color:#d9cfba}.brandC span:before,.brandC span:after{content:"";width:34px;height:1px;background:rgba(217,207,186,.45)}
 .ttl{text-align:center;font-size:clamp(28px,8.4vw,34px);font-weight:800;margin:24px 0 22px;color:var(--cream)}
 .field{display:flex;align-items:center;gap:10px;min-height:58px;margin-top:14px;padding:0 16px;border:1px solid rgba(244,236,217,.55);border-radius:14px;background:#0b0b0b}.field svg{width:24px;height:24px;flex:none;stroke:var(--cream);fill:none;stroke-width:1.7}.field input{border:0;background:transparent;padding:0;min-height:54px;border-radius:0;color:var(--cream);font-size:18px}.field input::placeholder{color:#b9b0a0}.field input:focus{outline:none}.field:focus-within{border-color:#d8bc80}
@@ -158,18 +169,18 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
 <div class="app">
   <!-- 1 登入 -->
   <section id="screen-setup" class="screen active">
-    <div class="brandC"><b>CHANCE</b><span>生日會</span></div>
+    <div class="brandC"><b>CHANCE <i>1228</i></b><span>生日會</span></div>
     <h1 class="ttl">工作人員登入<span id="demoTag" class="demo"></span></h1>
     <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.5" cy="8.5" r="4.5"/><path d="M12.2 11.8 4 20M7 17l2.5 2.5"/></svg><input id="key" type="password" placeholder="現場鑰匙" aria-label="現場鑰匙" autocomplete="off" /></label>
-    <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg><input id="byName" type="text" maxlength="16" placeholder="你的名字" aria-label="你的名字" autocomplete="off" /></label>
+    <label class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></svg><input id="byName" type="text" maxlength="16" placeholder="你的名字" aria-label="你的名字" autocomplete="off" autocorrect="off" spellcheck="false" /></label>
     <button class="btn primary" id="btnNext" style="margin-top:24px" onclick="goCheck()">繼續</button>
     <div class="msgbox" id="setupMsg"></div>
-    <div class="note">用 Safari 開這頁，不要從 LINE／IG 點連結。第一次請允許相機。</div>
+    <div class="note">用 Safari 開這頁，不要從 LINE／IG 點連結。<br>第一次請允許相機。</div>
   </section>
 
   <!-- 2 確認活動及連線 -->
   <section id="screen-check" class="screen">
-    <div class="brandC"><b>CHANCE</b><span>生日會</span></div>
+    <div class="brandC"><b>CHANCE <i>1228</i></b><span>生日會</span></div>
     <div class="pillrow"><div class="pill" id="netPill">確認中</div></div>
     <ol class="flow"><li><i>1</i>登入</li><li><i>2</i>確認活動</li><li><i>3</i>掃碼</li></ol>
     <div class="card">
@@ -224,7 +235,7 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
 </div>
 
 <!-- 結果 -->
-<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good')hideOverlay()"><div class="ov"><div class="ovbrand" id="ovBrand">CHANCE 生日會</div><div class="ovicon" id="ovIcon"></div><h2 id="ovTitle">可以入場</h2><p class="ovsub" id="ovSub"></p><p id="ovLine1"></p><div class="pbox" id="ovWho"><div class="pname" id="ovName"></div><div class="pphone" id="ovPhone"></div></div><div class="seatbox" id="ovSeatBox"><span id="ovSeatLab">座位</span><b class="seat" id="ovSeat"></b></div><p id="ovLine2"></p><div class="id" id="ovId"></div><div class="ovgap"></div><button class="btn primary ovbtn" id="ovBtn" onclick="event.stopPropagation();ovAct()">掃描下一張</button><button class="btn ovbtn ovbtn2" id="ovBtn2" style="display:none" onclick="event.stopPropagation();ovNo()">不放行</button></div></div>
+<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good')hideOverlay()"><div class="ov"><div class="ovbrand" id="ovBrand">CHANCE 1228 生日會</div><div class="ovicon" id="ovIcon"></div><h2 id="ovTitle">可以入場</h2><p class="ovsub" id="ovSub"></p><p id="ovLine1"></p><div class="pbox" id="ovWho"><div class="pname" id="ovName"></div><div class="pphone" id="ovPhone"></div></div><div class="seatbox" id="ovSeatBox"><span id="ovSeatLab">座位</span><b class="seat" id="ovSeat"></b></div><p id="ovLine2"></p><div class="id" id="ovId"></div><div class="ovgap"></div><button class="btn primary ovbtn" id="ovBtn" onclick="event.stopPropagation();ovAct()">掃描下一張</button><button class="btn ovbtn ovbtn2" id="ovBtn2" style="display:none" onclick="event.stopPropagation();ovNo()">不放行</button></div></div>
 
 <!-- 手動查票：查 → 核對 → 確認才放行 -->
 <div class="sheet" id="manualSheet" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheetbox"><!-- B563T：拿掉小字英文標 Manual --><h3>手動查票</h3>
@@ -331,6 +342,7 @@ window.addEventListener("online", () => { probe().then(() => syncQueue()); }); w
 /* ===== 初始化 ===== */
 function init() {
   $("key").value = localStorage.getItem(LS.key) || "";
+  if (/新動態/.test(localStorage.getItem(LS.by) || "")) localStorage.removeItem(LS.by);   /* 12/24：手機帶進來的通知文字不是名字，清掉 */
   $("byName").value = localStorage.getItem(LS.by) || "";
   $("byName").addEventListener("change", () => localStorage.setItem(LS.by, staffBy()));
   devId();
@@ -589,7 +601,7 @@ let ovMode = "";
 function show(kind, title, sub, l1, person, id, mode) {
   const ov = $("overlay"); clearTimeout(ovTimer); ov.className = "overlay show " + kind; ovOpen = true; ovKind = kind; ovMode = mode || "";
   $("ovIcon").innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";   /* B565T：info＝不是入場票 */
-  const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
+  const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 1228 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
   $("ovTitle").textContent = title; $("ovSub").textContent = sub || ""; const seat = person && person.seatName || ""; $("ovSeat").textContent = seat; $("ovSeatBox").classList.toggle("show", !!seat); $("ovLine1").textContent = l1 || ""; $("ovLine2").textContent = personLine(person); const pn = person && (person.name || person.n), has = !!(person && (pn || person.p4 || seat || person.seat || person.sn)); $("ovWho").classList.toggle("show", has); if (has) { nameTo($("ovName"), pn); $("ovPhone").textContent = person.p4 ? "手機末 4 碼 " + person.p4 : NO_PHONE; } $("ovId").textContent = id || "";
   $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
   $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */

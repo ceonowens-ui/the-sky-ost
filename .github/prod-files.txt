@@ -18,6 +18,7 @@ seat-picker.js
 ticket-ui.js
 tk-scan.js
 shop-design.css
+shop-assets/scan-hero.jpg
 shop-edition.css
 ticket-b441.css
 ticket-la-t281.css
