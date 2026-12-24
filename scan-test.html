@@ -126,13 +126,29 @@ body.pk .modes button.on{background:#2f6fd0;color:#fff}body.pk .inonly{display:n
 /* 現場狀況：只能看。格子裡不放號碼（放了會太小），點格子看大字 */
 .modes.three{grid-template-columns:1fr 1fr 1.25fr}.modes.three button{font-size:19px;padding:0 4px}
 #floor{display:none}body.st #floor{display:block}body.st #reader{height:0!important;min-height:0!important;margin:0;overflow:hidden;opacity:0}body.st #btnManual,body.st .who,body.st .mini,body.st .last,body.st #camErr,body.st #netBar,body.st #wakeTip{display:none!important}body.st .modes button.on{background:#f4ecd9;color:#17120a}
-.fstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.fstats div{padding:12px 8px 14px;border:1px solid rgba(244,236,217,.28);border-radius:16px;background:#141414;text-align:center;color:#d9cfba;font-size:18px;font-weight:650;line-height:1.35}.fstats b{display:block;font-size:clamp(50px,15.5vw,64px);line-height:1.08;font-weight:800;color:#fff;font-variant-numeric:lining-nums tabular-nums}
+.fstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.fstats div{padding:8px 8px 9px;border:1px solid rgba(244,236,217,.28);border-radius:16px;background:#141414;text-align:center;color:#d9cfba;font-size:18px;font-weight:650;line-height:1.35}.fstats b{display:block;font-size:40px;line-height:1.1;font-weight:800;color:#fff;font-variant-numeric:lining-nums tabular-nums}
 .fnote{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:17px;line-height:1.4;color:#d9cfba}.fnote button{flex:none;min-height:46px;padding:0 18px;border:1px solid rgba(244,236,217,.4);border-radius:12px;background:none;color:var(--cream);font-size:18px;font-weight:700}
 .fold{display:none;margin-top:10px;padding:14px;border-radius:14px;background:#f2c230;color:#1a1300;font-size:19px;font-weight:750;line-height:1.4}.fold.show{display:block}
-.fh{margin:22px 0 8px;font-size:23px;font-weight:800;color:var(--cream)}.fkey{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:18px;font-weight:650;color:var(--cream)}.fkey span{display:flex;align-items:center;gap:7px}.fkey i{width:20px;height:24px;border-radius:5px}
-.fkey i.in,.fmap button.in{background:#2fae55}.fkey i.no,.fmap button.no{background:#f0dcae}.fkey i.none,.fmap button.none{background:#1b1b1b;box-shadow:inset 0 0 0 1px #4d4a44}
-.fscreen{margin:14px 34px 10px;padding:3px 0;border-radius:6px;background:#3a3a3a;color:#fff;font-size:17px;font-weight:650;text-align:center}
-.fmap{margin:0 -10px}.frow{display:grid;grid-template-columns:25px repeat(var(--n),1fr);gap:2px;margin-bottom:4px}.frow>b{font-size:17px;line-height:32px;font-weight:700;color:#d9cfba;text-align:center}.fmap button{min-width:0;height:32px;padding:0;border:0;border-radius:5px;cursor:pointer}.fmap button.sel{outline:3px solid #fff;outline-offset:1px}
+.fh{margin:22px 0 8px;font-size:23px;font-weight:800;color:var(--cream)}
+.fchips{display:grid;gap:8px;margin-top:14px;grid-template-columns:repeat(3,1fr)}.fchips button{min-height:54px;padding:6px 4px;border:1px solid rgba(244,236,217,.35);border-radius:14px;background:#141414;color:#d9cfba;font-size:18px;line-height:1.25;font-weight:750}.fchips b{display:block;font-size:26px;line-height:1.15;color:#fff}.fchips button.on{border:2px solid #e8c988;background:#2a2417;color:#f0dcae}
+#fQ{width:100%;min-height:54px;margin-top:12px;padding:0 16px;border:1px solid rgba(244,236,217,.35);border-radius:14px;background:#141414;color:#fff;font-size:20px;font-weight:650}#fQ::placeholder{color:#b5ab97;opacity:1}
+.fp{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:13px 14px;border:1px solid rgba(244,236,217,.24);border-left:7px solid #f0dcae;border-radius:14px;background:#141414;color:#d9cfba;text-align:left;font-size:19px;line-height:1.4;font-weight:650}.fp.in{border-left-color:#2fae55}.fp>span{flex:1;min-width:0}.fp b{display:block;font-size:26px;line-height:1.25;font-weight:800;color:#fff;overflow-wrap:anywhere}.fp em{display:block;font-style:normal;color:#f0dcae}.fp>i{flex:none;font-style:normal;font-size:20px;font-weight:800;text-align:right;color:#f0dcae}.fp.in>i{color:#6fdc8f}
+/* 整廳座位圖：排列、走道、座位大小的算法照 App 選位頁（seat-picker.js）；字比 App 大一點，顏色改成來了／還沒到 */
+.hall{position:fixed;inset:0;z-index:59;display:none;flex-direction:column;background:#0a0a0b;color:#f3efe6;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}.hall.on{display:flex}
+.sk-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 12px 6px}.hall.tb .sk-top{padding-top:8px}
+.sk-back{justify-self:start;min-height:44px;padding:0 16px 0 10px;border:1px solid rgba(255,255,255,.22);border-radius:22px;background:none;color:#f3efe6;font-size:17px}.sk-back i{font-style:normal;color:#ecc67f;font-size:20px;margin-right:4px}.sk-top h2{margin:0;font-size:20px;font-weight:700}
+.sk-tabs{display:flex;gap:8px;justify-content:center;padding:4px 16px 8px}.sk-tabs button{min-height:44px;min-width:78px;padding:0 14px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:none;color:#cfc8ba;font-size:17px}.sk-tabs button[aria-pressed=true]{border-color:#ecc67f;color:#ecc67f}
+.sk-map{position:relative;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding-bottom:12px}.sk-in{display:inline-block;min-width:100%;padding:0 6px}
+.sk-screen{margin:6px 40px 14px;padding-top:6px;border-top:3px solid #ecc67f;border-radius:50%/10px 10px 0 0;text-align:center;color:#ecc67f;font-size:16px;letter-spacing:.5em}
+.sk-row{display:flex;align-items:center;height:var(--sk-h,35px)}.sk-no{position:sticky;left:0;z-index:1;flex:none;width:34px;height:100%;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-size:15px;color:#cfc8ba;background:#0a0a0b}.sk-no.r{position:static;background:none}
+.sk-blk{flex:none;display:flex;justify-content:center}.sk-gap{flex:none;width:14px}
+.sk-s{flex:none;width:calc(var(--sk-c,31px) - 3px);height:calc(var(--sk-h,35px) - 5px);margin:0 1.5px;padding:0;border:1px solid rgba(255,255,255,.5);border-radius:7px 7px 4px 4px;background:none;color:#f3efe6;font:700 15px/1 -apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+.sk-s.in{background:#2fae55;border-color:#2fae55;color:#fff}.sk-s.x{border:1px dashed rgba(255,255,255,.2);color:transparent}.sk-s.w{width:calc(var(--sk-c,31px) * 2 - 3px);display:flex;align-items:center;justify-content:center;border-style:dashed;border-color:rgba(255,255,255,.2);color:#a59d8e;font-size:17px}.sk-s.sel{outline:3px solid #ecc67f;outline-offset:0}.sk-s{scroll-margin:0 24px 0 48px}
+.sk-exit{margin:10px 40px 0;text-align:center;font-size:16px;color:#a59d8e;letter-spacing:.2em}
+.sk-leg{display:flex;gap:18px;justify-content:center;padding:8px 12px 4px;font-size:17px;color:#cfc8ba}.sk-leg span{display:flex;align-items:center;gap:6px}.sk-leg i{width:18px;height:18px;border-radius:5px;border:1px solid rgba(255,255,255,.5)}.sk-leg i.in{background:#2fae55;border-color:#2fae55}.sk-leg i.x{border:1px dashed rgba(255,255,255,.4)}
+.sk-foot{padding:8px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1);background:#0f0f10}.sk-sel{min-height:58px;margin-bottom:8px;font-size:18px;line-height:1.4;color:#cfc8ba;text-align:center}.sk-sel b{display:block;font-size:22px;line-height:1.35;font-weight:800;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sk-sel .go{color:#6fdc8f;font-weight:700}.sk-sel .no{color:#ecc67f;font-weight:700}
+.sk-ok{width:100%;min-height:50px;border:0;border-radius:25px;background:#ecc67f;color:#1d1915;font-size:19px;font-weight:700}.sk-ok:disabled{background:rgba(255,255,255,.12);color:rgba(255,255,255,.55)}
+.hall .fold{margin:0 12px 6px;font-size:18px}
 .prow{margin-top:10px;padding:14px 16px;border:1px solid rgba(244,236,217,.28);border-radius:16px;background:#141414;font-size:18px;line-height:1.45;color:#d9cfba}.prow b{display:block;font-size:27px;line-height:1.25;font-weight:800;color:#fff;overflow-wrap:anywhere}.prow em{display:block;font-style:normal;font-size:20px;font-weight:700;color:var(--cream)}.prow.ok{border-color:#2fae55}.prow strong{display:block;margin-top:4px;font-size:20px;color:#f0dcae}.prow.ok strong{color:#6fdc8f}
 #floorSheet .sheetbox{text-align:center}.fseat{font-size:24px;font-weight:750;color:#d9cfba}.fst{display:inline-block;margin:10px 0 12px;padding:9px 20px;border-radius:999px;font-size:22px;font-weight:800;background:#f0dcae;color:#1a1300}.fst.in{background:#2fae55;color:#fff}.fst.none{background:#333;color:#fff}#fPhone{margin:8px 0 14px;font-size:26px;font-weight:750;color:#fff}#fPk .prow{text-align:left}
 details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);cursor:pointer}
@@ -193,8 +209,8 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
       <div class="fold" id="fOld" role="alert"></div>
       <div class="fnote"><span id="fAt">讀取中…</span><button onclick="floorLoad()">更新</button></div>
       <div id="fBody" style="display:none">
-        <div class="fh">座位</div><div class="fkey" id="fKey"></div><div class="fscreen">銀幕</div><div class="fmap" id="fMap"></div><div class="fnote" id="fNoSeat"></div>
-        <div class="fh" id="fPkH">周邊</div><div id="fList"></div>
+        <button class="btn primary" id="fHall" style="margin-top:14px" onclick="hallOpen()">看座位圖</button>
+        <div class="fchips" id="fChips"></div><input id="fQ" type="search" autocomplete="off" autocorrect="off" placeholder="找姓名、末 4 碼、座位" aria-label="找姓名、手機末 4 碼或座位" oninput="floorList()" /><div id="fList"></div><div class="fnote" id="fNoSeat"></div>
       </div>
     </div>
     <div id="reader"></div>
@@ -228,6 +244,13 @@ details.more{margin-top:10px}details.more summary{min-height:48px;display:flex;a
   <div class="row"><input id="pkQ" placeholder="領取碼／姓名／手機末 4 碼" autocomplete="off" onkeydown="if(event.key==='Enter')pkSearch()" /></div>
   <button class="btn primary" onclick="pkSearch()">查詢</button><div class="last" id="pkMsg"></div><div id="pkList"></div>
   <button class="btn ghost" onclick="pkClose()">取消</button></div></div>
+
+<!-- 整廳座位圖：跟 App 選位頁同一個版面。只能看 -->
+<div class="hall" id="hall" role="dialog" aria-modal="true" aria-label="座位圖"><div class="sk-top"><button class="sk-back" onclick="hallClose()"><i>‹</i>返回</button><h2>座位圖</h2><span></span></div>
+  <div class="sk-tabs" id="hTabs"><button data-b="L" onclick="hallGo('L')">左側</button><button data-b="C" onclick="hallGo('C')">中間</button><button data-b="R" onclick="hallGo('R')">右側</button></div>
+  <div class="fold" id="hOld" role="alert"></div><div class="sk-map" id="hMap"></div>
+  <div class="sk-leg"><span><i class="in"></i>已入場</span><span><i></i>還沒到</span><span><i class="x"></i>沒有人坐</span></div>
+  <div class="sk-foot"><div class="sk-sel" id="hSel" aria-live="polite"></div><button class="sk-ok" id="hOk" onclick="floorSeat(floorSel)">看詳細資料</button></div></div>
 
 <!-- 現場狀況：點座位看是誰。只能看 -->
 <div class="sheet" id="floorSheet" onclick="if(event.target===this)floorClose()"><div class="sheetbox"><div class="fseat" id="fSeat"></div><div class="fst" id="fSt"></div><div class="pname" id="fName"></div><div id="fPhone"></div><div id="fPk"></div>
@@ -726,7 +749,7 @@ function setMode(m) {
   document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
   for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
   $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "現場狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
-  if (mode === "st") { floorPaint(); floorLoad(); } else { floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
+  if (mode === "st") { floorPaint(); floorLoad(); } else { hallClose(); floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
   ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
@@ -819,21 +842,59 @@ function floorPaint() {
   const late = floor && Date.now() - floorGot > 60000, old = floorErr || (late ? "超過 1 分鐘沒有更新。" : "");
   $("fOld").classList.toggle("show", !!old); $("fOld").textContent = old ? old + (floor ? "下面是 " + tw(floor.at) + " 的資料，不是最新的。" : "還沒有資料可以看。") : "";
   $("fAt").textContent = floor ? twS(floor.at) + " 更新，會自動更新" : floorErr ? "還沒讀到資料" : "讀取中…"; $("fBody").style.display = floor ? "" : "none";
-  if (!floor) { for (const i of ["fIn", "fPd"]) $(i).textContent = "–"; $("fAll").textContent = $("fPa").textContent = ""; return; }
+  $("hOld").classList.toggle("show", !!old); $("hOld").textContent = $("fOld").textContent;
+  if (!floor) { hallClose(); for (const i of ["fIn", "fPd"]) $(i).textContent = "–"; $("fAll").textContent = $("fPa").textContent = ""; return; }
   const T = floor.tickets, inn = T.filter((t) => t.s === "used").length, pk = floorPk(), done = pk.filter((o) => o.pickedAt), open = pk.filter((o) => !o.pickedAt), ship = floor.orders.filter((o) => o.mode === "ship" && o.status !== "refunded").length;
   $("fIn").textContent = inn; $("fAll").textContent = "共 " + T.length + " 張票"; $("fPd").textContent = done.length; $("fPa").textContent = "現場領共 " + pk.length + " 筆";
   const M = floor.map, by = {}; for (const t of T) if (t.seat) by[t.seat] = t; floor.by = by;
-  const seats = M ? Object.values(M.rows).reduce((a, r) => a + r.length, 0) : 0, sat = Object.keys(by).length;
-  $("fKey").innerHTML = '<span><i class="in"></i>已入場 ' + inn + '</span><span><i class="no"></i>還沒到 ' + (T.length - inn) + "</span>" + (M ? '<span><i class="none"></i>沒有人坐 ' + (seats - sat) + "</span>" : "");
-  if (M) {
-    const keys = Object.keys(M.rows).sort((a, b) => a - b), max = Math.max(...keys.map((k) => Math.max(...M.rows[k])));
-    $("fMap").style.setProperty("--n", max);
-    $("fMap").innerHTML = keys.map((k) => { let h = '<div class="frow"><b>' + esc(k) + "</b>"; for (let n = 1; n <= max; n++) { const id = k + "-" + n, t = by[id]; h += M.rows[k].includes(n) ? '<button class="' + (t ? t.s === "used" ? "in" : "no" : "none") + (id === floorSel ? " sel" : "") + '" aria-label="' + esc((M.rowName[k] || k) + n + (t ? t.s === "used" ? " 已入場" : " 還沒到" : " 沒有人坐")) + '" onclick="floorSeat(\'' + id + '\')"></button>' : "<span></span>"; } return h + "</div>"; }).join("");
-  } else $("fMap").innerHTML = '<div class="fnote">這一場沒有座位圖。</div>';
+  $("fHall").style.display = M ? "" : "none"; if (hallOn()) !M ? hallClose() : $("hMap").firstChild ? hallFoot() : hallDraw();
   const no = M ? T.filter((t) => !t.seat).length : 0; $("fNoSeat").textContent = no ? "另外有 " + no + " 張票沒有座位。" : ""; $("fNoSeat").style.display = no ? "" : "none";
-  $("fPkH").textContent = "周邊：還沒領 " + open.length + " 筆"; done.sort((a, b) => String(b.pickedAt).localeCompare(String(a.pickedAt)));
-  $("fList").innerHTML = open.concat(done).map((o) => floorRow(o)).join("") + (pk.length ? "" : '<div class="fnote">沒有現場領的周邊。</div>') + (ship ? '<div class="fnote">另外有 ' + ship + " 筆是寄送的，沒有算在裡面。</div>" : "");
+  done.sort((a, b) => String(b.pickedAt).localeCompare(String(a.pickedAt))); floor.pk = open.concat(done); floor.ship = ship;
+  $("fChips").innerHTML = [["no", "還沒到", T.length - inn], ["in", "已入場", inn], ["pk", "周邊沒領", open.length]].map((x) => '<button class="' + (floorTab === x[0] ? "on" : "") + '" onclick="floorPick(\'' + x[0] + '\')">' + x[1] + "<b>" + x[2] + "</b></button>").join("");
+  floorList();
   if (floorSel) floorSeat(floorSel, true);
+}
+let floorTab = "no";
+function floorPick(t) { floorTab = t; $("fQ").value = ""; floorPaint(); }
+/* 整廳座位圖：照 App 選位頁 seat-picker.js 的 size／block／draw／go */
+const hallOn = () => $("hall").classList.contains("on");
+function hallOpen() { if (!floor || !floor.map) return; floorSel = ""; const bn = document.body.firstElementChild, tb = getComputedStyle(bn).position === "sticky"; $("hall").classList.toggle("tb", tb); $("hall").style.top = tb ? bn.offsetHeight + "px" : ""; $("hall").classList.add("on"); $("hMap").innerHTML = ""; hallDraw(); hallGo("C", true); }
+function hallClose() { if (hallOn()) { $("hall").classList.remove("on"); floorClose(); } }
+function hallDraw() {
+  const M = floor.map, box = $("hMap"), c = Math.max(25, Math.min(34, Math.floor((box.clientWidth - 42) / 12))), h = Math.max(33, Math.min(44, Math.floor((box.clientHeight - 96) / 11))), x = box.scrollLeft, y = box.scrollTop;
+  $("hall").style.setProperty("--sk-c", c + "px"); $("hall").style.setProperty("--sk-h", h + "px");
+  const wheel = M.wheel || (M.name === "微風影城 A 廳" ? { row: 1, after: 6, n: 3 } : null);
+  const seat = (r, n) => { const id = r + "-" + n; return '<button class="sk-s" data-id="' + id + '" onclick="hallPick(\'' + id + '\')">' + n + "</button>"; };
+  const block = (r, L, cols) => { const H = L.map((n) => seat(r, n)); if (wheel && Number(wheel.row) === Number(r) && cols === 12) H.splice(L.filter((n) => n <= wheel.after).length, 0, '<span class="sk-s w" aria-label="輪椅席">♿︎</span>'.repeat(wheel.n)); return '<div class="sk-blk" style="width:calc(var(--sk-c,31px) * ' + cols + ')">' + H.join("") + "</div>"; };
+  box.innerHTML = '<div class="sk-in"><div class="sk-screen">銀幕</div>' + Object.keys(M.rows).sort((a, b) => a - b).map((r) => { const all = M.rows[r], wide = all[0] > 4, rn = esc(M.rowName[r] || r), g = '<div class="sk-gap"></div>';   /* 第 11 排只有中間一段 */
+    return '<div class="sk-row"><div class="sk-no">' + rn + "</div>" + block(r, wide ? [] : all.filter((n) => n <= 4), 4) + g + block(r, wide ? all : all.filter((n) => n > 4 && n < 15), 12) + g + block(r, wide ? [] : all.filter((n) => n >= 15), 4) + '<div class="sk-no r">' + rn + "</div></div>"; }).join("") + '<div class="sk-exit">出入口</div></div>';
+  box.scrollLeft = x; box.scrollTop = y; hallFoot();
+}
+function hallFoot() {
+  const t = floorSel && floor.by[floorSel], [r, n] = (floorSel || "-").split("-"), wait = floor.tickets.filter((x) => x.s !== "used").length;
+  $("hMap").querySelectorAll(".sk-s[data-id]").forEach((b) => { const id = b.dataset.id, x = floor.by[id], [a, c] = id.split("-"); b.className = "sk-s" + (x ? x.s === "used" ? " in" : "" : " x") + (id === floorSel ? " sel" : ""); b.setAttribute("aria-label", (floor.map.rowName[a] || a) + c + (x ? x.s === "used" ? " 已入場" : " 還沒到" : " 沒有人坐")); });
+  $("hSel").innerHTML = !floorSel ? "<b>" + (wait ? "還有 " + wait + " 張票還沒到" : "全部都到了") + "</b>點一個座位，看是誰" : "<b>" + esc((floor.map.rowName[r] || r) + n + (t ? "　" + (t.n || NO_NAME) : "")) + "</b>" + (t ? t.s === "used" ? '<span class="go">已入場' + (t.at ? " " + esc(tw(t.at)) : "") + "</span>" : '<span class="no">還沒到</span>' : "這個位子沒有票");
+  $("hOk").disabled = !t;
+}
+function hallPick(id) { if (floorSel === id) floorSel = ""; else floorSeat(id, true); hallFoot(); }
+function hallTab(b) { $("hTabs").querySelectorAll("button").forEach((t) => t.setAttribute("aria-pressed", String(t.dataset.b === b))); }
+function hallGo(b, now) { const m = $("hMap"), w = m.scrollWidth - m.clientWidth, mid = m.querySelectorAll(".sk-blk")[1], x = b === "L" ? 0 : b === "R" ? w : mid ? Math.min(w, Math.max(0, mid.offsetLeft - 36)) : w / 2; m.scrollTo({ left: x, behavior: now ? "auto" : "smooth" }); hallTab(b); }
+window.addEventListener("resize", () => { if (hallOn() && floor) hallDraw(); });
+function floorSeats(L) {   /* 8排12、13、14 → 8排12–14 */
+  const by = {}, out = []; for (const t of L) if (t.seat) { const [r, n] = t.seat.split("-"); (by[r] = by[r] || []).push(Number(n)); }
+  for (const r of Object.keys(by).sort((a, b) => a - b)) { const N = by[r].sort((a, b) => a - b), P = []; for (const n of N) { const q = P[P.length - 1]; if (q && q[1] === n - 1) q[1] = n; else P.push([n, n]); } out.push(((floor.map && floor.map.rowName[r]) || r) + P.map((q) => q[0] === q[1] ? q[0] : q[0] + "–" + q[1]).join("、")); }
+  return out.join("　") || "沒有座位";
+}
+function floorList() {
+  if (!floor || !floor.pk) return; const q = $("fQ").value.trim().toLowerCase().replace(/\s/g, ""), hit = (...a) => a.some((x) => x && String(x).toLowerCase().replace(/\s/g, "").includes(q));
+  $("fChips").querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", !q && ["no", "in", "pk"][i] === floorTab));
+  const pkRows = (L) => L.map((o) => floorRow(o)).join(""), G = new Map();
+  if (!q && floorTab === "pk") { $("fList").innerHTML = pkRows(floor.pk) + (floor.pk.length ? "" : '<div class="fnote">沒有現場領的周邊。</div>') + (floor.ship ? '<div class="fnote">另外有 ' + floor.ship + " 筆是寄送的，沒有算在裡面。</div>" : ""); return; }
+  const pos = (t) => t.seat ? t.seat.split("-").reduce((a, x) => a * 100 + Number(x), 0) : 1e6;
+  for (const t of floor.tickets.slice().sort((a, b) => pos(a) - pos(b))) { if (q ? !hit(t.n, t.p4, t.seatName) : (t.s === "used") !== (floorTab === "in")) continue; const k = t.n || t.p4 ? [t.n, t.p4, t.s].join("|") : t.id; G.has(k) ? G.get(k).push(t) : G.set(k, [t]); }
+  $("fList").innerHTML = [...G.values()].map((L) => { const t = L[0], on = t.s === "used", pk = floor.pk.filter((o) => (o.tix || []).some((id) => L.some((x) => x.id === id)));
+    return '<button class="fp' + (on ? " in" : "") + '"' + (t.seat && floor.map ? ' onclick="floorSeat(\'' + esc(t.seat) + '\')"' : "") + "><span><b>" + esc(t.n || NO_NAME) + "</b>" + esc(floorSeats(L)) + " · " + esc(t.p4 ? "手機末 " + t.p4 : NO_PHONE) + pk.map((o) => "<em>" + esc((o.items || []).join("、") + (o.pickedAt ? " 已領" : " 還沒領")) + "</em>").join("") + "</span><i>" + [q ? on ? "已入場" : "還沒到" : "", L.length > 1 ? L.length + " 張" : ""].filter(Boolean).join("<br>") + "</i></button>"; }).join("")
+    + (q ? pkRows(floor.pk.filter((o) => !(o.tix || []).length && hit(o.name, o.p4, o.code))) : "") || '<div class="fnote">' + (q ? "找不到，換個字試試。" : floorTab === "no" ? "全部都到了。" : "還沒有人入場。") + "</div>";
 }
 const floorState = (o) => o.status === "refunded" ? "已退款，不用給" : o.mode === "ship" ? "寄送，不用現場給" : o.pickedAt ? "已領取 " + tw(o.pickedAt) + (o.pickedBy ? "・" + o.pickedBy + " 交付" : "") : "還沒領";
 function floorRow(o, seat) {
@@ -845,11 +906,11 @@ function floorSeat(id, keep) {
   $("fSeat").textContent = "座位 " + (floor.map.rowName[r] || r) + n; $("fSt").className = "fst" + (t ? t.s === "used" ? " in" : "" : " none"); $("fSt").textContent = t ? t.s === "used" ? "已入場" + (t.at ? " " + tw(t.at) : "") : "還沒到" : "沒有人坐";
   $("fName").style.display = $("fPhone").style.display = t ? "" : "none"; if (t) { nameTo($("fName"), t.n); $("fPhone").textContent = t.p4 ? "手機末 4 碼 " + t.p4 : NO_PHONE; }
   const L = t ? floor.orders.filter((o) => (o.tix || []).includes(t.id)) : []; $("fPk").innerHTML = !t ? '<div class="prow">這個位子沒有票。</div>' : L.length ? L.map((o) => floorRow(o, true)).join("") + (L[0].tix.length > 1 ? '<div class="fnote">這個人名下有 ' + L[0].tix.length + " 張票，周邊只領一次。</div>" : "") : '<div class="prow"><em>沒有買周邊</em></div>';
-  $("fMap").querySelectorAll("button.sel").forEach((b) => b.classList.remove("sel")); const b = $("fMap").querySelector('button[onclick*="\'' + id + '\'"]'); if (b) b.classList.add("sel");
+  if (hallOn()) hallFoot();
   if (!keep) { $("floorSheet").classList.add("show"); $("floorSheet").querySelector(".sheetbox").scrollTop = 0; }
 }
 function floorStep(d) { const [r, n] = floorSel.split("-"), L = (floor && floor.map.rows[r]) || [], i = L.indexOf(Number(n)) + d; if (L[i] != null) floorSeat(r + "-" + L[i]); }
-function floorClose() { floorSel = ""; $("floorSheet").classList.remove("show"); $("fMap").querySelectorAll("button.sel").forEach((b) => b.classList.remove("sel")); }
+function floorClose() { $("floorSheet").classList.remove("show"); if (!hallOn()) floorSel = ""; else if (floorSel) { const b = $("hMap").querySelector(".sel"); if (b) b.scrollIntoView({ block: "nearest", inline: "nearest" }); } }
 setInterval(() => { if (floorOn() && !document.hidden) floorLoad(); }, 20000);
 setInterval(() => { if (floorOn() && !document.hidden && floor && Date.now() - floorGot > 60000) floorPaint(); }, 5000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && floorOn()) { floorPaint(); floorLoad(); } });
