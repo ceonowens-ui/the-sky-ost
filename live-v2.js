@@ -96,6 +96,8 @@
     /* 中間狀態：連線中、還沒開播、已結束、只給會員 */
     "#lv .lv-state{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);text-align:center;display:none}",
     "#lv .lv-state.on{display:block}",
+    /* 12/25：紀念卡的標題是整條寬，會蓋住 ✕（看得到、按不到）→ 下播時上排放在紀念卡上面。放大看卡是另外一層，不受影響 */
+    "#lv.ended .lv-top{z-index:2}",
     "#lv .lv-state h3{margin:0 0 10px;font:800 22px/1.35 -apple-system,'PingFang TC',sans-serif}",
     "#lv .lv-state p{margin:0 0 18px;font:500 17px/1.6 -apple-system,'PingFang TC',sans-serif;color:rgba(255,255,255,.8)}",
     "#lv .lv-state button{height:48px;padding:0 26px;border-radius:24px;border:0;background:#D6B66F;color:#111;font:700 17px/1 -apple-system,'PingFang TC',sans-serif}",
