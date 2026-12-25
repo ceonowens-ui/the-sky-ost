@@ -13024,6 +13024,14 @@ window.ALBUM_SWITCH = {
   /* V2-7 直播（第 1 階段）：給 live.js 用。誰可以看＝有 SIGNAL 的人，跟這裡的 feedPassInfo 同一套（錢包卡登入沒有碼，這一階段還不能看） */
   window.skyLiveWho = function () { var f = feedPassInfo(); return { ok: !!f.unlocked, email: String(f.email || "").trim().toLowerCase(), code: f.card ? "" : String(f.code || "").trim(), card: !!f.card }; };
   window.skyLivePauseMusic = function () { window.skyStopMusic(); };
+  /* B615：給 LIVE 的 Shooting Star 遊戲卡用。買過專輯（含 799／升級）或 SIGNAL 才算；只買單支影片不算。真正的檢查在遊戲那邊（問 /verify） */
+  window.skyGameWho = function () {
+    var u = lsGet(LS.unlock, {}) || {}, f = feedPassInfo() || {}, list = [];
+    if (u.unlocked && u.email && u.code) list.push([u.email, u.code]);
+    if (f.unlocked && f.email && f.code && f.code !== u.code) list.push([f.email, f.code]);
+    var card = cardHas("album") || cardHas("signal");
+    return { ok: !!(list.length || card), codes: list, card: card ? cardS() : "" };
+  };
   function vidsOwned() {
     var v = lsGet(LS.vids, {}) || {}, c = cardRec();
     if (c) (c.ents.videos || []).forEach(function (pid) { if (!v[pid]) v[pid] = { card: true }; });   /* CARD1：只有旗標，沒有碼 */
@@ -15048,7 +15056,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B613</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B615</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -18460,10 +18468,12 @@ window.skyUpd = (function () {
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
     snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2"/></svg>',
     note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
-    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>',
+    star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/></svg>'
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B611T", rows: [
+  var WN = { V: "B615", rows: [
+    ["star", "LIVE 多了 Shooting Star 遊戲，買過專輯或 SIGNAL 的人都能玩。", "New in LIVE: the Shooting Star game, for everyone with the album or SIGNAL."],
     ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."],
     ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."],
     ["heart", "有新歌的時候，專輯封面會換成新歌的封面。", "When there's a new song, the album shows its cover."]
@@ -18658,6 +18668,113 @@ window.skyUpd = (function () {
     if (seen()) return;
     when(pill, 0);
   }, preview ? 4000 : 1600);   /* 看樣子晚一點開始，等「放到主畫面」提示先出現再一起等它收掉 */
+})();
+</script>
+<style id="b615-game-css">
+/* B629T（CÉON 12/23「我們也把這個遊戲放在 Live 的那個裏面」）：LIVE 分頁的 Shooting Star 遊戲卡。玻璃外框、字、按鈕都沿用 LIVE 頁原本的樣式，字都 ≥15px */
+#screen-live .lt-game{position:relative;display:block;margin:0 14px;padding:16px 18px 18px;border-radius:28px;color:#F3EADB;text-decoration:none;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 42%,rgba(20,16,11,.32));-webkit-backdrop-filter:blur(16px) saturate(1.8);backdrop-filter:blur(16px) saturate(1.8);box-shadow:0 22px 56px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
+#screen-live .lt-game::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:linear-gradient(135deg,rgba(255,255,255,.75),rgba(255,255,255,.12) 42%,rgba(230,203,149,.55));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+#screen-live .lt-game img{display:block;width:100%;height:auto;aspect-ratio:57/26;object-fit:cover;border-radius:20px;background:#151024}
+#screen-live .lt-game .lt-big{margin-top:14px}
+#screen-live .lt-game .lt-btn{width:100%;margin-top:14px}
+#screen-live .lt-game:active .lt-btn{opacity:.8}
+/* B615：沒買過的人看到的樣子（圖暗一點、右上一個鎖） */
+#screen-live .lt-game .gm-pic{position:relative}
+#screen-live .lt-game .gm-lock{display:none;position:absolute;right:12px;top:12px;width:46px;height:46px;border-radius:50%;background:rgba(12,10,18,.72);color:#F2D79B;align-items:center;justify-content:center}
+#screen-live .lt-game .gm-lock svg{width:24px;height:24px}
+#screen-live .lt-game.locked .gm-lock{display:flex}
+#screen-live .lt-game.locked img{filter:brightness(.62)}
+/* B634T（CÉON 12/23「打開遊戲的時候還會有網頁的外框，它應該是全屏幕」）：從主畫面的 App 打開 → 遊戲直接鋪滿 App */
+#sky-game{position:fixed;inset:0;z-index:2147483600;background:#05060d}
+#sky-game iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#05060d}
+#sky-game button{position:absolute;left:max(16px,env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));width:46px;height:46px;border:0;border-radius:50%;color:#fff3d6;font-size:26px;line-height:46px;padding:0;background:#1a1c3ab0;-webkit-tap-highlight-color:transparent}
+#sky-game.ready button{display:none}
+html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
+</style>
+<script id="b615-game-js">
+(function () {
+  var GAME = "https://star.chance1228.com/", KEY = "sky:backLive";
+  function T(zh, en) { return window.SKY_LANG === "en" ? en : zh; }
+  /* B615（CÉON 12/25「這個遊戲只開放給有購買專輯或是私訊頻道的人」）：這裡只決定卡片長什麼樣；能不能進由遊戲那邊問正式後台決定 */
+  function who() { try { return window.skyGameWho ? window.skyGameWho() : { ok: false, codes: [] }; } catch (e) { return { ok: false, codes: [] }; } }
+  function card() {
+    var el = document.getElementById("screen-live"), hero = el && el.querySelector(".lt-hero");
+    if (!hero) return;
+    if (el.querySelector(".lt-game")) { paint(); return; }
+    hero.insertAdjacentHTML("afterend", '<div class="lt-sec">' + T("遊戲", "Game") + '</div><a class="lt-game" href="' + GAME + '" data-no-translate>' +
+      '<div class="gm-pic"><img src="game-card/shooting-star.jpg" width="1140" height="520" alt="Shooting Star"><span class="gm-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span></div>' +
+      '<div class="lt-big">' + T("走進 Chance 的回憶", "Walk into Chance's memories") + '</div>' +
+      '<div class="lt-sub gm-sub"></div><span class="lt-btn w gm-go"></span></a>');
+    paint();
+  }
+  function paint() {   /* 買過／沒買過兩種樣子；字一樣就不重寫，才不會一直觸發重畫 */
+    var c = document.querySelector("#screen-live .lt-game"); if (!c) return;
+    var ok = who().ok, s = c.querySelector(".gm-sub"), g = c.querySelector(".gm-go");
+    var st = ok ? T("手機橫著拿，打開聲音。建議用 Wi-Fi 玩。", "Turn your phone sideways, sound on. Best on Wi-Fi.") : T("買過專輯或 SIGNAL 的人都能玩。已經買過，點進去用 Email 登入。", "For everyone with the album or SIGNAL. Already have it? Tap and sign in with your email.");
+    var gt = ok ? T("開始玩", "Play") : T("買專輯就能玩", "Get the album to play");
+    c.classList.toggle("locked", !ok);
+    if (s.textContent !== st) s.textContent = st;
+    if (g.textContent !== gt) g.textContent = gt;
+  }
+  /* LIVE 頁每次重畫（換頁、按提醒）內容都會整個換掉 → 畫完馬上補回遊戲卡（同一格畫面內，不會閃） */
+  var live = document.getElementById("screen-live");
+  if (live && window.MutationObserver) new MutationObserver(card).observe(live, { childList: true });
+  card();
+  window.addEventListener("pageshow", paint);
+  /* 第一下就點遊戲卡（例如從遊戲按上一頁回來）：不要被「第一次碰螢幕就放歌」搶走，iPhone 會因此吃掉這一下 */
+  document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#screen-live .lt-game")) window.__noAutoStart = true; }, true);
+  /* 進遊戲：用表單把購買資料送到遊戲門口（不放在網址裡），遊戲問過正式後台才開門 */
+  function enter(w, target) {
+    var f = document.createElement("form"), v = { lang: window.SKY_LANG === "en" ? "en" : "zh", s: w.card || "" };
+    (w.codes || []).slice(0, 2).forEach(function (x, i) { v["e" + (i + 1)] = x[0]; v["c" + (i + 1)] = x[1]; });
+    f.method = "post"; f.action = GAME + "enter"; f.target = target; f.style.display = "none";
+    for (var k in v) if (v[k]) { var n = document.createElement("input"); n.type = "hidden"; n.name = k; n.value = v[k]; f.appendChild(n); }
+    document.body.appendChild(f); f.submit(); f.remove();
+  }
+  /* B634T：加到主畫面的 App 一離開自己的網址，手機就會自動加上網頁外框 → 改成遊戲鋪在 App 裡面，不離開。一般瀏覽器照舊開網頁 */
+  var box = null, alive = 0, ORIGIN = GAME.replace(/\/$/, "");
+  function inApp() { return navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+  function sendSafe() {   /* 瀏海有多寬：上、右、下、左 */
+    if (!box) return;
+    var d = document.createElement("div"); d.style.cssText = "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    box.appendChild(d); var c = getComputedStyle(d), v = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(parseFloat); d.remove();
+    box.firstChild.contentWindow.postMessage({ safe: v }, ORIGIN);
+  }
+  function openGame(w) {
+    if (box) return;
+    window.__noAutoStart = true;   /* 剛滑過畫面就點遊戲：B633T 會在 0.8 秒後才自動放歌，跟遊戲的聲音疊在一起 → 遊戲開著時不自動放 */
+    box = document.createElement("div"); box.id = "sky-game";
+    box.innerHTML = '<iframe name="sky-game-in" title="Shooting Star" allow="autoplay ' + ORIGIN + '; fullscreen ' + ORIGIN + '; screen-wake-lock ' + ORIGIN + '"></iframe><button type="button" aria-label="' + T("關閉", "Close") + '">✕</button>';
+    box.lastChild.onclick = closeGame;   /* 遊戲還沒載好時用的；載好後換遊戲自己的關閉鈕（會跟著橫拿轉） */
+    document.body.appendChild(box); document.documentElement.classList.add("sky-game-on");
+    enter(w, "sky-game-in");
+  }
+  function closeGame() { if (!box) return; box.remove(); box = null; document.documentElement.classList.remove("sky-game-on"); }
+  window.addEventListener("message", function (e) {
+    if (!box || e.origin !== ORIGIN || e.source !== box.firstChild.contentWindow || !e.data) return;
+    if (e.data.star === "ready") {   /* 遊戲每 2 秒報平安；5 秒沒聲音（斷網、重新載入）就換回 App 自己的關閉鈕，一定出得去 */
+      var first = !box.classList.contains("ready"); box.classList.add("ready"); if (first) sendSafe();
+      clearTimeout(alive); alive = setTimeout(function () { if (box) box.classList.remove("ready"); }, 5000);
+    } else if (e.data.star === "leave") { clearTimeout(alive); box.classList.remove("ready"); }
+    else if (e.data.star === "close") closeGame();
+  });
+  window.addEventListener("resize", function () { if (box) { sendSafe(); setTimeout(sendSafe, 350); } });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest("#screen-live .lt-game")) return;
+    e.preventDefault();
+    var w = who();
+    if (!w.ok) { if (window.skyGo) window.skyGo("purchase"); return; }   /* 沒買過 → OWN 頁（買專輯、用 Email 登入都在那裡） */
+    try { if (window.skyStopMusic) window.skyStopMusic(); } catch (x) {}   /* 遊戲有自己的歌，不要兩首一起放 */
+    if (inApp()) { openGame(w); return; }
+    try { sessionStorage.setItem(KEY, "1"); } catch (x) {}
+    enter(w, "_top");
+  });
+  /* 從遊戲按「上一頁」回來 → 停在 LIVE，不要跳回 PLAY */
+  window.addEventListener("pageshow", function () {
+    try { if (sessionStorage.getItem(KEY) !== "1") return; sessionStorage.removeItem(KEY); } catch (x) { return; }
+    var s = document.getElementById("screen-live");
+    if (window.skyGo && s && !s.classList.contains("active")) window.skyGo("live");
+  });
 })();
 </script>
 </body>
