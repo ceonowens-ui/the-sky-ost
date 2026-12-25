@@ -578,7 +578,7 @@ const TKAPI = "test"; // Isolated scanner candidate only.
 const API = TKAPI === "test" ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev";
 const DEMO = new URLSearchParams(location.search).get("demo") === "1";
 const LSX = TKAPI === "test" ? "-test" : "";
-const LS = { key: "chance-scan-key" + LSX, ev: "chance-scan-event", mani: "chance-scan-manifest" + LSX + ":", used: "chance-scan-used" + LSX + ":", queue: "chance-scan-queue" + LSX, dev: "chance-scan-dev", by: "chance-scan-by", dups: "chance-scan-dups" + LSX, pend: "chance-scan-pending" + LSX, mine: "chance-scan-mine" + LSX, cnt: "chance-scan-count" + LSX };   /* B565T：cnt＝本機放行數（重新整理也留著） */
+const LS = { key: "chance-scan-key" + LSX, ev: "chance-scan-event" + LSX, mani: "chance-scan-manifest" + LSX + ":", used: "chance-scan-used" + LSX + ":", queue: "chance-scan-queue" + LSX, dev: "chance-scan-dev", by: "chance-scan-by", dups: "chance-scan-dups" + LSX, pend: "chance-scan-pending" + LSX, mine: "chance-scan-mine" + LSX, cnt: "chance-scan-count" + LSX };   /* B565T：cnt＝本機放行數（重新整理也留著） */
 let keyUnverified = false, keyBad = false;   /* B565T：離線時打的鑰匙還沒跟後台確認過；補傳／更新名單時後台說鑰匙不對 */
 function inAdd() { localIn++; try { localStorage.setItem(LS.cnt, String(localIn)); } catch (e) {} $("cIn").textContent = localIn; }   /* B565T */
 let scanner = null, roster = null, curEvent = null, lastCode = "", lastAt = 0, busy = false, ovTimer = null, ovOpen = false, ovKind = "", localIn = 0, manualPick = null, netState = "checking", keyState = "unknown", checkRun = 0, camOn = false, camBusy = false, camAt = 0;
@@ -660,8 +660,10 @@ async function loadEvents() {
   sel.innerHTML = "";
   if (!evs.length) { sel.innerHTML = '<option value="">（載不到場次）</option>'; curEvent = ""; $("evRow").style.display = "none"; return; }
   for (const e of evs) { const o = document.createElement("option"); o.value = e.id; o.textContent = e.name + (e.startAt ? " · " + tw(e.startAt) : ""); sel.appendChild(o); }
-  const saved = localStorage.getItem(LS.ev); if (saved && [...sel.options].some((o) => o.value === saved)) sel.value = saved;
-  curEvent = sel.value; localStorage.setItem(LS.ev, curEvent || ""); $("evRow").style.display = sel.options.length > 1 ? "" : "none";
+  /* 12/25：自動選最近、還沒結束的那一場（開演後 6 小時算結束）。上次選的還沒結束就照上次的；已經結束的不再用，不然會停在 11 月的測試場，每張真票都變紅 */
+  const on = (e) => !!e && Date.parse(e.startAt) + 6 * 3600e3 > Date.now(), saved = evs.find((e) => e.id === localStorage.getItem(LS.ev)), near = evs.filter(on).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt))[0], pick = on(saved) ? saved : near || saved;
+  if (pick) sel.value = pick.id;
+  curEvent = sel.value; if (!DEMO) localStorage.setItem(LS.ev, curEvent || "");   /* 練習頁不記，才不會把真的場次蓋掉 */ $("evRow").style.display = sel.options.length > 1 ? "" : "none";
 }
 
 /* ===== 畫面 ===== */
@@ -745,17 +747,19 @@ async function offlineFlow(p, qrText, maybeSent) {
   if (t.s === "void") return show("bad", "不可入場", "請找主管協助", "這張票已作廢", who, p.id);
   if (t.s === "refunded") return show("bad", "不可入場", "請找主管協助", "這張票已退票", who, p.id);
   if (!t.sh || (await sigHash(p.sig)) !== t.sh) return show("bad", "不可入場", "請找主管協助", "這個 QR 不正確（不是系統發的票）", who, p.id);
-  if (t.s === "used" || offQueued(t.id)) return show("warn", "已使用", "請找主管協助", [mineAgo(t.id) || "名單上這張票已經入場", "離線中，以名單為準"].filter(Boolean).join("。"), who, p.id);
+  const own = maybeSent || tries(t.id) > 0;   /* 12/25：這支手機送出過、還沒收到結果的票，名單上的「已入場」可能就是那一次，不能變紅把本人擋下來 */
+  if (t.s === "used" && own && !maybeSent && !offQueued(t.id) && tries(t.id) < 2) return unsure(t.id, "", true);
+  if ((t.s === "used" && !own) || offQueued(t.id)) return show("warn", "已使用", "請找主管協助", [mineAgo(t.id) || "名單上這張票已經入場", "離線中，以名單為準"].filter(Boolean).join("。"), who, p.id);
   const ev = roster.event, now = Date.now();
   if (!TEST_OPEN() && ev.open && now < ev.open) return show("bad", "不可入場", "請找主管協助", "還沒開放入場", who, p.id);
   if (ev.close && now > ev.close) return show("bad", "不可入場", "請找主管協助", "入場時間已過", who, p.id);
   offPick = { id: t.id, qr: qrText, op: opFor(t.id), who };
-  return show("stop", "人工核對", "離線中・核對本人再放行", "請對方報姓名＋手機末 4 碼，跟下面一樣才放行" + (maybeSent ? "（剛才那次可能已送出，放行也不會重複算）" : ""), who, t.id, "offline");
+  return show("stop", "人工核對", "離線中・核對本人再放行", (t.s === "used" ? "名單上已經入場，可能就是剛才那次。" : "") + "請對方報姓名＋手機末 4 碼，跟下面一樣才放行" + (maybeSent && t.s !== "used" ? "（剛才那次可能已送出，放行也不會重複算）" : ""), who, t.id, "offline");
 }
 function offlineAdmit(x) {   /* x：{id, qr?, op, who}；記進補傳佇列、名單標已入場、這支手機記住 */
   const q = queue(); q.push(x.qr ? { qr: x.qr, at: Date.now(), op: x.op, eventId: curEvent, off: 1 } : { tid: x.id, at: Date.now(), op: x.op, eventId: curEvent, off: 1 });
   localStorage.setItem(LS.queue, JSON.stringify(q)); renderQueue();
-  pendDel(x.id); mineAdd(x.id); rosterMark(x.id); inAdd();   /* B565T */
+  pendDel(x.id); mineAdd(x.id); rosterMark(x.id); inAdd();   /* B565T */ PENDING_OP.delete(x.id);   /* 12/25：放行過就清掉暫存編號，之後同一張再掃才會是「已使用」 */
   return show("good", "可以入場", "離線放行", "恢復網路後自動補傳", x.who, x.id);
 }
 function ovNo() { offPick = null; lastCode = ""; hideOverlay(); }
@@ -847,7 +851,8 @@ const REASON = { bad_format: ["這個 QR 不是 CHANCE 門票"], not_found: ["�
 /* ===== 待確認：送出去但不知道有沒有核銷的票。解開前一直顯示 ===== */
 function pend() { try { return JSON.parse(localStorage.getItem(LS.pend) || "[]"); } catch (e) { return []; } }
 function pendSave(a) { localStorage.setItem(LS.pend, JSON.stringify(a)); renderPend(); }
-function pendAdd(id) { const old = pend().find((x) => x.id === id), mem = PENDING_OP.get(id), a = pend().filter((x) => x.id !== id); a.push({ id, at: (old && old.at) || Date.now(), op:   /* B565T：保留第一次未確認的時間（5 分鐘規則用） */ (old && old.op) || (mem && mem.op) || null }); pendSave(a); }
+function pendAdd(id) { const old = pend().find((x) => x.id === id), mem = PENDING_OP.get(id), a = pend().filter((x) => x.id !== id); a.push({ id, at: (old && old.at) || Date.now(), op:   /* B565T：保留第一次未確認的時間（5 分鐘規則用） */ (old && old.op) || (mem && mem.op) || null, n: ((old && old.n) || 0) + 1 }); pendSave(a); }
+const tries = (id) => (pend().find((x) => x.id === id) || {}).n || 0;   /* 12/25：這張票在這支手機已經幾次沒收到結果 */
 function pendDel(id) { const a = pend(), had = a.some((x) => x.id === id); if (had) pendSave(a.filter((x) => x.id !== id)); return had; }
 function renderPend() { const a = pend(), b = $("pendBar"); $("cPend").textContent = a.length; b.classList.toggle("show", a.length > 0); b.textContent = a.length ? "待確認 " + a.length + " 張：" + a.map((x) => x.id).slice(0, 3).join("、") + (a.length > 3 ? " 等" : "") + "。不要放行，重掃同一張或按這裡手動查票。" : ""; if (!a.length) renderQueue();   /* B563T：待確認清空後，如果還有離線放行沒補傳，那一條提示要接著顯示（原本會整條消失） */ }
 
@@ -859,11 +864,12 @@ function mineAgo(id) { const t = MINE[id]; if (!t) return ""; const d = Math.max
 /* 結果只有這幾種。不是 ok:true 就不會顯示可以入場 */
 const NOT_SENT = "這張票還沒核銷。";
 function stopped(id) { lastCode = ""; return show("stop", "網路中斷", "暫停放行・請通知主管", NOT_SENT, null, id); }
-function unsure(id, how) { lastCode = ""; pendAdd(id); return show("stop", "結果未確認", "暫停放行・不要放人", how, null, id); }
+const AGAIN = ["結果未確認", "先不要放人，再掃一次", "可能已經算入場。用同一支手機掃，換手機會變紅色。"];
+function unsure(id, how, scan) { lastCode = ""; pendAdd(id); return scan ? show("stop", ...AGAIN, null, id, "again") : show("stop", "結果未確認", "暫停放行・不要放人", how, null, id); }   /* 12/25：scan＝用掃的（不是手動查票） */
 function applyResult(j, id, how, manualPerson) {
   if (j && (j.error === "forbidden" || j.__http === 403)) { lastCode = ""; return show("stop", "現場鑰匙失效", "暫停放行・請通知主管", NOT_SENT + "請重新登入。", null, id, "login"); }
   if (j && j.reason === "lock_missing") { lastCode = ""; return show("stop", "系統異常", "暫停放行・請通知主管", NOT_SENT, null, id); }
-  if (!j || (j.ok !== true && !j.reason)) { setNet("down"); return unsure(id, how); }   /* 5xx、回應看不懂：不知道有沒有核銷 */
+  if (!j || (j.ok !== true && !j.reason)) { setNet("down"); return unsure(id, how, !manualPerson); }   /* 5xx、回應看不懂：不知道有沒有核銷 */
   setNet("ok");
   const tid = j.id || id, pr = pend().find((x) => x.id === tid), was = pendDel(tid), who = j.name || j.seatName ? j : (manualPerson || j);
   if (j.ok === true) { if (!j.replay || was) inAdd(); mineAdd(tid); rosterMark(tid);   /* B565T：上次沒收到結果的那一次其實是這支手機放行的，也要算進本機放行 */
@@ -883,9 +889,16 @@ async function handleCode(text) {
   if (noNet() || netState === "down") { if (Date.now() - probeKick > 3000) { probeKick = Date.now(); probe(); } setNet("down"); return offlineFlow(p, text, false); }   /* B565T：已經知道沒網路就不用等 4 秒，直接離線人工核對；背景再問一次網路回來了沒 */
   if (offDone(p.id)) return;   /* B563T */
   const op = opFor(p.id), hadPend = pend().some((x) => x.id === p.id), body = JSON.stringify({ staffKey: key(), qr: text, eventId: curEvent, op, dev: devId(), by: staffBy() }); let j, retried = false;
-  for (let i = 0; i < 2; i++) {   /* B565T：等 2 秒沒回應就用同一個 op 再送一次（總共還是 4 秒）。同一個 op 後台只算一次 */
-    try { j = await api("/ticket/checkin", { method: "POST", body }, 2000); break; }
-    catch (e) { if (i === 1) { setNet("down"); pendAdd(p.id); return offlineFlow(p, text, true); } retried = true; }   /* B485T：送不出去或沒回應 → 離線人工核對；補傳時用同一個 op，萬一剛才其實有送到，後台會認成同一次 */
+  for (let i = 0; i < 2; i++) {   /* B565T：沒回應就用同一個 op 再送一次。同一個 op 後台只算一次。12/25：每次等 2 秒改 4 秒，後台平常就要 2 秒左右，只等 2 秒沒有餘裕 */
+    try { j = await api("/ticket/checkin", { method: "POST", body }, 4000); break; }
+    catch (e) {
+      if (i === 1) {   /* 12/25：可能已經送到、只是沒收到結果 → 先叫工作人員同一支再掃一次，不給放行。同一張第三次還是沒結果才離線人工核對（B485T；補傳時用同一個 op，萬一其實有送到，後台會認成同一次） */
+        setNet("down"); probeKick = Date.now(); probe();
+        if (tries(p.id) < 2) return unsure(p.id, "", true);
+        pendAdd(p.id); return offlineFlow(p, text, true);
+      }
+      retried = true;
+    }
   }
   if (j && j.ok === true && j.replay && retried && !hadPend) j.replay = false;   /* B565T：是這次第一次送出的那一趟到了、只是回覆不見 → 照一般「可以入場」顯示，不是「剛才那次已核銷」 */
   if (j && (j.ok === true || j.reason)) PENDING_OP.delete(p.id);
@@ -902,7 +915,7 @@ function show(kind, title, sub, l1, person, id, mode) {
   $("ovIcon").innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";   /* B565T：info＝不是入場票 */
   const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 1228 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
   $("ovTitle").textContent = title; $("ovSub").textContent = sub || ""; const seat = person && person.seatName || ""; $("ovSeat").textContent = seat; $("ovSeatBox").classList.toggle("show", !!seat); $("ovLine1").textContent = l1 || ""; $("ovLine2").textContent = personLine(person); const pn = person && (person.name || person.n), has = !!(person && (pn || person.p4 || seat || person.seat || person.sn)); $("ovWho").classList.toggle("show", has); if (has) { nameTo($("ovName"), pn); $("ovPhone").textContent = person.p4 ? "手機末 4 碼 " + person.p4 : NO_PHONE; } $("ovId").textContent = id || "";
-  $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
+  $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "again" ? "再掃一次" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
   $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */
   $("lastLine").innerHTML = "<b>" + esc(title) + "</b> · " + (has ? esc(pn || NO_NAME) + " · " : "") + esc(id || "") + (seat ? " · " + esc(seat) : "") + " · " + tw(Date.now());
   try { navigator.vibrate && navigator.vibrate(kind === "good" ? 80 : kind === "info" ? 60 : [60, 60, 60]); } catch (e) {}
@@ -1281,7 +1294,7 @@ init();
       if (!button || ovOpen || busy || mode === "st") return;
       const sample = button.dataset.sample;
       if (sample === "down") return stopped(DEMO_T[0].id);
-      if (sample === "unsure") return show("stop", "結果未確認", "暫停放行・不要放人", "可能已經核銷。恢復連線後重掃同一張，或手動查票。", null, DEMO_T[0].id);
+      if (sample === "unsure") return show("stop", ...AGAIN, null, DEMO_T[0].id, "again");
       onScan(demoQrOf(Number(sample)));
     });
   }
