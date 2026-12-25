@@ -78,6 +78,9 @@ select{appearance:auto;-webkit-appearance:menulist}
 #screen-setup.active{margin:auto 0 0;position:relative;isolation:isolate;padding:0 6px 10px}
 body:has(#screen-setup.active) .app{position:relative;isolation:isolate;padding-top:calc(var(--top) + clamp(164px,35svh,355px));background:linear-gradient(transparent 55%,var(--bg) 80%);overflow:hidden}
 body:has(#screen-setup.active) .app:before{content:"";position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;height:min(125vw,600px);background:linear-gradient(180deg,transparent 30%,rgba(13,13,14,.13) 45%,rgba(13,13,14,.80) 68%,var(--bg) 95%),url(shop-assets/scan-hero.jpg) center top/100% auto no-repeat}
+body.typing:has(#screen-setup.active) .app{padding-top:calc(var(--top) + 14px)!important}
+body.typing #screen-setup.active{margin:0}
+body.typing:has(#screen-setup.active) .app:before{opacity:.16}
 .brandC{color:var(--cream);text-align:center}
 .brandC b{display:block;font:400 clamp(32px,9.7vw,44px)/1.1 Georgia,"Times New Roman",serif;letter-spacing:.075em;padding-left:.075em}
 .brandC i{font-style:normal;font-variant-numeric:lining-nums}
@@ -514,7 +517,7 @@ body:has(.overlay.show),body:has(.hall.on),body:has(.sheet.show){overflow:hidden
 
 <!-- 手動查票：查 → 核對 → 確認才放行 -->
 <div class="sheet" id="manualSheet" onclick="if(event.target===this)this.classList.remove('show')"><div class="sheetbox"><!-- B563T：拿掉小字英文標 Manual --><h3>手動查票</h3>
-  <div id="manualFind"><div class="sub">先核對本人，再放行。<br>轉讓票請用票號或座位查。</div>
+  <div id="manualFind"><div class="sub">先核對本人，再放行。<br>轉讓票請用票號或座位查，例如 8排12。</div>
   <div class="row"><input id="manualId" aria-label="查票條件" placeholder="票號／座位／姓名／手機末 4 碼" autocomplete="off" onkeydown="if(event.key==='Enter')manualSearch()" /></div>
   <button class="btn primary" onclick="manualSearch()"><svg aria-hidden="true" class="symbol search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>查詢</button><div class="last" id="manualMsg"></div><div id="manualList"></div>
   <button class="btn ghost" onclick="manualSheet.classList.remove('show')">取消</button></div>
@@ -587,10 +590,10 @@ let mode = localStorage.getItem("chance-scan-mode") === "pk" ? "pk" : "in", pkPi
 /* Demo 資料：四張假票（A 有效、B 有效、C 已入場、D 轉讓後舊碼 ver 不符） */
 const DEMO_EV = { id: "demo", name: "DEMO 場（本機模擬）", startAt: new Date(Date.now() + 3600e3).toISOString(), capacity: 4, open: Date.now() - 3600e3, close: Date.now() + 5 * 3600e3 };
 const DEMO_T = [
-  { id: "DEMO-AAAA2222", v: 1, s: "valid", o: "a***@demo", n: "王小明", p4: "5678", sn: 1, seatName: "H12", sig: "0123456789abcdef0123" },
-  { id: "DEMO-BBBB3333", v: 1, s: "valid", o: "b***@demo", n: "Amy Lin", p4: "1234", sn: 2, seatName: "H13", sig: "1123456789abcdef0123" },
-  { id: "DEMO-CCCC4444", v: 1, s: "used", o: "c***@demo", n: "陳大文", p4: "9012", sn: 3, seatName: "H14", sig: "2123456789abcdef0123" },
-  { id: "DEMO-DDDD5555", v: 2, s: "valid", o: "d***@demo", n: "林美美", p4: "3456", sn: 4, seatName: "H15", sig: "3123456789abcdef0123" },
+  { id: "DEMO-AAAA2222", v: 1, s: "valid", o: "a***@demo", n: "王小明", p4: "5678", sn: 1, seatName: "8排12", sig: "0123456789abcdef0123" },
+  { id: "DEMO-BBBB3333", v: 1, s: "valid", o: "b***@demo", n: "Amy Lin", p4: "1234", sn: 2, seatName: "8排13", sig: "1123456789abcdef0123" },
+  { id: "DEMO-CCCC4444", v: 1, s: "used", o: "c***@demo", n: "陳大文", p4: "9012", sn: 3, seatName: "8排14", sig: "2123456789abcdef0123" },
+  { id: "DEMO-DDDD5555", v: 2, s: "valid", o: "d***@demo", n: "林美美", p4: "3456", sn: 4, seatName: "8排15", sig: "3123456789abcdef0123" },
 ];
 const demoQrOf = (i) => "CT1." + DEMO_T[i].id + "." + (i === 3 ? 1 : DEMO_T[i].v) + "." + DEMO_T[i].sig; // D 給舊版本 ver=1
 const demoUsed = new Set();
@@ -1038,7 +1041,7 @@ async function manualSearch() {
   if (j && j.ok) {
     setNet("ok");
     if (j.results.length === 1 && j.results[0].status !== "valid" && j.results[0].status !== "used") pendDel(j.results[0].id);   /* 查到作廢、退票，待確認就有答案了。12/18：查到「已入場」不清掉——那可能就是這支手機沒收到結果的那一次，清掉之後再掃會變成紅色「已使用」把本人擋下來；留著，讓工作人員用同一個編號問後台 */
-    $("manualMsg").textContent = j.results.length ? "找到 " + j.results.length + " 筆，點一筆核對：" : "查無符合的票。轉讓來的票請改用座位（例如 H12）或票號查。"; return manualRender(j.results);
+    $("manualMsg").textContent = j.results.length ? "找到 " + j.results.length + " 筆，點一筆核對：" : "查無符合的票。轉讓來的票請改用座位（例如 8排12）或票號查。"; return manualRender(j.results);
   }
   $("manualMsg").textContent = j && (j.error === "forbidden" || j.__http === 403) ? "現場鑰匙失效，請重新登入。" : "查詢失敗，再按一次或通知主管。";
 }
@@ -1243,7 +1246,7 @@ window.addEventListener("offline", () => { if (floorOn()) floorLoad(); }); windo
 function demoFloor() {
   const R = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i), rows = { 1: [...R(1, 6), ...R(13, 18)], 11: R(5, 16) }; for (let r = 2; r <= 10; r++) rows[r] = r % 2 ? R(1, 18) : [...R(1, 13), ...R(15, 18)];
   const tickets = [], now = Date.now(); let k = 0;
-  for (const r in rows) for (const n of rows[r]) { const d = DEMO_T.findIndex((t) => t.seatName === String.fromCharCode(64 + Number(r)) + n), seat = r + "-" + n; if (d >= 0) { const t = DEMO_T[d], u = t.s === "used" || demoUsed.has(t.id); tickets.push({ id: t.id, s: u ? "used" : "valid", n: t.n, p4: t.p4, seat, seatName: r + "排" + n, at: u ? new Date(now - 6e5).toISOString() : null }); continue; } k++; if (r === "1" || r === "10" || k % 9 === 0) continue; const u = k % 3 === 0; tickets.push({ id: "DEMO-" + seat, s: u ? "used" : "valid", n: "範例" + k, p4: String(1000 + k * 7).slice(-4), seat, seatName: r + "排" + n, at: u ? new Date(now - k * 4e4).toISOString() : null }); }
+  for (const r in rows) for (const n of rows[r]) { const d = DEMO_T.findIndex((t) => t.seatName === r + "排" + n), seat = r + "-" + n; if (d >= 0) { const t = DEMO_T[d], u = t.s === "used" || demoUsed.has(t.id); tickets.push({ id: t.id, s: u ? "used" : "valid", n: t.n, p4: t.p4, seat, seatName: r + "排" + n, at: u ? new Date(now - 6e5).toISOString() : null }); continue; } k++; if (r === "1" || r === "10" || k % 9 === 0) continue; const u = k % 3 === 0; tickets.push({ id: "DEMO-" + seat, s: u ? "used" : "valid", n: "範例" + k, p4: String(1000 + k * 7).slice(-4), seat, seatName: r + "排" + n, at: u ? new Date(now - k * 4e4).toISOString() : null }); }
   const ex = tickets.filter((t) => /^DEMO-\d/.test(t.id)).filter((t, i) => i % 17 === 0).map((t, i) => ({ code: "EX000" + i, items: ["A3 海報組 ×1"], mode: i === 5 ? "ship" : "pickup", status: "paid", name: t.n, p4: t.p4, pickedAt: i % 3 === 1 ? new Date(now - i * 3e5).toISOString() : null, pickedBy: "範例", tix: [t.id] }));
   return { ok: true, at: now, map: { name: "微風影城 A 廳", rows, rowName: Object.fromEntries(Object.keys(rows).map((r) => [r, r + "排"])) }, tickets, orders: DEMO_M.map((m) => ({ ...m, tix: [DEMO_T[m.t].id] })).concat(ex) };
 }
@@ -1272,6 +1275,13 @@ init();
     observer.observe(node, { childList: true });
     paint(node);
   };
+  // iPhone 鍵盤會蓋住登入的輸入框：點下去就把表單移到上面，打完放回來。等 0.3 秒再放，按「繼續」才不會按到一半跑掉。
+  for (const id of ["key", "byName"]) {
+    $(id).addEventListener("focus", () => { body.classList.add("typing"); window.scrollTo(0, 0); });
+    $(id).addEventListener("blur", () => setTimeout(() => {
+      if (!["key", "byName"].includes(document.activeElement && document.activeElement.id)) body.classList.remove("typing");
+    }, 300));
+  }
   if (TKAPI === "test") {
     const label = body.firstElementChild;
     label.classList.add("testRibbon");
@@ -1306,7 +1316,7 @@ init();
     $("holdGoods").textContent = node.textContent.includes("、") ? "多筆會一起確認，分開領請手查" : "核對品項和數量，先別交付";
   });
   watch("ovSub", node => {
-    if (node.textContent === "離線中・核對本人再放行") node.textContent = "離線只留一機，核對本人再放行";
+    if (node.textContent === "離線中・核對本人再放行") node.textContent = "離線中，核對本人再放行";
   });
   watch("ovLine1", node => {
     const line = node.textContent;
