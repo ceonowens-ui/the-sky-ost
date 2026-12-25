@@ -15056,7 +15056,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B615</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B617</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -18472,9 +18472,8 @@ window.skyUpd = (function () {
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/></svg>'
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B615", rows: [
+  var WN = { V: "B617", rows: [
     ["star", "LIVE 多了 Shooting Star 遊戲，買過專輯或 SIGNAL 的人都能玩。", "New in LIVE: the Shooting Star game, for everyone with the album or SIGNAL."],
-    ["note", "Chance 新歌〈you broke my heart like a shooting star〉正式版上架了。", "Chance's new song \"you broke my heart like a shooting star\" is out now."],
     ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."],
     ["heart", "有新歌的時候，專輯封面會換成新歌的封面。", "When there's a new song, the album shows its cover."]
   ] };
@@ -18601,7 +18600,8 @@ window.skyUpd = (function () {
       var BK = "sky:openBuild", cur = mine(), prev = null, used = false;
       try { prev = localStorage.getItem(BK); used = !!localStorage.getItem("sky:agree"); localStorage.setItem(BK, String(cur)); } catch (e) {}
       var d = ss(DK); if (d) ss(DK, null);
-      if (cur && (prev ? parseInt(prev, 10) < cur : used)) when(function () { done(false); });
+      var hi = false; try { hi = !localStorage.getItem("sky:new-t2:game-20261225"); } catch (e) {}   /* B617：「新遊戲上架」還沒按過 → 只跳那一則，不再多跳「更新完成」 */
+      if (!hi && cur && (prev ? parseInt(prev, 10) < cur : used)) when(function () { done(false); });
       setTimeout(check, 4000);
       document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
     }
@@ -18615,9 +18615,11 @@ window.skyUpd = (function () {
    - 每支手機一次：打開 App、開場和其他視窗都收掉後，頂端跳「新歌上架」膠囊，〔去聽〕＝打開專輯頁停在這首並播放（沒買的人是 30 秒試聽，播完照 B604T 跳購買視窗）。10 秒自己收起，往上滑也能收。
    - 推播（鎖定畫面）那一則的字在 window.skyNewSong.push；真的要發等轉正，從 post.html「只發推播」由 CÉON 自己按。
    - 測試頁看樣子：?newsong=1（先跳一則跟鎖定畫面通知同樣字的預覽，再跳膠囊；不記次數、不發推播） */
+/* B617（CÉON 12/25「新歌上架可以拿掉了，然後直接上新遊戲上架」）：同一顆膠囊，內容換成 Shooting Star 遊戲，〔去玩〕＝買過的人直接進遊戲，沒買過的人到 LIVE 的遊戲卡。
+   規則照舊：每次打開 App 跳一次，按過〔去玩〕就不再跳。12/27 起字裡不再有 Merry Christmas */
 (function () {
   "use strict";
-  var ID = "ss-20261221", KEY = "sky:new-t2:" + ID;   /* B610T（CÉON 12/21「兩個都改」）：看過但還沒按〔去聽〕→ 下次打開再跳；按過就不再跳（換新的 key，之前看過的手機也會再跳） */
+  var ID = "game-20261225", KEY = "sky:new-t2:" + ID;   /* B610T（CÉON 12/21「兩個都改」）：看過但還沒按〔去聽〕→ 下次打開再跳；按過就不再跳（換新的 key，之前看過的手機也會再跳） */
   var PUSH = { title: "THE SKY", body: "Chance 新歌上架！〈you broke my heart like a shooting star〉正式版，快來聽" };
   var PUSH_EN = { title: "THE SKY", body: "New from Chance: \"you broke my heart like a shooting star\" is out now. Tap to listen." };
   function EN() { return window.SKY_LANG === "en"; }
@@ -18638,18 +18640,31 @@ window.skyUpd = (function () {
        原本的 openNow 只有專輯頁開著時才有作用，從主畫面點會停在主畫面。 */
     try { if (SO.openLyrics) SO.openLyrics(); else if (SO.openNow) SO.openNow(); } catch (e) {}
   }
+  function play() {
+    mark();
+    if (window.skyGo) window.skyGo("live");
+    /* CÉON 12/25「點擊之後，它會跳到遊戲去」：買過的人直接進遊戲（＝幫他按 LIVE 的遊戲卡，上一頁會回 LIVE）；沒買過的人停在上鎖的卡，看得到怎麼買 */
+    var n = 0; (function go() {
+      var c = document.querySelector("#screen-live .lt-game"), ok = false;
+      if (!c) { if (n++ < 20) setTimeout(go, 150); return; }
+      try { ok = !!window.skyGameWho().ok; } catch (e) {}
+      c.scrollIntoView({ block: "center" });
+      if (ok) c.click();
+    })();
+  }
   function hide(el) { if (!el || !el.parentNode) return; el.classList.remove("in"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 520); }
   function pill() {
     if (document.getElementById("b605-new")) return;
     var el = document.createElement("div"); el.id = "b605-new"; el.setAttribute("role", "status"); el.setAttribute("data-no-translate", "");
-    el.innerHTML = '<span class="nn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>' +
+    el.innerHTML = '<span class="nn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/></svg></span>' +
       '<span class="nn-t"></span><button type="button" class="nn-go"></button>';
-    el.querySelector(".nn-t").textContent = L("新歌上架：Shooting Star", "New song: Shooting Star");
-    el.querySelector(".nn-go").textContent = L("去聽", "Listen");
+    el.querySelector(".nn-t").textContent = (Date.now() < Date.UTC(2026, 11, 26, 16) ? "Merry Christmas 🎄\n" : "") + L("新遊戲上架：Shooting Star", "New game: Shooting Star");
+    el.querySelector(".nn-t").style.whiteSpace = "pre-line";   /* 聖誕祝福自己一行 */
+    el.querySelector(".nn-go").textContent = L("去玩", "Play");
     document.body.appendChild(el);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); }); });
     var tm = setTimeout(function () { hide(el); }, 10000);
-    el.addEventListener("click", function () { clearTimeout(tm); hide(el); listen(); });   /* 整顆膠囊都能點，不只〔去聽〕 */
+    el.addEventListener("click", function () { clearTimeout(tm); hide(el); play(); });   /* 整顆膠囊都能點，不只〔去玩〕 */
     var y0 = null;
     el.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; }, { passive: true });
     el.addEventListener("touchend", function (e) { if (y0 != null && e.changedTouches[0].clientY - y0 < -20) { clearTimeout(tm); hide(el); } y0 = null; }, { passive: true });
@@ -18764,11 +18779,24 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
     e.preventDefault();
     var w = who();
     if (!w.ok) { if (window.skyGo) window.skyGo("purchase"); return; }   /* 沒買過 → OWN 頁（買專輯、用 Email 登入都在那裡） */
+    if (waiting) return;
+    if ((w.codes || []).length || w.card) { start(w); return; }
+    /* B617：只用 Wallet 卡登入、登入剛好過期 → 先等背景續期（最多 8 秒）再進，不然門口會說找不到購買紀錄 */
+    waiting = true; var n = 0, g = document.querySelector("#screen-live .lt-game .gm-go"); if (g) g.textContent = T("開啟中…", "Opening…");
+    (function again() {
+      w = who();
+      if (w.ok && !w.card && !(w.codes || []).length && n++ < 16) { setTimeout(again, 500); return; }
+      waiting = false; paint();
+      if (w.ok) start(w);
+    })();
+  });
+  var waiting = false;
+  function start(w) {
     try { if (window.skyStopMusic) window.skyStopMusic(); } catch (x) {}   /* 遊戲有自己的歌，不要兩首一起放 */
     if (inApp()) { openGame(w); return; }
     try { sessionStorage.setItem(KEY, "1"); } catch (x) {}
     enter(w, "_top");
-  });
+  }
   /* 從遊戲按「上一頁」回來 → 停在 LIVE，不要跳回 PLAY */
   window.addEventListener("pageshow", function () {
     try { if (sessionStorage.getItem(KEY) !== "1") return; sessionStorage.removeItem(KEY); } catch (x) { return; }
