@@ -50,3 +50,6 @@ intro-assets/
 shop-assets/
 single/
 letters/
+
+# LIVE 頁 Shooting Star 遊戲卡的圖（B615）
+game-card/shooting-star.jpg
