@@ -15272,7 +15272,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B636T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B638T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15623,7 +15623,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
   var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=x037071";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=x038001";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
@@ -16422,6 +16422,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
   var OK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   function close(el) { el.style.transition = "opacity .25s"; el.style.opacity = "0"; setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260); }
   function swap(card, html) { card.classList.remove("ag-in"); card.innerHTML = html; void card.offsetWidth; card.classList.add("ag-in"); }
+  var GIFT = /[?&]transfer=[A-Za-z0-9]/.test(location.search);   /* B638T：從朋友送票的連結進來的人，第一句先講有票可以收 */
   function show() {
     if (document.getElementById("skyAgree")) return;
     if (busy()) { setTimeout(show, 1200); return; }
@@ -16432,7 +16433,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     el.innerHTML = '<div class="ag-dim"></div><div class="ag-card">' +
       '<span class="ag-pill">' + (first ? T("歡迎", "WELCOME") : T("新版本", "UPDATE")) + '</span>' +
       '<h2 class="ag-t">' + (first ? T("歡迎來到 THE SKY", "Welcome to THE SKY") : T("更新到新版", "Update to the new version")) + '</h2>' +
-      '<p class="ag-s">' + (first ? T("Chance 的歌、票和消息都在這裡。開始前，請先看過使用規則。", "Chance's music, tickets and news, all in one place. Please read the rules before you start.") : T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版、聖誕節的 PLAY（下雪、播放鍵戴聖誕帽），還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\", a Christmas PLAY with snow and a Santa hat, and the new song's album cover.")) + '</p>' +
+      '<p class="ag-s">' + (first && GIFT ? T("朋友送你一張票。<br>先看過使用規則，下一步就能收票。", "A friend sent you a ticket.<br>Read the rules first, then you can accept it.") : first ? T("Chance 的歌、票和消息都在這裡。開始前，請先看過使用規則。", "Chance's music, tickets and news, all in one place. Please read the rules before you start.") : T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版、聖誕節的 PLAY（下雪、播放鍵戴聖誕帽），還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\", a Christmas PLAY with snow and a Santa hat, and the new song's album cover.")) + '</p>' +
       '<div class="ag-docs" tabindex="0">' +
         '<section><h3 class="ag-h">' + T("App 使用規則", "App Rules") + '</h3>' + D.rules + '</section>' +
         '<section><h3 class="ag-h">' + T("購買須知", "Purchase Terms") + '</h3>' + D.terms + '</section>' +
@@ -17961,7 +17962,7 @@ document.addEventListener("touchstart", function () {}, { passive: true });
   if (!get("sky:agree") && !/[?&]wn=1\b/.test(location.search)) { set(KEY, V); return; }   /* 新用戶：沒有舊版，不用說「更新了什麼」 */
 
   function busy() {
-    return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, .skyA.in, #skyWN");   /* B601：上方通知（例如「留言更新了」）還在時也先等 */
+    return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, .skyA.in, #skyWN");   /* B601：上方通知（例如「留言更新了」）還在時也先等 */
   }
   function close(el) {
     el.style.transition = "opacity .25s"; el.style.opacity = "0";
@@ -18202,7 +18203,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
   function hap() { try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {} }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function acct() { return window.skyAcct || {}; }
-  function busyUI() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #b604-fl, #b604-buy, #a2ck"); }
+  function busyUI() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, #skyWN, #b604-fl, #b604-buy, #a2ck"); }
   function lib() { try { return ALBUM_LIBRARY; } catch (e) { return {}; } }
   var SVG = {
     down: '<svg viewBox="0 0 24 24" fill="none" stroke="#F6F3EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>',
@@ -18914,7 +18915,7 @@ window.skyUpd = (function () {
     } catch (e) { due = false; }
     window.__ruleTurn = due || preview;
     if (!window.__ruleTurn) return;
-    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #a2ck, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #__updWN, #__updBar, #__updDone, #__avAsk, #b605-new, #b604-fl, #b604-buy"); }
+    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #a2ck, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, #skyWN, #__updWN, #__updBar, #__updDone, #__avAsk, #b605-new, #b604-fl, #b604-buy"); }
     var ok = 0, n = 0;
     window.addEventListener("load", function () { setTimeout(function wait() { ok = busy() || document.hidden ? 0 : ok + 1; if (ok >= 3) { ruleBar(preview); return; } if (n++ < 400) setTimeout(wait, 300); }, 1800); });
   })();
@@ -18926,7 +18927,7 @@ window.skyUpd = (function () {
     var DK = "sky:openUpdDone";
     function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) { return null; } }
     function mine() { var el = document.getElementById("__build"), m = el && (el.textContent || "").match(/B(\d+)/); return m ? parseInt(m[1], 10) : 0; }
-    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #__updWN, #b605-new, #b604-fl, #b604-buy"); }
+    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, #skyWN, #__updWN, #b605-new, #b604-fl, #b604-buy"); }
     function when(fn, n) { if (busy() && (n || 0) < 60) { setTimeout(function () { when(fn, (n || 0) + 1); }, 1000); return; } fn(); }
     /* B617T（CÉON 12/22「專輯購買鍵更新都一起做」）：更新不打擾人。
        ・從背景回到 App（離開 30 秒以上）、沒在聽歌、沒在結帳或打字、停在分頁上 → 直接換新版，回到原本那一頁、那一首、那一秒。
@@ -19041,7 +19042,7 @@ window.skyUpd = (function () {
   var preview = /[?&]newsong=1(&|$)/.test(location.search);
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function mark() { if (preview) return; try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
-  function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #__nickWrap, #__langBar, .tk-layer.in, #skyWN, #b604-fl, #b604-buy, #a2ck, #b605-new, #__updWN, #__updBar, #__updDone, #a2tip"); }   /* 「放到主畫面」提示也等它收掉，不疊在一起 */
+  function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, #skyWN, #b604-fl, #b604-buy, #a2ck, #b605-new, #__updWN, #__updBar, #__updDone, #a2tip"); }   /* 「放到主畫面」提示也等它收掉，不疊在一起 */
   function track() {   /* 從原本的 SkyOpen 資料找 n=4（Shooting Star） */
     try { var as = window.SkyOpen.data().albums || []; for (var k = 0; k < as.length; k++) if (as[k].id === "the-sky") for (var q = 0; q < as[k].tracks.length; q++) if (as[k].tracks[q].n === 4) return as[k].tracks[q]; } catch (e) {}
     return null;
@@ -19121,4 +19122,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B636T-->
+<!--sky-build:B638T-->
