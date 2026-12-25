@@ -97,19 +97,19 @@ const zones=[
  {key:'vip',name:L('前區','Front'),depth:350,count:110,price:2880,time:'17:00',benefit:L('散場擊掌','High five'),color:'#ff808e',tint:'#ffe3e8'},
  {key:'ga',name:L('後區','Back'),depth:500,count:150,price:1480,time:'17:10',benefit:L('後區站立','Standing'),color:'#63acff',tint:'#dcedff'}
 ];
-// off：0 可以選、1 已售完、2 已經有這張
+// off：0 可以選、1 已售完、2 已經有這張、3 這個帳號買滿 5 張
 (Array.isArray(Q.z)?Q.z:[]).forEach(x=>{
  const t=zones.find(z=>z.key===x.k);if(!t)return;
- if(x.p>0)t.price=+x.p;if(x.c>0)t.count=Math.min(400,Math.round(x.c));
+ if(x.p>0)t.price=+x.p;t.tbd=+x.u||0;if(x.c>0)t.count=Math.min(400,Math.round(x.c));
  if(x.n)t.name=String(x.n);if(x.t)t.time=String(x.t);if(x.b)t.benefit=String(x.b);t.off=+x.o||0
 });
 const fractions=[.12,.5,.88],rail=1.9,backWall=rail+17.36;
 let edge=rail,zone=-1,part=1,visible=false,staticMode=false,closing=false;
-const rule=L('全場站立、不選位，同一區先到先站。1V1 席在最前區，不保證第一排。','All standing, no assigned spots. First come, first served within each zone. 1V1 is the front zone, but the first row is not guaranteed.');
+const rule=L('全場站立、不選位，同一區先到先站。1V1 席站在舞台前方，不保證第一排。','All standing, no assigned spots. First come, first served within each zone. 1V1 stands right in front of the stage, but the first row is not guaranteed.');
 const info=L('視線高度為 155 公分，距離從舞台前緣算起。分區範圍暫估，前方觀眾的身高與站位會影響視線。','Eye level is 155 cm. Distance is measured from the stage edge. Zone sizes are estimates, and people in front of you will affect your view.');
 zones.forEach((t,i)=>{
  t.start=edge;t.end=edge+=t.depth/100;t.mid=(t.start+t.end)/2;
- t.limit=L('限量 '+t.count+' 張',t.count+' tickets');
+ t.limit=t.tbd?L('張數待定','Quantity to be announced'):L('限量 '+t.count+' 張',t.count+' tickets');
  const b=document.createElement('button'),n=document.createElement('b'),p=document.createElement('span');
  b.style.setProperty('--swatch',t.color);n.textContent=t.name;p.textContent=t.off===1?L('已售完','Sold out'):money(t.price);b.append(n,p);$('keys').append(b);
  b.onclick=()=>go(i,1);
@@ -625,7 +625,7 @@ function go(i,j=1,instant=false){
  $('topline').textContent=all?(staticMode?L('靜態示意','Still view'):'MOONDOG'):L('離舞台約 ','About ')+(Math.round((t.start+fractions[j]*t.depth/100)*10)/10)+L(' 公尺',' m from the stage');
  $('hint').textContent=staticMode?(all?L('按下方票種查看視角','Tap a zone below'):L('靜態示意','Still view')):all?L('單指旋轉 · 雙指縮放','Drag to turn · Pinch to zoom'):L('單指拖曳，看四周','Drag to look around');
  $('extra').textContent=all?L('全場站立，分區範圍暫估','All standing. Zone sizes are estimates.'):t.time+L(' 進場 · ',' doors · ')+t.benefit+' · '+t.limit;
- $('select').textContent=all?'':t.off===1?L('已售完','Sold out'):t.off===2?L('你已經有這張票了','You already have this'):EN?'Choose '+t.name:'選擇'+(/^\w/.test(t.name)?' ':'')+t.name;$('select').disabled=!all&&!!t.off;
+ $('select').textContent=all?'':t.off===1?L('已售完','Sold out'):t.off===2?L('你已經有這張票了','You already have this'):t.off===3?L('已經買滿 5 張了','You have reached 5 tickets'):EN?'Choose '+t.name:'選擇'+(/^\w/.test(t.name)?' ':'')+t.name;$('select').disabled=!all&&!!t.off;
  pressed('keys',i);pressed('parts',j);
  if(staticMode){still();return}
  resize();
