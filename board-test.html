@@ -41,14 +41,15 @@ button,input{font:inherit;color:inherit}
 .c.new{outline:4px solid var(--gold);outline-offset:-1px}
 #gIn .n{font-size:18px;font-weight:700}
 #gIn .d{font-size:16px;color:#e6e1d7}
+#gPk{grid-auto-rows:minmax(max-content,1fr)}
 #gPk .c{padding:8px 16px}
 #gPk .n{font-size:26px;font-weight:700;display:flex;align-items:baseline}
 #gPk .n u{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
 #gPk .n em{font-style:normal;font-size:20px;font-weight:500;margin-left:12px;flex:none}
-#gPk .d{font-size:20px;color:#e6e1d7}
+#gPk .d{font-size:20px;color:#e6e1d7;white-space:normal}
 #gPk .k{font-size:22px;font-weight:700;color:var(--gold)}
 #gPk .on .k{color:#fff}
-@media (max-height:760px){#gIn{grid-template-columns:repeat(12,1fr)}#gIn{column-gap:3px}#gIn .c{padding:2px 3px}#gIn .d{letter-spacing:-.5px}.tab b{font-size:36px}.tab{padding:6px 18px}}
+@media (max-height:760px){#gIn{grid-template-columns:repeat(12,1fr)}#gIn{column-gap:3px}#gIn .c{padding:2px 3px}#gIn .d{letter-spacing:-.5px}#gPk .c{padding:3px 12px}.tab b{font-size:36px}.tab{padding:6px 18px}}
 </style>
 </head>
 <body>
@@ -77,14 +78,14 @@ const TKAPI = "test";   // 只連測試後台
 const API = TKAPI === "test" ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev";
 const EV = TKAPI === "test" ? "meet-test" : "meet-20261227", LK = "chance-scan-key" + (TKAPI === "test" ? "-test" : "");
 const WANT = TKAPI === "test" ? null : { t: 130, p: 18 };   // 正式場原本的張數和筆數；數量不一樣就提醒，不會顯示全部完成
-const EVERY = 5000, $ = (id) => document.getElementById(id), NAME = TKAPI === "test" ? "測試看板・不是真票" : "";
-let key = "", good = 0, dataAt = 0, fail = false, odd = "", busy = false, seen = null, fresh = new Map(), timer = 0, top_ = { t: 0, p: 0 };
+const EVERY = 10000, $ = (id) => document.getElementById(id), NAME = TKAPI === "test" ? "測試看板・不是真票" : "";
+let key = "", good = 0, dataAt = 0, fail = false, odd = "", sum = null, busy = false, seen = null, fresh = new Map(), timer = 0, top_ = { t: 0, p: 0 };
 const title = (n) => { $("ribbon").textContent = [NAME, n].filter(Boolean).join("・"); $("ribbon").hidden = !$("ribbon").textContent; };
 const clock = (t) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
 const el = (c, t) => { const x = document.createElement("div"); x.className = c; x.textContent = t; return x; };
 const pos = (s) => { const m = /^(\d+)\D+(\d+)/.exec(s || ""); return m ? m[1] * 100 + +m[2] : 1e6; };
 const lock = (on) => { $("go").disabled = $("key").disabled = on; };
-function out(m) { clearTimeout(timer); good = 0; seen = null; fresh.clear(); top_ = { t: 0, p: 0 }; lock(false); $("gIn").replaceChildren(); $("gPk").replaceChildren(); $("more").hidden = true; $("board").hidden = true; $("login").hidden = false; $("msg").textContent = m || ""; $("key").focus(); }
+function out(m) { clearTimeout(timer); good = dataAt = 0; odd = ""; sum = null; seen = null; fresh.clear(); top_ = { t: 0, p: 0 }; lock(false); $("gIn").replaceChildren(); $("gPk").replaceChildren(); $("more").hidden = true; $("board").hidden = true; $("login").hidden = false; $("msg").textContent = m || ""; $("key").focus(); }
 function tab(k) { for (const x of ["In", "Pk"]) { $("t" + x).setAttribute("aria-pressed", String(x === k)); $("g" + x).hidden = x !== k; } more(); }
 function more() { const g = $("gIn").hidden ? $("gPk") : $("gIn"); $("more").hidden = $("board").hidden || g.scrollHeight - g.clientHeight - g.scrollTop < 12; }
 $("tIn").onclick = () => tab("In"); $("tPk").onclick = () => tab("Pk"); $("gIn").onscroll = $("gPk").onscroll = more; window.addEventListener("resize", more);
@@ -97,39 +98,50 @@ async function load() {
   clearTimeout(stop); busy = false;
   if (key !== mine) return;   /* 等回覆的時候登出了 */
   if (st === 403) return out("現場鑰匙不對，請重新輸入");
-  /* 資料缺了一塊就當成沒讀到：留著上一份，不拿不完整的來算 */
-  try { if (j && j.ok && Array.isArray(j.tickets) && Array.isArray(j.orders)) { paint(j); done = true; } } catch (e) { console.error(e); }
+  /* 資料有問題就當成沒讀到：留著上一份，不拿來算 */
+  try { if (sound(j)) { paint(j); done = true; } } catch (e) { console.error(e); }
   if (done) { good = Date.now(); fail = false; try { localStorage.setItem(LK, mine); } catch (e) {} $("login").hidden = true; $("board").hidden = false; more(); }
-  else if (!good) return out("現在連不上，請檢查網路再試一次");
+  else if (!good) return out(st === 200 ? "名單讀取不完整，請再試一次" : "現在連不上，請檢查網路再試一次");
   else fail = true;
-  stale(); timer = setTimeout(load, EVERY);
+  stale(); if (!document.hidden) timer = setTimeout(load, EVERY);   /* 切到背景就先停，切回來馬上讀 */
+}
+/* 場次對、時間往前走、票號不空不重複、狀態看得懂，才算數 */
+function sound(j) {
+  return !!j && j.ok === true && !!j.event && j.event.id === EV && Number.isFinite(j.at) && j.at > dataAt && Array.isArray(j.tickets) && Array.isArray(j.orders)
+    && j.tickets.every((t) => t && t.id && (t.s === "valid" || t.s === "used")) && new Set(j.tickets.map((t) => t.id)).size === j.tickets.length
+    && j.orders.every((o) => o && o.code && (o.mode === "pickup" || o.mode === "ship"));
 }
 function stale() {
-  const late = good && (fail || Date.now() - good > 25000), m = late ? "沒有更新！下面是 " + clock(dataAt) + " 的資料，不是最新的。請檢查網路。" : odd;
-  $("old").hidden = !m; $("old").textContent = m; more();
+  const late = good && (fail || Date.now() - good > 30000 || Date.now() - dataAt > 60000), m = late ? "沒有更新！下面是 " + clock(dataAt) + " 的資料，不是最新的。請檢查網路。" : odd;
+  $("old").hidden = !m; $("old").textContent = m;
+  /* 斷線、過期、數量不對的時候，都不顯示全部完成 */
+  if (sum) for (const [x, n, all, want, u, word] of [["In", sum.a, sum.t, sum.wt, "張", "全部已核銷"], ["Pk", sum.b, sum.p, sum.wp, "筆", "全部已登記領取"]]) {
+    const full = !late && !odd && all > 0 && n === all;
+    $("n" + x).textContent = n + "／" + all; $("t" + x).classList.toggle("full", full);
+    $("a" + x).textContent = all !== want ? "收到 " + all + " " + u + "，應有 " + want + " " + u : late ? "上次紀錄，待核對" : full ? word : "還有 " + (all - n) + " " + u;
+  }
+  more();
 }
 function paint(j) {
   const T = j.tickets.slice().sort((a, b) => pos(a.seatName) - pos(b.seatName)), seatOf = new Map(T.map((t) => [t.id, t.seatName])), same = {};
   const P = j.orders.filter((o) => o.mode === "pickup" && o.status !== "refunded").map((o) => {
     const x = Array.isArray(o.tix) ? o.tix : [], k = "p" + [o.code, o.p4, o.name].join("|"); same[k] = (same[k] || 0) + 1;
-    /* 買家只有一張票才寫得出座位；有好幾張票就不猜是哪一張 */
-    return { ...o, k: k + "|" + same[k], where: o.seatName || (x.length === 1 ? seatOf.get(x[0]) : "") || (x.length > 1 ? "名下 " + x.length + " 張票" : "沒有對到票") };
+    /* 買家名下有好幾張票，就一起寫出來，座位只當參考 */
+    return { ...o, k: k + "|" + same[k], where: [o.seatName || (x.length === 1 ? seatOf.get(x[0]) : ""), x.length > 1 ? "名下 " + x.length + " 張票" : ""].filter(Boolean).join("・") || "沒有對到票" };
   }).sort((a, b) => pos(a.where) - pos(b.where));
   const now = new Set([...T.filter((t) => t.s === "used").map((t) => "t" + t.id), ...P.filter((o) => o.pickedAt).map((o) => o.k)]);
   if (seen) for (const k of now) if (!seen.has(k)) fresh.set(k, Date.now());
-  for (const [k, t] of fresh) if (Date.now() - t > 15000) fresh.delete(k);
-  const cell = (k, kids) => { const c = el("c" + (now.has(k) ? " on" : "") + (fresh.has(k) ? " new" : ""), ""); c.append(...kids); return c; };
-  const A = T.map((t) => cell("t" + t.id, [el("n", t.n || "沒有姓名"), el("d", (t.seatName || "沒有座位") + "  " + (t.p4 || "–"))]));
-  const B = P.map((o) => { const n = el("n", ""), u = document.createElement("u"), e = document.createElement("em"); u.textContent = o.name || "沒有姓名"; e.textContent = "手機末 4 碼 " + (o.p4 || "–"); n.append(u, e); return cell(o.k, [n, el("k", "領取碼 " + o.code + (o.pickedAt ? "　已領" : "")), el("d", o.where + "　" + [].concat(o.items || []).join("、"))]); });
+  for (const [k, t] of fresh) if (Date.now() - t > 15000 || !now.has(k)) fresh.delete(k);
+  const cell = (k, on, kids) => { const c = el("c" + (on ? " on" : "") + (fresh.has(k) ? " new" : ""), ""); c.append(...kids); return c; };
+  const A = T.map((t) => cell("t" + t.id, t.s === "used", [el("n", t.n || "沒有姓名"), el("d", (t.seatName || "沒有座位") + "  " + (t.p4 || "–"))]));
+  const B = P.map((o) => { const n = el("n", ""), u = document.createElement("u"), e = document.createElement("em"); u.textContent = o.name || "沒有姓名"; e.textContent = "手機末 4 碼 " + (o.p4 || "–"); n.append(u, e); return cell(o.k, !!o.pickedAt, [n, el("k", "領取碼 " + o.code + (o.pickedAt ? "　已登記" : "")), el("d", [].concat(o.items || []).join("、") + "　" + o.where)]); });
   /* 名單變少，或跟正式場原本的數量不同：先提醒，不顯示全部完成 */
   top_ = { t: Math.max(top_.t, T.length), p: Math.max(top_.p, P.length) }; const w = WANT || top_, bad = [];
   if (T.length !== w.t) bad.push("票現在 " + T.length + " 張，原本 " + w.t + " 張"); if (P.length !== w.p) bad.push("周邊現在 " + P.length + " 筆，原本 " + w.p + " 筆");
   odd = bad.length ? "名單數量不一樣：" + bad.join("；") + "。請確認有沒有退票，或名單沒讀完整。" : "";
-  const a = T.filter((t) => t.s === "used").length, b = P.filter((o) => o.pickedAt).length, fa = T.length > 0 && a === T.length && T.length === w.t, fb = P.length > 0 && b === P.length && P.length === w.p;
-  $("gIn").replaceChildren(...A); $("gPk").replaceChildren(...B); seen = new Set([...(seen || []), ...now]);
-  $("nIn").textContent = a + "／" + T.length; $("aIn").textContent = fa ? "全部入場了" : "還有 " + (T.length - a) + " 張"; $("tIn").classList.toggle("full", fa);
-  $("nPk").textContent = b + "／" + P.length; $("aPk").textContent = fb ? "全部領完了" : "還有 " + (P.length - b) + " 筆"; $("tPk").classList.toggle("full", fb);
-  dataAt = Number(j.at) || Date.now(); $("at").textContent = clock(dataAt); title(j.event && j.event.name);
+  sum = { a: T.filter((t) => t.s === "used").length, t: T.length, wt: w.t, b: P.filter((o) => o.pickedAt).length, p: P.length, wp: w.p };
+  $("gIn").replaceChildren(...A); $("gPk").replaceChildren(...B); if (!bad.length || !seen) seen = now;
+  dataAt = j.at; $("at").textContent = clock(dataAt); title(j.event.name);
 }
 setInterval(() => { if (!$("board").hidden) stale(); }, 2000);
 const wake = () => { if (!document.hidden && good && !$("board").hidden) { stale(); load(); } };
