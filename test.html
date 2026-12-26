@@ -628,6 +628,43 @@ body.no-nav #toast { bottom: calc(34px + env(safe-area-inset-bottom)); }
 @keyframes skyAspin{to{transform:rotate(360deg)}}
 @supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.skyA{background:rgba(245,242,238,.97)}}
 @media (prefers-reduced-motion:reduce){.skyA,.skyA.out{transition:none}.skyA-sp{animation-duration:2s}}
+/* B603T（CÉON 12/20：「香檳白底、深色字 OK」「以後都是按這個方法在通知用戶」）：App 內通知第 2 版。
+   頂端置中一顆膠囊（重點＋主要動作），有詳情才點開；收起後不擋播放器。五種狀態：可更新／更新中／更新完成／更新內容／需重開 */
+.skyA.skyU{left:50%;right:auto;top:calc(env(safe-area-inset-top) + 12px);width:max-content;min-width:256px;max-width:calc(100vw - 40px);min-height:48px;box-sizing:border-box;
+  padding:2px 6px 2px 12px;gap:10px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.96);
+  box-shadow:0 10px 28px rgba(40,26,8,.26),inset 0 0 0 .5px rgba(255,255,255,.75);color:#241D14;
+  font-family:'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none;
+  transform:translate(-50%,calc(-100% - 24px - env(safe-area-inset-top)))}
+.skyA.skyU.in{transform:translate(-50%,0)}
+.skyA.skyU.out{transform:translate(-50%,calc(-100% - 24px - env(safe-area-inset-top)))}
+.skyA.skyU.skyU-rs{min-width:296px;padding-right:16px}
+.skyA.skyU.skyU-busy{cursor:default;pointer-events:none;overflow:hidden;padding-right:16px}
+.skyU-ic{width:24px;height:24px;flex:none;color:#76501D}
+.skyU-ic svg{display:block;width:24px;height:24px}
+.skyU-t{flex:1;min-width:0;font-size:16.5px;line-height:23px;font-weight:620;color:#241D14;white-space:normal}
+.skyU-go{position:relative;flex:none;height:36px;padding:0 14px;border:0;border-radius:18px;background:#322A20;color:#FFF6E1;font:580 15px/22px 'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.skyU-go::before{content:"";position:absolute;left:-4px;right:-4px;top:-4px;bottom:-4px}
+.skyU-more{position:relative;flex:none;display:flex;align-items:center;gap:4px;height:44px;padding:0 8px 0 10px;border:0;background:none;color:#674619;font:560 15.5px/21px 'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.skyU-more svg{width:16px;height:16px}
+.skyU-bar{position:absolute;left:18px;right:18px;bottom:5px;height:2px;border-radius:2px;background:rgba(118,80,29,.16);overflow:hidden}
+.skyU-bar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:2px;background:#76501D;animation:skyUbar 1.3s ease-in-out infinite}
+@keyframes skyUbar{0%{transform:translateX(-100%)}100%{transform:translateX(270%)}}
+#__updWN{position:fixed;z-index:100003;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 12px);max-width:353px;margin:0 auto;box-sizing:border-box;padding:12px 8px 12px 18px;border-radius:23px;
+  background:linear-gradient(180deg,rgba(255,254,249,.64),rgba(255,249,240,.31) 55%,rgba(244,221,171,.31)),rgba(251,241,218,.96);
+  box-shadow:0 14px 36px rgba(40,26,8,.3),inset 0 0 0 .5px rgba(255,255,255,.75);color:#342D25;font-family:'Noto Sans TC','PingFang TC',-apple-system,sans-serif;font-synthesis-weight:none;
+  opacity:0;transform:translateY(8px) scale(.98);transform-origin:bottom center;transition:opacity .28s,transform .4s cubic-bezier(.2,.9,.25,1.08)}
+#__updWN.in{opacity:1;transform:none}
+#__updWN .wn2-h{display:flex;align-items:center;gap:8px}
+#__updWN .wn2-t{flex:1;margin:0;font-size:19px;line-height:30px;font-weight:680;color:#241D14}
+#__updWN .wn2-x{flex:none;width:44px;height:44px;margin:-6px 0 -6px;border:0;background:none;color:#5a4a36;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#__updWN .wn2-x svg{width:20px;height:20px}
+#__updWN .wn2-r{display:flex;gap:10px;align-items:flex-start;padding:8px 10px 8px 0;font-size:15.5px;line-height:23.5px;font-weight:475}
+#__updWN .wn2-r + .wn2-r{border-top:1px solid rgba(118,80,29,.18)}
+#__updWN .wn2-r svg{flex:none;width:20px;height:20px;margin-top:2px;color:#76501D}
+#__updWN .wn2-r p{margin:0}
+body.sky-feed #__updDone,body.sky-feed #__updWN{display:none!important}
+@media (prefers-reduced-motion:reduce){#__updWN{transition:none}.skyU-bar::after{animation-duration:3s}}
 /* B583T（CÉON 11/16 選 A）：cookie 提示。同一個通知樣式，多一排按鈕（拒絕／接受／了解更多），按了才收起來 */
 .skyA.skyA-ck{flex-wrap:wrap;row-gap:12px;cursor:default}
 .skyA-ckb{flex:0 0 100%;display:flex;align-items:center;gap:10px}
@@ -13445,7 +13482,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B594T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B603T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -13513,6 +13550,134 @@ window.skyBanner = function (o) {
   var api = { el: b, set: set, hide: hide, arm: arm }; b.__api = api;
   return api;
 };
+/* B603T（CÉON 12/20 定：以後 App 內通知都照這個做）：更新通知第 2 版。香檳白底、深色字、古銅金圖示。
+   window.skyUpd.avail(reg, preview)  可更新：↑ 有新版本〔立即更新〕，點了→更新中→（正常：送更新、重新整理；看樣子：不送、直接換成更新完成）
+   window.skyUpd.done(preview)        更新完成：✓ 更新完成〔更新內容 ⌄〕，點開才看「這次更新了什麼」，不再自動跳大卡
+   window.skyUpd.restart(preview)     需重開：↑ 關閉 App 再打開，即可更新（沒有「立即更新」）
+   看樣子（preview）時一直停著，等點或往上滑；正常時照原本的秒數收回。 */
+window.skyUpd = (function () {
+  var EN = function () { return window.SKY_LANG === "en"; };
+  var T = function (zh, en) { return EN() ? en : zh; };
+  var IC = {
+    up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 16.5v-9M8.3 11 12 7.3l3.7 3.7"/></svg>',
+    ok: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.6 12.3l3 3 5.8-6.2" fill="none" stroke="#FBF1DA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    chev: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.2l4 4 4-4"/></svg>',
+    x: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
+  };
+  /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
+  var WN = { V: "2026-12-19", rows: [
+    ["heart", "FEED 紅點會顯示未讀訊息數。", "The red dot on FEED shows your unread count."],
+    ["bell", "加入主畫面，再到 OWN 開啟「通知」，就能收到提醒，圖示也會顯示未讀數。", "Add THE SKY to your Home Screen, then turn on Notifications in OWN to get alerts. The icon shows your unread count too."]
+  ] };
+  function kill(id) { var e = document.getElementById(id); if (e && e.__api) e.__api.hide(); else if (e) e.remove(); }
+  /* 膠囊：跟 skyBanner 一樣從上面滑下來、往上滑收掉、時間到收回 */
+  function pill(o) {
+    var old = document.getElementById(o.id); if (old && old.__api) return old.__api;
+    var b = document.createElement("div"); b.id = o.id; b.className = "skyA skyU" + (o.cls ? " " + o.cls : "");
+    b.setAttribute("role", "status"); b.setAttribute("data-no-translate", "");
+    var timer = null, gone = false, y0 = null, moved = false;
+    function hide() { if (gone) return; gone = true; clearTimeout(timer); b.classList.remove("in"); b.classList.add("out"); setTimeout(function () { if (b.parentNode) b.parentNode.removeChild(b); }, 360); }
+    function arm(ms) { clearTimeout(timer); if (ms) timer = setTimeout(hide, ms); }
+    b.addEventListener("touchstart", function (e) { y0 = e.touches[0].clientY; moved = false; clearTimeout(timer); }, { passive: true });
+    b.addEventListener("touchmove", function (e) { if (y0 == null) return; var dy = e.touches[0].clientY - y0; if (dy < -6) { moved = true; b.style.transition = "none"; b.style.transform = "translate(-50%," + dy + "px)"; } }, { passive: true });
+    b.addEventListener("touchend", function (e) {
+      if (y0 == null) return; var dy = (e.changedTouches[0] || {}).clientY - y0; y0 = null; b.style.transition = ""; b.style.transform = "";
+      if (moved && dy < -30) { hide(); return; } if (!gone) arm(o.ms);
+    });
+    b.addEventListener("click", function (e) { if (moved) return; if (o.onTap) o.onTap(api, e); });
+    document.body.appendChild(b);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add("in"); }); });
+    arm(o.ms);
+    var api = { el: b, hide: hide, arm: arm, moved: function () { return moved; } }; b.__api = api;
+    return api;
+  }
+  function fill(api, icon, text) {
+    api.el.innerHTML = '<span class="skyU-ic" aria-hidden="true">' + IC[icon] + '</span><span class="skyU-t"></span>';
+    api.el.querySelector(".skyU-t").textContent = text;
+  }
+  function avail(reg, preview) {
+    if (document.getElementById("__updBar")) return;
+    kill("__restartTip");
+    var go = false;
+    var api = pill({ id: "__updBar", ms: preview ? 0 : 5000, onTap: function () { start(); } });
+    fill(api, "up", T("有新版本", "New version"));
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "skyU-go"; btn.textContent = T("立即更新", "Update");
+    api.el.appendChild(btn);
+    function start() {
+      if (go) return; go = true;
+      api.arm(0); api.el.classList.add("skyU-busy");
+      fill(api, "up", T("更新中，畫面會自動重新整理", "Updating, the app will refresh"));
+      var bar = document.createElement("span"); bar.className = "skyU-bar"; bar.setAttribute("aria-hidden", "true"); api.el.appendChild(bar);
+      try { sessionStorage.setItem("sky:updTried", "1"); } catch (e) {}
+      if (preview) { setTimeout(function () { api.hide(); setTimeout(function () { done(true); }, 380); }, 2600); return; }   /* 看樣子：不送更新、不重新整理 */
+      try { if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
+      setTimeout(function () { location.reload(); }, 2000);   // 新版沒有馬上接手也一樣重新整理
+    }
+    return api;
+  }
+  function done(preview) {
+    if (document.getElementById("__updDone") || document.getElementById("__updWN")) return;
+    var api = pill({ id: "__updDone", ms: preview ? 0 : 8000, onTap: function () { api.hide(); card(); } });
+    fill(api, "ok", T("更新完成", "Updated"));
+    var more = document.createElement("button"); more.type = "button"; more.className = "skyU-more";
+    more.innerHTML = '<span></span>' + IC.chev; more.firstChild.textContent = T("更新內容", "What's new");
+    more.setAttribute("aria-expanded", "false");
+    api.el.appendChild(more);
+    return api;
+  }
+  function card() {
+    if (document.getElementById("__updWN")) return;
+    var el = document.createElement("div"); el.id = "__updWN"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", T("這次更新了什麼", "What's new")); el.setAttribute("data-no-translate", "");
+    var h = '<div class="wn2-h"><h2 class="wn2-t"></h2><button type="button" class="wn2-x" aria-label="' + T("關閉", "Close") + '">' + IC.x + '</button></div>';
+    WN.rows.forEach(function () { h += '<div class="wn2-r"><span aria-hidden="true"></span><p></p></div>'; });
+    el.innerHTML = h;
+    el.querySelector(".wn2-t").textContent = T("這次更新了什麼", "What's new");
+    var rs = el.querySelectorAll(".wn2-r");
+    WN.rows.forEach(function (r, i) { rs[i].firstChild.outerHTML = IC[r[0]]; rs[i].querySelector("p").textContent = EN() ? r[2] : r[1]; });
+    function place() {   /* B603T（Figma 第 2 版）：PLAY 畫面卡片下緣在歌名區上方 10px，不蓋歌名和播放鍵；找不到歌名或空間不夠就靠上 */
+      if (!el.parentNode) { window.removeEventListener("resize", place); return; }
+      el.style.top = ""; var min = el.getBoundingClientRect().top;
+      var lb = document.getElementById("np-label"), r = lb && lb.getBoundingClientRect();
+      if (!r || !r.height || r.top <= 0 || r.top > window.innerHeight) return;
+      var top = r.top - 10 - el.offsetHeight;
+      if (top > min) el.style.top = Math.round(top) + "px";
+    }
+    el.querySelector(".wn2-x").addEventListener("click", function () { el.classList.remove("in"); window.removeEventListener("resize", place); setTimeout(function () { el.remove(); }, 300); });
+    document.body.appendChild(el);
+    place(); window.addEventListener("resize", place);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); }); });
+  }
+  function restart(preview) {
+    if (document.getElementById("__restartTip") || document.getElementById("__updBar")) return;   // 跟「有新版本」只出一個
+    var api = pill({ id: "__restartTip", cls: "skyU-rs", ms: preview ? 0 : 6000, onTap: function (a) { a.hide(); } });
+    fill(api, "up", T("關閉 App 再打開，即可更新", "Close and reopen the app to update"));
+    return api;
+  }
+  /* 更新完成：每個版本、每支手機一次；第一次用的人（沒用過舊版）不出現。
+     test.html 記在 sky:wn-t，不動正式站的 sky:wn。看樣子：?wn=1（不記錄） */
+  (function () {
+    var KEY = /\/test\.html$/i.test(location.pathname) ? "sky:wn-t" : "sky:wn";
+    var force = /[?&]wn=1\b/.test(location.search);
+    function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    if (!force) {
+      if (get(KEY) === WN.V) return;
+      if (!get("sky:agree") && get("sky:ck") == null && get(KEY) == null) { set(KEY, WN.V); return; }   /* 新用戶：沒有舊版，不用說「更新了什麼」 */
+    }
+    function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #a2tip, #__nickWrap, #__langBar, .tk-layer.in, .skyA.in, #skyWN, #__updWN"); }
+    function show() {
+      if (!force && get(KEY) === WN.V) return;
+      if (busy()) { setTimeout(show, 1200); return; }
+      if (!force) set(KEY, WN.V);   /* 看到就算 */
+      done(force);
+    }
+    function go() { setTimeout(show, 3000); }
+    if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+  })();
+  return { avail: avail, done: done, card: card, restart: restart };
+})();
 /* B583T（CÉON 11/16 選 A）：cookie 提示。第一次打開、開場播完後從上面滑下來；按「接受」才載入 Clarity，按「拒絕」不載入，按過就記住、不再問。
    往上滑收掉＝這次先不回答，下次打開再問（沒回答就不載入）。隱私權政策第七段可以重新選。預覽：?ckbar=1 */
 (function () {
@@ -13559,8 +13724,7 @@ window.skyBanner = function (o) {
   }
   function showRestartTip(serverNum, myNum) {
     if (document.getElementById("__restartTip") || document.getElementById("__updBar")) return;   // B582T：跟「有新版本」只出一個
-    window.skyBanner({ id: "__restartTip", title: "有新版本", body: "把 App 關掉再打開就更新囉", ms: 6000,
-      onTap: function (api) { api.hide(); try { sessionStorage.setItem("restartTip-dismissed", "1"); } catch (e) {} } });
+    window.skyUpd.restart(false);   /* B603T：第 2 版樣子 */
     try { sessionStorage.setItem("restartTip-dismissed", "1"); } catch (e) {}   // 同一次開 App 只提醒一次
   }
   function checkColdVersion() {
@@ -13620,20 +13784,12 @@ window.skyBanner = function (o) {
   function showBanner(reg) {
     if (document.getElementById("__updBar")) return;
     try { if (sessionStorage.getItem("sky:updTried")) return; } catch (e) {}   // B582T：這次開 App 已經按過更新 → 不再出現（不會一直跳）
-    var rt = document.getElementById("__restartTip"); if (rt && rt.__api) rt.__api.hide();
-    /* B582T（CÉON 11/15 選 A）：iOS 通知橫幅。5 秒後自己收回，不再一直蓋住左上角的返回 */
-    window.skyBanner({ id: "__updBar", title: "有新版本", body: "點一下就更新，不用重新下載", ms: 5000,
-      onTap: function (api) {
-        api.arm(0); api.set("正在更新…", "馬上好，畫面會自己重新整理", true);
-        try { sessionStorage.setItem("sky:updTried", "1"); } catch (e) {}
-        try { if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) {}
-        setTimeout(function () { location.reload(); }, 2000);   // 新版沒有馬上接手也一樣重新整理（以前會一直停在「更新中…」）
-      } });
+    window.skyUpd.avail(reg, false);   /* B603T：第 2 版樣子；更新、重新整理的做法照舊 */
   }
   if (/\/test\.html$/i.test(location.pathname) && /[?&]updbar=([12])/.test(location.search)) {   // 只在 test.html 看樣子：?updbar=1 有新版本、?updbar=2 關掉重開
     var pv = RegExp.$1; window.addEventListener("load", function () { setTimeout(function () {
-      if (pv === "1") { try { sessionStorage.removeItem("sky:updTried"); } catch (e) {} showBanner({}); }
-      else window.skyBanner({ id: "__restartTip", title: "有新版本", body: "把 App 關掉再打開就更新囉", ms: 6000 }); }, 600); });
+      if (pv === "1") window.skyUpd.avail({}, true);   /* B603T 看樣子：不送更新、不重新整理，點了會依序看到更新中→更新完成→更新內容 */
+      else window.skyUpd.restart(true); }, 600); });
   }
   var refreshed = false;
   /* B258T：第一次安裝（原本沒有 controller）時 clients.claim 也會觸發 controllerchange →
