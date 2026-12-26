@@ -26,7 +26,10 @@ button,input{font:inherit;color:inherit}
 .tab[aria-pressed=true]{border-color:var(--gold)}
 .tab.full{background:var(--on);border-color:var(--online)}
 .tab.full i{color:#fff}
-.side{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-size:18px;color:var(--muted);min-width:150px}
+.side{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;font-size:18px;color:var(--muted);min-width:120px}
+#bye{font-size:18px;padding:0 18px;border:1px solid var(--line);border-radius:14px;background:none;cursor:pointer}
+#more{position:fixed;right:24px;bottom:18px;background:var(--gold);color:#1b1710;font-size:19px;font-weight:700;border-radius:99px;padding:8px 18px;pointer-events:none}
+#login button:disabled,#login input:disabled{opacity:.5}
 .side b{font-size:24px;color:var(--text)}
 #old{background:#ffd873;color:#231a05;font-size:20px;font-weight:700;border-radius:10px;padding:8px 16px;margin-top:10px}
 .grid{flex:1;min-height:0;display:grid;gap:6px;margin-top:12px;overflow:auto}
@@ -45,14 +48,15 @@ button,input{font:inherit;color:inherit}
 #gPk .d{font-size:20px;color:#e6e1d7}
 #gPk .k{font-size:22px;font-weight:700;color:var(--gold)}
 #gPk .on .k{color:#fff}
+@media (max-height:760px){#gIn{grid-template-columns:repeat(12,1fr)}#gIn{column-gap:3px}#gIn .c{padding:2px 3px}#gIn .d{letter-spacing:-.5px}.tab b{font-size:36px}.tab{padding:6px 18px}}
 </style>
 </head>
 <body>
-<div class="ribbon" id="ribbon" hidden>測試看板・不是真票</div>
+<div class="ribbon" id="ribbon"></div>
 <form id="login" hidden>
   <h1>生日會看板</h1>
   <input id="key" type="password" autocomplete="off" placeholder="現場鑰匙" aria-label="現場鑰匙" />
-  <button>打開看板</button>
+  <button id="go">打開看板</button>
   <div id="msg" role="alert"></div>
 </form>
 <main id="board" hidden>
@@ -60,58 +64,80 @@ button,input{font:inherit;color:inherit}
     <button class="tab" id="tIn" aria-pressed="true"><span>入場</span><b id="nIn">–</b><i id="aIn"></i></button>
     <button class="tab" id="tPk" aria-pressed="false"><span>周邊</span><b id="nPk">–</b><i id="aPk"></i></button>
     <div class="side"><span>最後更新</span><b id="at">–</b></div>
+    <button id="bye">登出</button>
   </div>
   <div id="old" role="alert" hidden></div>
   <div class="grid" id="gIn"></div>
   <div class="grid" id="gPk" hidden></div>
+  <div id="more" hidden>往下還有 ↓</div>
 </main>
 <script>
 /* 電腦看板：只看，不能放人、不能領取。資料來自後台的 /ticket/floor（跟掃碼機「票券狀況」同一份）。 */
 const TKAPI = "test";   // 只連測試後台
 const API = TKAPI === "test" ? "https://the-sky-ost-api-test.anthonywen0693.workers.dev" : "https://the-sky-ost-api.anthonywen0693.workers.dev";
 const EV = TKAPI === "test" ? "meet-test" : "meet-20261227", LK = "chance-scan-key" + (TKAPI === "test" ? "-test" : "");
-const EVERY = 5000, $ = (id) => document.getElementById(id);
-let key = "", good = 0, busy = false, seen = null, fresh = new Map(), timer = 0;
-$("ribbon").hidden = TKAPI !== "test";
+const WANT = TKAPI === "test" ? null : { t: 130, p: 18 };   // 正式場原本的張數和筆數；數量不一樣就提醒，不會顯示全部完成
+const EVERY = 5000, $ = (id) => document.getElementById(id), NAME = TKAPI === "test" ? "測試看板・不是真票" : "";
+let key = "", good = 0, dataAt = 0, fail = false, odd = "", busy = false, seen = null, fresh = new Map(), timer = 0, top_ = { t: 0, p: 0 };
+const title = (n) => { $("ribbon").textContent = [NAME, n].filter(Boolean).join("・"); $("ribbon").hidden = !$("ribbon").textContent; };
 const clock = (t) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei" });
 const el = (c, t) => { const x = document.createElement("div"); x.className = c; x.textContent = t; return x; };
 const pos = (s) => { const m = /^(\d+)\D+(\d+)/.exec(s || ""); return m ? m[1] * 100 + +m[2] : 1e6; };
-function out(m) { clearTimeout(timer); $("board").hidden = true; $("login").hidden = false; $("msg").textContent = m || ""; $("key").focus(); }
-function tab(k) { for (const x of ["In", "Pk"]) { $("t" + x).setAttribute("aria-pressed", String(x === k)); $("g" + x).hidden = x !== k; } }
-$("tIn").onclick = () => tab("In"); $("tPk").onclick = () => tab("Pk");
-$("login").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); if (!key) return out("請輸入現場鑰匙"); $("msg").textContent = "連線中…"; load(); };
+const lock = (on) => { $("go").disabled = $("key").disabled = on; };
+function out(m) { clearTimeout(timer); good = 0; seen = null; fresh.clear(); top_ = { t: 0, p: 0 }; lock(false); $("gIn").replaceChildren(); $("gPk").replaceChildren(); $("more").hidden = true; $("board").hidden = true; $("login").hidden = false; $("msg").textContent = m || ""; $("key").focus(); }
+function tab(k) { for (const x of ["In", "Pk"]) { $("t" + x).setAttribute("aria-pressed", String(x === k)); $("g" + x).hidden = x !== k; } more(); }
+function more() { const g = $("gIn").hidden ? $("gPk") : $("gIn"); $("more").hidden = $("board").hidden || g.scrollHeight - g.clientHeight - g.scrollTop < 12; }
+$("tIn").onclick = () => tab("In"); $("tPk").onclick = () => tab("Pk"); $("gIn").onscroll = $("gPk").onscroll = more; window.addEventListener("resize", more);
+$("bye").onclick = () => { key = ""; try { localStorage.removeItem(LK); } catch (e) {} $("key").value = ""; out("已登出"); };
+$("login").onsubmit = (e) => { e.preventDefault(); if (busy) return; key = $("key").value.trim(); if (!key) return out("請輸入現場鑰匙"); lock(true); $("msg").textContent = "連線中…"; load(); };
 async function load() {
   if (busy) return; busy = true; clearTimeout(timer);
-  const c = new AbortController(), stop = setTimeout(() => c.abort(), 15000); let j = null, st = 0;
-  try { const r = await fetch(API + "/ticket/floor", { method: "POST", cache: "no-store", signal: c.signal, body: JSON.stringify({ staffKey: key, eventId: EV }) }); st = r.status; j = await r.json(); } catch (e) {}
+  const mine = key, c = new AbortController(), stop = setTimeout(() => c.abort(), 15000); let j = null, st = 0, done = false;
+  try { const r = await fetch(API + "/ticket/floor", { method: "POST", cache: "no-store", signal: c.signal, body: JSON.stringify({ staffKey: mine, eventId: EV }) }); st = r.status; j = await r.json(); } catch (e) {}
   clearTimeout(stop); busy = false;
-  if (st === 403) { return out("現場鑰匙不對，請重新輸入"); }
-  if (j && j.ok && j.tickets) {
-    good = Date.now(); try { localStorage.setItem(LK, key); } catch (e) {}
-    $("login").hidden = true; $("board").hidden = false; paint(j);
-  } else if (!good) return out("現在連不上，請檢查網路再試一次");
+  if (key !== mine) return;   /* 等回覆的時候登出了 */
+  if (st === 403) return out("現場鑰匙不對，請重新輸入");
+  /* 資料缺了一塊就當成沒讀到：留著上一份，不拿不完整的來算 */
+  try { if (j && j.ok && Array.isArray(j.tickets) && Array.isArray(j.orders)) { paint(j); done = true; } } catch (e) { console.error(e); }
+  if (done) { good = Date.now(); fail = false; try { localStorage.setItem(LK, mine); } catch (e) {} $("login").hidden = true; $("board").hidden = false; more(); }
+  else if (!good) return out("現在連不上，請檢查網路再試一次");
+  else fail = true;
   stale(); timer = setTimeout(load, EVERY);
 }
-function stale() { const o = good && Date.now() - good > 20000; $("old").hidden = !o; if (o) $("old").textContent = "沒有更新！下面是 " + clock(good) + " 的資料，不是最新的。請檢查網路。"; }
+function stale() {
+  const late = good && (fail || Date.now() - good > 25000), m = late ? "沒有更新！下面是 " + clock(dataAt) + " 的資料，不是最新的。請檢查網路。" : odd;
+  $("old").hidden = !m; $("old").textContent = m; more();
+}
 function paint(j) {
-  const T = j.tickets.slice().sort((a, b) => pos(a.seatName) - pos(b.seatName)), seatOf = new Map(T.map((t) => [t.id, t.seatName]));
-  const P = (j.orders || []).filter((o) => o.mode === "pickup" && o.status !== "refunded").map((o) => ({ ...o, where: o.seatName || seatOf.get((o.tix || [])[0]) || "" })).sort((a, b) => pos(a.where) - pos(b.where));
-  const now = new Set([...T.filter((t) => t.s === "used").map((t) => "t" + t.id), ...P.filter((o) => o.pickedAt).map((o) => "p" + o.code)]);
-  if (seen) for (const k of now) if (!seen.has(k)) fresh.set(k, Date.now()); seen = now;
+  const T = j.tickets.slice().sort((a, b) => pos(a.seatName) - pos(b.seatName)), seatOf = new Map(T.map((t) => [t.id, t.seatName])), same = {};
+  const P = j.orders.filter((o) => o.mode === "pickup" && o.status !== "refunded").map((o) => {
+    const x = Array.isArray(o.tix) ? o.tix : [], k = "p" + [o.code, o.p4, o.name].join("|"); same[k] = (same[k] || 0) + 1;
+    /* 買家只有一張票才寫得出座位；有好幾張票就不猜是哪一張 */
+    return { ...o, k: k + "|" + same[k], where: o.seatName || (x.length === 1 ? seatOf.get(x[0]) : "") || (x.length > 1 ? "名下 " + x.length + " 張票" : "沒有對到票") };
+  }).sort((a, b) => pos(a.where) - pos(b.where));
+  const now = new Set([...T.filter((t) => t.s === "used").map((t) => "t" + t.id), ...P.filter((o) => o.pickedAt).map((o) => o.k)]);
+  if (seen) for (const k of now) if (!seen.has(k)) fresh.set(k, Date.now());
   for (const [k, t] of fresh) if (Date.now() - t > 15000) fresh.delete(k);
   const cell = (k, kids) => { const c = el("c" + (now.has(k) ? " on" : "") + (fresh.has(k) ? " new" : ""), ""); c.append(...kids); return c; };
-  $("gIn").replaceChildren(...T.map((t) => cell("t" + t.id, [el("n", t.n || "沒有姓名"), el("d", (t.seatName || "沒有座位") + "　" + (t.p4 || "–"))])));
-  $("gPk").replaceChildren(...P.map((o) => { const n = el("n", ""), u = document.createElement("u"), e = document.createElement("em"); u.textContent = o.name || "沒有姓名"; e.textContent = "手機末 4 碼 " + (o.p4 || "–"); n.append(u, e); return cell("p" + o.code, [n, el("k", "領取碼 " + o.code + (o.pickedAt ? "　已領" : "")), el("d", (o.where ? o.where + "　" : "沒有座位　") + (o.items || []).join("、"))]); }));
-  const a = T.filter((t) => t.s === "used").length, b = P.filter((o) => o.pickedAt).length;
-  $("nIn").textContent = a + "／" + T.length; $("aIn").textContent = T.length && a === T.length ? "全部入場了" : "還有 " + (T.length - a) + " 位"; $("tIn").classList.toggle("full", !!T.length && a === T.length);
-  $("nPk").textContent = b + "／" + P.length; $("aPk").textContent = P.length && b === P.length ? "全部領完了" : "還有 " + (P.length - b) + " 筆"; $("tPk").classList.toggle("full", !!P.length && b === P.length);
-  $("at").textContent = clock(j.at || Date.now());
+  const A = T.map((t) => cell("t" + t.id, [el("n", t.n || "沒有姓名"), el("d", (t.seatName || "沒有座位") + "  " + (t.p4 || "–"))]));
+  const B = P.map((o) => { const n = el("n", ""), u = document.createElement("u"), e = document.createElement("em"); u.textContent = o.name || "沒有姓名"; e.textContent = "手機末 4 碼 " + (o.p4 || "–"); n.append(u, e); return cell(o.k, [n, el("k", "領取碼 " + o.code + (o.pickedAt ? "　已領" : "")), el("d", o.where + "　" + [].concat(o.items || []).join("、"))]); });
+  /* 名單變少，或跟正式場原本的數量不同：先提醒，不顯示全部完成 */
+  top_ = { t: Math.max(top_.t, T.length), p: Math.max(top_.p, P.length) }; const w = WANT || top_, bad = [];
+  if (T.length !== w.t) bad.push("票現在 " + T.length + " 張，原本 " + w.t + " 張"); if (P.length !== w.p) bad.push("周邊現在 " + P.length + " 筆，原本 " + w.p + " 筆");
+  odd = bad.length ? "名單數量不一樣：" + bad.join("；") + "。請確認有沒有退票，或名單沒讀完整。" : "";
+  const a = T.filter((t) => t.s === "used").length, b = P.filter((o) => o.pickedAt).length, fa = T.length > 0 && a === T.length && T.length === w.t, fb = P.length > 0 && b === P.length && P.length === w.p;
+  $("gIn").replaceChildren(...A); $("gPk").replaceChildren(...B); seen = new Set([...(seen || []), ...now]);
+  $("nIn").textContent = a + "／" + T.length; $("aIn").textContent = fa ? "全部入場了" : "還有 " + (T.length - a) + " 張"; $("tIn").classList.toggle("full", fa);
+  $("nPk").textContent = b + "／" + P.length; $("aPk").textContent = fb ? "全部領完了" : "還有 " + (P.length - b) + " 筆"; $("tPk").classList.toggle("full", fb);
+  dataAt = Number(j.at) || Date.now(); $("at").textContent = clock(dataAt); title(j.event && j.event.name);
 }
 setInterval(() => { if (!$("board").hidden) stale(); }, 2000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && good && !$("board").hidden) load(); });
-window.addEventListener("online", () => { if (good && !$("board").hidden) load(); });
+const wake = () => { if (!document.hidden && good && !$("board").hidden) { stale(); load(); } };
+document.addEventListener("visibilitychange", wake); window.addEventListener("pageshow", wake); window.addEventListener("online", wake);
+window.addEventListener("offline", () => { if (good) { fail = true; stale(); } });
+title("");
 try { key = localStorage.getItem(LK) || ""; } catch (e) {}
-if (key) { load(); } else out("");
+if (key) { out("連線中…"); lock(true); load(); } else out("");
 </script>
 </body>
 </html>
