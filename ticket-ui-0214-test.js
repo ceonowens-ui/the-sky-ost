@@ -4010,11 +4010,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (m === "pick" || m === "close") v3dClose();
   });
   function o14Light() { var x = sheetEl && sheetEl.querySelector(".tk-box"); if (x) { x.classList.add("o14-box"); x.scrollTop = 0; } }
-  function o14Terms(ask) {   /* ask＝從「同意」那一格或付款鈕打開：看完回來帶到那一格，請本人自己打勾（CÉON 11/06：點開過才能勾、勾了才能付款） */
+  function o14Terms(ask) {   /* B639T（CÉON 12/25「改成一顆」）：看完按「我看完了，同意」就直接打勾。按 ✕ 只算看過，要自己勾（11/06：點開過才能勾、勾了才能付款）。ask＝從那一格或付款鈕打開 */
     var b = S.buy; if (b) b.tSeen = true;
-    r14Open(R14, false, b ? function () {
-      if (S.buy !== b || !o14On()) return; o14Sync(true); var a = ask && !b.tOk && document.querySelector(".o14 .ag"); if (a) try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
-    } : null); o14Keep();
+    r14Open(R14, false, b ? function (ok) {
+      if (S.buy !== b || !o14On()) return; if (ok) { b.tOk = true; b.again = false; hap(8); coTermsMsgOff(); } o14Sync(true); var a = (ok || ask && !b.tOk) && document.querySelector(".o14 .ag"); if (a) try { a.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
+    } : null, b && !b.tOk); o14Keep();
   }
   function o14Perks() {   /* 比較票種：整頁一張表，三種票並排，可以直接選 */
     var ev = buyEvent((S.buy || {}).evId) || buyEv(); if (!ev || !o14On() || o14Busy()) return; o14Css(); r14Css();
@@ -4096,16 +4096,16 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
       [o14L("2/5 起", "From Feb 5"), o14L("不受理一般退換，可轉讓", "No regular refunds. You can still transfer")]])) + '</div><p class="r14-n">' + o14L("取消、改期等不是你造成的，全額退款。", "Full refund if the show is cancelled or rescheduled, or for reasons that are not your fault.") + '</p>';
   }
 
-  /* 購票須知：整頁、不用登入、點一下展開；✕、Esc、「我看完了」都能關 */
+  /* 購票須知：整頁、不用登入、點一下展開；✕、Esc、「我看完了」都能關。ask＝還沒同意：按鈕是「我看完了，同意」，done 會收到 true */
   function r14Block(x) { return Array.isArray(x) ? r14KV([x]) : /^## /.test(x) ? '<h4>' + esc(x.slice(3)) + '</h4>' : '<p>' + esc(x) + '</p>'; }
-  function r14Open(R, past, done) {   /* past＝2：朋友收票時看的，他還沒同意，不能寫「你同意的版本」 */
+  function r14Open(R, past, done, ask) {   /* past＝2：朋友收票時看的，他還沒同意，不能寫「你同意的版本」 */
     var L = sxEN() ? "en" : "zh", D = R[L];
     var e = r14Page(o14L("購票須知", "Ticket rules"),
       '<div class="ann">' + (past ? '<p><span>' + (past === 2 ? o14L("這張票適用的版本", "Version for this ticket") : o14L("你同意的版本", "The version you agreed to")) + '</span>' + esc(R.label[L]) + '</p>' : '') + '<p><span>' + o14L("公告日期", "Announced") + '</span>' + esc(R.notice[L]) + '</p><p><span>' + o14L("開賣日期", "On sale") + '</span>' + esc(R.sale[L]) + '</p></div>' +
       '<h3>' + o14L("買票前，先看這 5 點", "5 things to know before you buy") + '</h3>' +
       D.q.map(function (x, i) { return '<details class="q"><summary><u aria-hidden="true">' + (i + 1) + '</u><span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></span><i aria-hidden="true"></i></summary><div class="op">' + x[2].map(r14Block).join("") + '</div></details>'; }).join("") +
       D.more.map(function (x) { return '<details class="m"><summary><b>' + esc(x[0]) + '</b><i aria-hidden="true"></i></summary><div class="op">' + x[1].map(r14Block).join("") + '</div></details>'; }).join(""),
-      '<p>' + o14L("往下還有票種內容、入場和主辦資訊", "Scroll down for tickets, entry and organiser") + '</p><button type="button" class="go" data-r14>' + o14L("我看完了", "Done reading") + '</button>', done);
+      '<p>' + o14L("往下還有票種內容、入場和主辦資訊", "Scroll down for tickets, entry and organiser") + '</p><button type="button" class="go" data-r14' + (ask ? ' data-ok>' + o14L("我看完了，同意", "I’ve read this and agree") : '>' + o14L("我看完了", "Done reading")) + '</button>', done);
     e.addEventListener("toggle", function (v) {   /* 點開的那一段超出畫面 → 往上捲到看得到 */
       var d = v.target, sc = e.querySelector(".sc"); if (!d.open || !sc) return; var a = d.getBoundingClientRect(), s = sc.getBoundingClientRect(), y = Math.min(a.bottom - s.bottom + 12, a.top - s.top - 4);
       if (y > 0) try { sc.scrollBy({ top: y, behavior: "smooth" }); } catch (x) { sc.scrollTop += y; }
@@ -4115,7 +4115,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     r14Css(); r14Shut(); var from = document.activeElement, e = document.createElement("div"), t0 = Date.now();
     e.className = "r14"; e.id = "r14"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-labelledby", "r14-h");
     e.innerHTML = '<header><h2 id="r14-h">' + esc(title) + '</h2><button type="button" class="x" data-r14 aria-label="' + o14L("關閉", "Close") + '">✕</button></header><div class="sc" tabindex="-1">' + body + '</div><footer>' + foot + '</footer>';
-    e.addEventListener("click", function (v) { if (v.target.closest("[data-r14]") && Date.now() - t0 > 400) r14Shut(); }); e.__done = done;   /* 連點兩下打開時，第二下剛好在「我看完了」上面：0.4 秒內不關 */
+    e.addEventListener("click", function (v) { var c = v.target.closest("[data-r14]"); if (c && Date.now() - t0 > 400) { e.__ok = c.hasAttribute("data-ok"); r14Shut(); } }); e.__done = done;   /* 連點兩下打開時，第二下剛好在「我看完了」上面：0.4 秒內不關 */
     e.addEventListener("keydown", function (v) {
       if (v.key === "Escape") { v.stopPropagation(); return r14Shut(); }
       if (v.key !== "Tab") return; var f = e.querySelectorAll("button,summary"), a = f[0], z = f[f.length - 1];
@@ -4124,10 +4124,10 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     e.__from = from; document.body.appendChild(e); ovPush(); try { e.querySelector(".sc").focus({ preventScroll: true }); } catch (x) {}
     return e;
   }
-  function r14Shut() { var e = document.getElementById("r14"); if (!e) return; var f = e.__from; e.remove(); ovTidy(); if (f && f.isConnected) try { f.focus({ preventScroll: true }); } catch (x) {} if (e.__done) e.__done(); }
-  function r14Ver(v, k) {   /* 看同意當時的那一版：跟現在同版直接開，舊版跟後台拿 */
-    if (!v || v === R14.v) return r14Open(R14, v ? k || true : false);
-    api("/ticket/rules?event=meet-20270214&json=1&v=" + encodeURIComponent(v)).then(function (j) { if (j && j.ok) r14Open(j.rules, k || true); else toast(o14L("這一版須知現在打不開，請寫信給我們。", "This version can’t be opened right now. Please email us.")); }).catch(function () { toast(o14L("連不上伺服器，請再試一次。", "Can’t reach the server. Please try again.")); });
+  function r14Shut() { var e = document.getElementById("r14"); if (!e) return; var f = e.__from; e.remove(); ovTidy(); if (f && f.isConnected) try { f.focus({ preventScroll: true }); } catch (x) {} if (e.__done) e.__done(e.__ok === true); }
+  function r14Ver(v, k, done) {   /* 看同意當時的那一版：跟現在同版直接開，舊版跟後台拿 */
+    if (!v || v === R14.v) return r14Open(R14, v ? k || true : false, done, !!done);
+    api("/ticket/rules?event=meet-20270214&json=1&v=" + encodeURIComponent(v)).then(function (j) { if (j && j.ok) r14Open(j.rules, k || true, done, !!done); else toast(o14L("這一版須知現在打不開，請寫信給我們。", "This version can’t be opened right now. Please email us.")); }).catch(function () { toast(o14L("連不上伺服器，請再試一次。", "Can’t reach the server. Please try again.")); });
   }
 
   /* 我的票：照片、票種、第幾張、日期時間地點、QR */
@@ -4176,7 +4176,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
       holderPartHTML() + '<div class="ag">' + a14Ck() + '</div><div id="tk-accarea">' + (ok ? btn : loginPartHTML(o14L("登入並收下", "Sign in and accept"), o14L("用 Email 登入，不用先註冊。票會收進這個帳號。", "Sign in with your email. No sign-up needed. The ticket goes into this account."))) + '</div></div></div>');
     o14Light(); sheetEl.querySelector(".tk-box").classList.add("a14-box");
     $("#a14-ck").addEventListener("click", function () { S.accOk = !S.accOk; this.setAttribute("aria-checked", S.accOk); this.classList.remove("err"); hap(8); if (S.accOk) msg("#tk-trmsg", ""); });
-    $("#a14-tm").addEventListener("click", function () { r14Ver(S.accV, 2); });
+    $("#a14-tm").addEventListener("click", function () { r14Ver(S.accV, 2, S.accOk ? null : function (ok) { var c = $("#a14-ck"); if (!ok || !c) return; S.accOk = true; c.setAttribute("aria-checked", "true"); c.classList.remove("err"); hap(8); msg("#tk-trmsg", ""); }); });   /* B639T：跟結帳頁一樣，看完按「我看完了，同意」就直接打勾 */
     if (!ok) bindLogin2(function () { acceptIncoming(S.pendingTransfer); });
   }
   function a14Login(pt) {   /* 登入過期：把按鈕換成登入，登入完接著收 */
