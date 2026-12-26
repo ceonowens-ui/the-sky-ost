@@ -814,7 +814,7 @@ async function startCamera(force) {
     if (force && scanner) { try { await scanner.stop(); } catch (e) {} try { scanner.clear(); } catch (e) {} scanner = null; }
     camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove());
     if (!scanner) scanner = new Html5Qrcode("reader", { verbose: false, formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE] });
-    await scanner.start({ facingMode: "environment" }, { fps: 12, qrbox: (w, h) => ({ width: Math.min(240, w * .8), height: Math.min(240, w * .8) }), aspectRatio: 1.0, disableFlip: true }, onScan, () => {});
+    await scanner.start({ facingMode: "environment" }, { fps: 12, qrbox: (w, h) => ({ width: Math.min(240, w * .8), height: Math.min(240, w * .8) }), aspectRatio: 1.0, disableFlip: true }, onScan, onNoTicketFrame);
     if (!$("screen-scan").classList.contains("active")) { try { await scanner.stop(); } catch (e) {} return; }   /* B563T：相機還在開的時候就按了返回 → 開好馬上關掉，不然相機會在別的畫面後面繼續開著收票 */
     camOn = true; camAt = Date.now(); const f = document.createElement("div"); f.className = "frame"; f.innerHTML = "<div>對準票券 QR</div>"; $("reader").appendChild(f);
   } catch (e) { camOn = false; $("camMsg").textContent = "相機打不開。請用 Safari 開這頁並允許相機；也可以先用手動查票。"; $("camErr").classList.add("show"); }
@@ -833,13 +833,47 @@ function camWatch() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { setTimeout(camWatch, 300); wakeLk = null; wakeOn(); } });   /* B565T：回到這頁再要一次螢幕保持亮著 */
 window.addEventListener("pageshow", () => setTimeout(camWatch, 300));
 setInterval(camWatch, 3000);
-async function stopScan() { noCam = false; wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
+async function stopScan() { clearCameraLatch(); noCam = false; wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
+/* 只有在這次鏡頭掃描真的放行後才縮短綠卡。計時不會使票恢復有效。 */
+let cameraLatch = null;
+function clearCameraLatch() { cameraLatch = null; }
+function rememberPass(id, seat, person) {
+  const r = cameraLatch;
+  if (!r || r.event !== curEvent || r.mode !== "in" || mode !== "in" || !busy || !lastCode || r.id !== id) return false;
+  r.pass = { when: performance.now(), who: { seatName: seat, name: person && person.name, p4: person && person.p4 } };
+  return true;
+}
+/* 連續幾幀都沒讀到碼才允許同碼再讀。停鏡、切背景、單幀失焦都不算移開。 */
+function onNoTicketFrame() {
+  const r = cameraLatch;
+  if (!r || r.released || !lastCode || r.mode !== mode || mode === "st") return;
+  if (busy || document.hidden || !$("screen-scan").classList.contains("active") ||
+      $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show")) {
+    r.empty = null; return;
+  }
+  const t = performance.now();
+  if (!r.empty || t - r.empty.last > 300) r.empty = { first: t, last: t, n: 0 };
+  r.empty.last = t;
+  if (++r.empty.n >= 3 && t - r.empty.first >= 230) r.released = true;
+}
 async function onScan(text) {
-  const now = Date.now();
-  if (!$("screen-scan").classList.contains("active")) return;   /* B563T：不在掃碼畫面就不收票 */
-  if (mode === "st" || ovOpen || busy || $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show") || (text === lastCode && now - lastAt < 6000)) return;   /* B473T：手動查票開著時鏡頭不收票 */   /* 結果還在畫面上不收新票；同一張留在鏡頭前不算重掃 */
-  lastCode = text; lastAt = now; busy = true; $("reader").classList.add("asking");   /* B565T：一掃到就在鏡頭上顯示「查詢中…」 */
-  try { await (mode === "pk" ? pkScan(text) : handleCode(text)); } finally { $("reader").classList.remove("asking"); setTimeout(() => { busy = false; }, 600); }
+  const now = Date.now(), r = cameraLatch;
+  if (r) r.empty = null;
+  if (document.hidden || !$("screen-scan").classList.contains("active")) return;
+  if (mode === "st" || ovOpen || busy || $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show")) return;
+  const same = text === lastCode && r && r.event === curEvent && r.mode === mode;
+  if (same && !r.released) return;
+  if (same && r.pass && performance.now() - r.pass.when < 12000) {
+    /* 只顯示上一筆已確認的本機結果。未確認的票仍走原機同一操作編號。 */
+    r.released = false;
+    return show("warn", "已使用", "請核對上一筆", "本機剛才已放行，這次只顯示紀錄", r.pass.who, r.id);
+  }
+  if (!same && text === lastCode && now - lastAt < 6000) return;
+  const p = parse(text);
+  cameraLatch = { event: curEvent, mode, id: p && p.id, pass: null, released: false, empty: null };
+  lastCode = text; lastAt = now; busy = true; $("reader").classList.add("asking");
+  try { await (mode === "pk" ? pkScan(text) : handleCode(text)); }
+  finally { $("reader").classList.remove("asking"); busy = false; }
 }
 const parse = (s) => { const m = /^CT1\.([A-Z0-9-]+)\.(\d+)\.([0-9a-f]{20})$/.exec(String(s || "").trim()); return m ? { id: m[1], ver: Number(m[2]), sig: m[3] } : null; };
 /* B347T：每次掃描一個固定編號 op；逾時後重掃同一張沿用同一個 op → 後台回「剛才那次已核銷」，不會誤報重複入場。
@@ -877,7 +911,7 @@ function applyResult(j, id, how, manualPerson) {
   const tid = j.id || id, pr = pend().find((x) => x.id === tid), was = pendDel(tid), who = j.name || j.seatName ? j : (manualPerson || j);
   if (j.ok === true) { if (!j.replay || was) inAdd(); mineAdd(tid); rosterMark(tid);   /* B565T：上次沒收到結果的那一次其實是這支手機放行的，也要算進本機放行 */
     if (j.replay && pr && Date.now() - (pr.at || 0) > 300000) { replayPick = { who, id: tid }; return show("stop", "人工核對", "上次結果未確認・核對本人再放行", "這張票 " + Math.round((Date.now() - pr.at) / 60000) + " 分鐘前在這支手機送出過，當時沒有收到結果。請對方報姓名＋手機末 4 碼，跟下面一樣才放行，不一樣請按「不放行」並通知主管", who, tid, "replay"); }   /* B565T：超過 5 分鐘不能直接綠色，可能是別人拿同一張 QR */
-    return show("good", "可以入場", "", j.replay ? "剛才那次已核銷" : manualPerson ? "手動核對" : "", who, tid); }
+    return show("good", "可以入場", "", j.replay ? "剛才那次已核銷" : manualPerson ? "手動核對" : "", who, tid, "", !manualPerson && !j.replay); }
   if (j.reason === "already_used") return show("warn", "已使用", "請找主管協助", [j.usedAt ? "入場於 " + tw(j.usedAt) : "這張票已經掃過", mineAgo(tid), was ? "上次結果未確認，可能就是那一次" : ""].filter(Boolean).join("。"), who, tid);
   const r = REASON[j.reason] || ["這張票不能入場" + (j.reason ? "（" + j.reason + "）" : "")], other =   /* B563T：後台回了這頁不認得的原因時，不要只秀一個英文代碼 */ j.reason === "wrong_event" && j.ticketEvent ? "這張是 " + j.ticketEvent + " 的票" : "";
   return show("bad", "不可入場", "請找主管協助", [r[0], other || r[1]].filter(Boolean).join("。"), who, tid);
@@ -913,7 +947,7 @@ function nameTo(el, name) { const n = String(name || "").trim(), w = [...n].redu
 function personLine(x) { if (!x) return ""; const seat = x.seat || (x.sn ? String(x.sn).padStart(3, "0") : ""); return seat ? "No." + seat : ""; }
 const WARN_SVG = '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 6 95 86H5Z"/><path d="M50 34v26M50 72v1" stroke-linecap="round"/></svg>';
 let ovMode = "";
-function show(kind, title, sub, l1, person, id, mode) {
+function show(kind, title, sub, l1, person, id, mode, freshScan = false) {
   const ov = $("overlay"); clearTimeout(ovTimer); ov.className = "overlay show " + kind; ovOpen = true; ovKind = kind; ovMode = mode || "";
   $("ovIcon").innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";   /* B565T：info＝不是入場票 */
   const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 1228 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
@@ -923,7 +957,8 @@ function show(kind, title, sub, l1, person, id, mode) {
   $("lastLine").innerHTML = "<b>" + esc(title) + "</b> · " + (has ? esc(pn || NO_NAME) + " · " : "") + esc(id || "") + (seat ? " · " + esc(seat) : "") + " · " + tw(Date.now());
   try { navigator.vibrate && navigator.vibrate(kind === "good" ? 80 : kind === "info" ? 60 : [60, 60, 60]); } catch (e) {}
   beep(kind === "good" ? 880 : kind === "info" ? 440 : 220, kind === "good" || kind === "info" ? .12 : .35);   /* B565T：不是入場票用比較輕的提示聲 */
-  if (kind === "good") ovTimer = setTimeout(hideOverlay, 2000);   /* 其他結果一定要人按掉，不會自己消失 */
+  const quick = freshScan && kind === "good" && rememberPass(id, seat, person);
+  if (kind === "good") ovTimer = setTimeout(hideOverlay, quick ? 1000 : 2000);   /* 其他結果一定要人按掉，不會自己消失 */
 }
 function hideOverlay() { clearTimeout(ovTimer); $("overlay").className = "overlay"; ovOpen = false; ovKind = ""; lastAt = Date.now(); }
 async function ovAct() {
@@ -1072,7 +1107,7 @@ async function manualCheckin() {
    一定要先按「確認領取」、畫面變綠色，才把東西交給對方；兩支手機同時按，後台只會讓一支變綠色。 */
 function modesOn(on, fl) { $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = $("btnFloor").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
 function setMode(m) {
-  mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = "";
+  mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = ""; clearCameraLatch();
   document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
   for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
   $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "票券狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
@@ -1305,7 +1340,7 @@ init();
       const sample = button.dataset.sample;
       if (sample === "down") return stopped(DEMO_T[0].id);
       if (sample === "unsure") return show("stop", ...AGAIN, null, DEMO_T[0].id, "again");
-      onScan(demoQrOf(Number(sample)));
+      clearCameraLatch(); lastCode = ""; onScan(demoQrOf(Number(sample)));
     });
   }
   watch("ovLine2", node => {
