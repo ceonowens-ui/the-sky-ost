@@ -1512,6 +1512,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (!same() || screen.__left || !time || Date.now() >= when + left) return false;
         clearTimeout(screen.__ready);
         if (!screen.querySelector("[data-n14-bank-open]")) actions();
+        // Switching back to the app is also a chance to check a completed challenge.
+        // Keep the unexpired manual link if the bank has no decision yet.
+        if (!screen.__looking) {
+          screen.__looking = true;
+          orderStatus(evId).then(function (o) {
+            screen.__looking = false;
+            if (screen.isConnected && same() && o && (o.paid || o.payFailed || o.cancelled || o.expired)) check();
+          }, function () { screen.__looking = false; });
+        }
         return true;
       };
       screen.__exit = function () { screen.__left = true; };
