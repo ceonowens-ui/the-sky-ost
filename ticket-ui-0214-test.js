@@ -2965,14 +2965,19 @@ function dataNotice() {
       if (ovTop() || qrIsOpen() || v3dEl) return;
       var parent = S.layers.length ? layerEl(S.layers[S.layers.length - 1]) : document.querySelector("#screen-merch.active");
       if (!parent || from === parent) return;
-      if (trigger && trigger.isConnected && parent.contains(trigger) && !trigger.disabled) return n14Focus(trigger);
+      if (!from.__tier && trigger && trigger.isConnected && parent.contains(trigger) && !trigger.disabled) return n14Focus(trigger);
       if (trigger && (act === "open-pass" || act === "open-mine-pass")) {
-        var oldTier = trigger.closest(".n14-stub");
+        var oldTier = from.__tier || (trigger.closest(".n14-stub") || { dataset:{} }).dataset.tier;
         var same = Array.prototype.find.call(parent.querySelectorAll(".n14-stub .cb-go:not(:disabled)"), function (q) {
-          return q.dataset.act === act && (q.dataset.id === trigger.dataset.id ||
-            oldTier && q.closest(".n14-stub").dataset.tier === oldTier.dataset.tier);
+          return q.dataset.act === act && (oldTier ? q.closest(".n14-stub").dataset.tier === oldTier : q.dataset.id === trigger.dataset.id);
         });
-        if (same) { n14Focus(same); same.scrollIntoView({ block: "nearest" }); return; }
+        if (same) {
+          n14Focus(same);
+          if (S.n14Scroll) S.n14Scroll.done = true;
+          var bounds = same.getBoundingClientRect();
+          if (bounds.top < 48 || bounds.bottom > innerHeight - 90) same.scrollIntoView({ block: "center" });
+          return;
+        }
       }
       var next = act && /^[a-z0-9-]+$/.test(act) && parent.querySelector('[data-act="' + act + '"]:not(:disabled)');
       n14Focus(next || parent.querySelector(".n14-main") || parent);
@@ -3376,7 +3381,7 @@ function coverClockKey() {
     S.layers.push(name); paidMark();
     hPush({});
     Array.prototype.forEach.call(document.querySelectorAll('.tk-layer[data-layer="' + name + '"]'), function (g) { g.remove(); });   /* B550T：同名的舊頁（正在滑出去的）先拿掉 */
-    var el = document.createElement("div"); el.className = "tk-layer"; el.setAttribute("data-layer", name); el.__trigger = document.activeElement;
+    var el = document.createElement("div"); el.className = "tk-layer"; el.setAttribute("data-layer", name); el.__trigger = document.activeElement; var tile = el.__trigger && el.__trigger.closest('.n14-stub'); if (tile) el.__tier = tile.dataset.tier;
     document.getElementById("tk-layers").appendChild(el);
     renderLayer(name);
     document.body.classList.add("tk-open");
@@ -3385,7 +3390,7 @@ function coverClockKey() {
     if (name === "wallet") { try { loadScan().catch(function () {}); } catch (e) {} }   // 進票夾先把相機元件載好，按「相機」時才來得及在手勢內開相機
     if (name === "wallet" || name === "pass" || name === "buy") loadMine(true).then(function () { renderLayer(name); });
     if (name === "buy") evReload();   /* B563T：打開購票頁就重抓活動（開賣了沒） */
-    if (name === "pass") { var t = ticketById(S.sel); if (!awUse() && t && t.event && qrUnlocked(t.event) && isLive(t)) setTimeout(function () { toast(sxEN() ? "☀︎ Turn your screen brightness all the way up to scan faster" : "☀︎ 把螢幕亮度調到最亮，掃得更快"); }, 400); }
+    if (name === "pass") { var t = ticketById(S.sel); if (!awUse() && t && !is14(t.eventId) && t.event && qrUnlocked(t.event) && isLive(t)) setTimeout(function () { toast(sxEN() ? "☀︎ Turn your screen brightness all the way up to scan faster" : "☀︎ 把螢幕亮度調到最亮，掃得更快"); }, 400); }
     if (name === "pass" || name === "v2qr") entryWatch(); if (name === "mcode" || name === "bought") pickWatch();
   }
   /* CÉON 11/07：票券頁開著時定時查狀態。掃碼機放行後，App 不用重開就變成「已入場」，放大的 QR 也會收起來 */
@@ -3466,7 +3471,8 @@ function coverClockKey() {
   /* B415T（CÉON 11/03，主畫面 App）：從票券頁返回 SHOP，有時會跳到 SHOP 最上面 → 回來後捲回原本的位置（立刻＋稍後各一次，蓋過 iOS 重排） */
   function restoreShopScroll() {
     var p = S.shopScroll; if (!p) return; S.shopScroll = null;
-    var go = function () { try { var scm = document.getElementById("screen-merch"); if (scm && Math.abs(scm.scrollTop - p.el) > 4) scm.scrollTop = p.el; if (Math.abs((window.scrollY || 0) - p.win) > 4) window.scrollTo(0, p.win); } catch (e) {} };
+    var scroll = S.n14Scroll = {};
+    var go = function () { if (scroll.done || scroll !== S.n14Scroll) return; try { var scm = document.getElementById("screen-merch"); if (scm && Math.abs(scm.scrollTop - p.el) > 4) scm.scrollTop = p.el; if (Math.abs((window.scrollY || 0) - p.win) > 4) window.scrollTo(0, p.win); } catch (e) {} };
     go(); requestAnimationFrame(go); setTimeout(go, 120); setTimeout(go, 360);
   }
   function back(force) { if (!force && coBackToSeats()) return; if (S.layers.length) { S.navBack = Date.now(); history.back(); } }

@@ -10,13 +10,13 @@
 /* 付款回來、收朋友的票、分享連結：網址後面帶的東西原封不動帶過去。直接打開的 → 停在 SHOP，跟以前一樣 */
 (function () {
   var q = location.search, h = location.hash;
-  try {
-    var other = q.replace(/^\?/, "").split("&").filter(function (p) { return p && !/^(lang|_v|screen|fbclid|igsh|igshid|utm_[a-z]+)=/.test(p); }).length;
-    if (!other && h.length < 2 && !sessionStorage.getItem("sky-lang-back")) sessionStorage.setItem("sky-lang-back", "merch");
-  } catch (e) {}
+  var campaign = q.slice(1).split("&").every(function (p) {
+    return !p || /^(lang|_v|screen|fbclid|igsh|igshid|utm_[a-z]+)=/.test(p);
+  });
+  if (campaign && h.length < 2) q += (q ? "&" : "?") + "concert=0214";
   location.replace("test-open.html" + q + h);
 })();
 </script>
 </head>
-<body><a href="test-open.html">打開測試站</a></body>
+<body><a href="test-open.html?concert=0214">打開測試站</a></body>
 </html>

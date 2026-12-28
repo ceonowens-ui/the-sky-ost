@@ -323,6 +323,11 @@ body:has(#screen-merch.active .sv14, .c14h, .o14, .c14-tk, .ecpg-14) #tk-test-re
   #tk-layers .aw-pass .n14-pass .st {order:2;}
   #tk-layers .aw-pass .n14-pass .ph {order:1;}
 }
+#tk-layers .tk-layer.aw-t:has(.n14-pass, .n14-index) {
+  padding:calc(48px + env(safe-area-inset-top,0px)) 18px calc(28px + env(safe-area-inset-bottom,0px))!important;
+}
+#tk-layers .aw-pass:has(.n14-pass) .aw-pg button { border:none;border-radius:50%;background:transparent;padding:0; }
+#tk-layers .aw-pass:has(.n14-pass) .aw-pg { border-color:var(--n14-line); }
 
 /* Single-code presentation, with explicit paging on multi-ticket accounts. */
 body .tk-qrs.c14-q.in { background: #050505; align-items: center; }
