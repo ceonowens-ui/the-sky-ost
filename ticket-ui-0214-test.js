@@ -1144,6 +1144,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     /* 跟原本跳綠界前做的一樣：後台已經改成付款保留 → 停掉選位倒數；記下這筆，3D 驗證回來時用 */
     S.pickLeft = null; S.pickPay = false; S.payGone = true; clearInterval(S.seatClockT); BOOT_QS = ""; try { coHoldSync(); } catch (eH) {}
     try { localStorage.setItem("tk:lastorder", JSON.stringify({ no: g.no, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: j.claim || "", email: email, evId: b.evId, kind: b.kind, tier: b.tier || "", tq: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: g.amount, end: Date.now() + (g.holdLeft > 0 ? g.holdLeft : 0), t: Date.now() })); } catch (e) {}
+    if (is14(b.evId)) {
+      try {
+        var bf = JSON.parse(sessionStorage.getItem("tk225:bf") || "null");
+        if (bf && bf.e === b.evId) { bf.no = g.no; sessionStorage.setItem("tk225:bf", JSON.stringify(bf)); }
+      } catch (e) {}
+    }
     if (is14(b.evId) && (lastOrder(b.evId) || {}).no !== g.no) {
       msg("#tk-bmsg", o14L("瀏覽器無法暫存訂單。尚未送出付款，請允許網站儲存資料後再試。", "This browser could not save the order. Allow site storage and try again. No payment sent."));
       return;
@@ -1255,12 +1261,13 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
         if (!r || r.no && r.no !== g.no || r.amount != null && Number(r.amount) !== Number(g.amount)) return checkStatus();
         if (r.ok === false && /^(expired|soldout|dup|replaced)$/.test(r.error || "")) {
+          n14ClearSent(g.no);
           sending = 0; p14End(r.error); return;
         }
         if (r.ok === true && r.threeD && !r.paid) {
           var next = n14BankUrl(r.threeD);
           if (!next) return checkStatus();
-          lsSet("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() }));
+          lsSet("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, no: g.no, t: Date.now() }));
           leaving = true;
           p14Lock(p14Order(b, ev, g.amount), Number(r.holdLeft), next);
           pmGo(payBtn, function () { location.href = next; }); return;
@@ -1290,9 +1297,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           if (err || !info || typeof info.PayToken !== "string" || !info.PayToken)
             return rejectToken(o14L("請確認卡號、有效期限和安全碼。", "Check the card number, expiry and security code."));
           if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
+          if (n14Pending(b.evId)) { close(false); return n14CheckSent(b.evId); }
           sending = Date.now();
           try { sessionStorage.setItem("tk:sent", g.no); } catch (e) {}
           lsSet("tk:unseen", JSON.stringify({ no: g.no, email: email, evId: b.evId, t: sending }));
+          if ((n14Pending(b.evId) || {}).no !== g.no) {
+            sending = 0;
+            return rejectToken(o14L("無法保存付款進度，尚未送出。請確認瀏覽器儲存空間。", "No payment sent. Check browser storage and try again."));
+          }
           lsSet("tk:ecpgE", JSON.stringify({ evId: b.evId, no: g.no, amt: g.amount, m: o14L("信用卡", "Credit card"), t: sending }));
           n14Request("/ecpg/pay", { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
             body: JSON.stringify({ no: g.no, payToken: info.PayToken, email: email, lang: en ? "en" : "zh" }) }, 24000)
@@ -1347,6 +1359,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function payNow() {
     var b = S.buy; if (!b) return;
     var test14 = is14(b.evId) && b.kind === "meet";
+    if (test14 && n14Pending(b.evId)) return n14CheckSent(b.evId);
     if (test14 && (S.payBusy || document.querySelector("#ecpg-sheet.in"))) return;
     /* B563T：等後台回付款表單的這幾秒，人如果離開了結帳頁、打開座位圖、換了座位，或又按了一次付款，這一筆就不送去綠界
        （以前照樣跳去付舊的那幾個位子，手機裡記的卻是新位子）。S.payBusy＝這一筆還在等後台 */
@@ -1368,7 +1381,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var email = (!S.session && b.email) ? b.email : myEmail(); if (!email) return bad("請先確認 email");
     var snap = test14 ? n14OfferSnapshot(ev, b) : null;
     if (test14 && !snap) { bad(o14L("請重新確認票種、張數與購票須知。", "Please review the ticket, quantity and rules.")); return; }
-    try { sessionStorage.setItem("tk225:bf", JSON.stringify({ e: b.evId, n: ticketsFor(b.evId).length, at: Date.now() })); } catch (e) {}   // B225T：記下付款前張數
+    try { sessionStorage.setItem("tk225:bf", JSON.stringify({ e: b.evId, n: ticketsFor(b.evId).length, ids: test14 && S.lastFetch && !S.stale ? ticketsFor(b.evId).map(function (t) { return t.id; }) : undefined, at: Date.now() })); } catch (e) {}   // B225T：記下付款前張數
     if (C.demo) {   // demo：不跳綠界，模擬付款成功後走跟真實一樣的「輪詢→成功」流程
       closeSheet();
       if (pp) DEMO.buyPP(email, b.evId); else { DEMO.buyTicket(email, b.evId, b.tier); if (mc) demoBuyMerch(email, b.evId, mc, "pickup"); else if (b.pp && b.tier === "ga") DEMO.buyPP(email, b.evId); }
@@ -1408,14 +1421,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   var PREV_PAID_TX = "你剛剛那筆已經付款成功，不用再付一次。";
   /* B638T：付款到一半把 App 關掉（或手機沒電）→ 重開時先問後台，付好了就主動告訴他；看過票之前每次打開都會說一次 */
   function unBack() {
-    var u = unGet(), top = S.layers[S.layers.length - 1]; if (!u || C.demo || !S.session || S.paying || !is14(u.evId) || !window.skyBanner || /^(done|bought|checkout)$/.test(top || "")) return;
+    var u = myEmail() && unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || !S.session || S.paying || !is14(u.evId) || !window.skyBanner || /^(done|bought|checkout)$/.test(top || "")) return;
     apiT("/ticket/order", { no: u.no, email: u.email }, 7000).then(function (j) {
-      var o = j && j.ok && j.order, en = sxEN(), t = S.layers[S.layers.length - 1]; if (!o || !o.paid || (unGet() || {}).no !== u.no || /^(done|bought|checkout)$/.test(t || "")) return;
+      var o = j && j.ok && n14OrderReply(j.order, lastOrder(u.evId)), en = sxEN(), t = S.layers[S.layers.length - 1]; if (!o || !o.paid || (lastOrder(u.evId) || {}).no !== u.no || (unGet() || {}).no !== u.no || /^(done|bought|checkout)$/.test(t || "")) return;
       var bad = o.ticket === "failed" || o.dup || o.late, ok = !bad && o.ticket === "issued";
       window.skyBanner({ id: "tkback", icon: ok ? "ok" : "info", ms: 9000,
         title: bad ? (en ? "About your last payment" : "剛剛那筆付款有結果了") : ok ? (en ? "Your tickets are ready" : "你的票買好了") : (en ? "Payment received" : "付款成功，票準備中"),
         body: bad ? (en ? "Tap for details" : "點一下看說明") : ok ? (en ? "Tap to see them" : "點一下看票") : (en ? "Tap to check" : "點一下看進度"),
-        onTap: function (n) { n.hide(); var nb = $(C.merchNavSel), host = $(C.mount); if (nb && host && !host.classList.contains("active")) nb.click(); setTimeout(function () { prevPaidTicket({ evId: u.evId, kind: "ticket" }, { no: u.no }, u.email, true); }, 80); } });
+        onTap: function (n) { n.hide(); var nb = $(C.merchNavSel), host = $(C.mount); if (nb && host && !host.classList.contains("active")) nb.click(); setTimeout(function () { if ((n14Pending(u.evId) || {}).no === u.no) prevPaidTicket({ evId: u.evId, kind: "ticket" }, { no: u.no }, u.email, true); }, 80); } });
     }).catch(function () {});
   }
   function prevPaidTicket(b, j, email, quiet) {
@@ -1429,10 +1442,105 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   /* 付款回來（?tkbought / ?tkphoto）或 demo 付完：輪詢票夾直到票進來，再跳成功畫面 */
   /* B357T：付款回來時查這筆訂單的狀態（測試 Worker M3.3 的 /ticket/order：要訂單編號＋下單 email，只回付款／出票／寄信狀態）。
      後台沒有這支（例如正式 M1）或查不到時回 null，畫面維持「確認中」，不猜。 */
+  /* The wallet can change because of a transfer, another tab or a different show.
+     An increase in ticket count alone is not evidence for this order. */
+  function n14Buyer(lo) {
+    return !!(lo && lo.no && is14(lo.evId) && lo.email &&
+      (!S.session || String(lo.email).trim().toLowerCase() === String(myEmail()).trim().toLowerCase()));
+  }
+  function n14SameOrder(lo) {
+    var now = lastOrder(lo && lo.evId);
+    return !!(n14Buyer(lo) && now && now.no === lo.no && now.email === lo.email);
+  }
+  function n14OrderReply(o, lo) {
+    if (!lo || !is14(lo.evId)) return o;
+    if (!o || !n14SameOrder(lo) || o.payFailed != null && typeof o.payFailed !== "boolean" || typeof o.paid !== "boolean" || o.paid && o.payFailed ||
+        o.no && o.no !== lo.no || o.eventId && o.eventId !== lo.evId ||
+        o.tier && lo.tier && o.tier !== lo.tier ||
+        o.qty != null && Number(lo.tq || lo.qty) > 0 && Number(o.qty) !== Number(lo.tq || lo.qty) ||
+        o.amount != null && Number(lo.amt) > 0 && Number(o.amount) !== Number(lo.amt)) return null;
+    return Object.assign({ eventId: lo.evId }, o);
+  }
+  function n14Purchased(lo, status, prior) {
+    if (!n14SameOrder(lo) || !status || status.late || status.dup || status.paid !== true || status.ticket !== "issued" || S.stale) return [];
+    var qty = Number(lo.tq || status.qty || 1), links = Array.isArray(status.ticketIds) ? status.ticketIds : null;
+    var mine = ticketsFor(lo.evId).filter(function (t) {
+      if (!t.id || !t.qr || t.transferPending || t.status !== "valid" || t.buy && t.buy.given || lo.tier && t.tier !== lo.tier || Array.isArray(prior) && prior.indexOf(t.id) >= 0) return false;
+      var order = t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo);
+      if (links && links.indexOf(t.id) < 0) return false;
+      if (order) return order === lo.no;
+      if (links) return true;
+      /* Older responses do not link a ticket number. Only use a same-tab,
+         pre-payment snapshot, a known timestamp and an exact new batch. */
+      var at = Date.parse(t.issuedAt);
+      return Array.isArray(prior) && Number.isFinite(at) && at >= Number(lo.t) - 60000 && at <= Date.now() + 60000;
+    });
+    var linked = mine.filter(function (t) { return links || t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo); });
+    if (linked.length === qty) mine = linked;
+    return mine.length === qty ? mine.map(function (t) { return t.id; }) : [];
+  }
+  function n14ReturnToWallet() {
+    S.confirming = null; S.paying = null;
+    payCover(false); closeSheet();
+    if (window.__skySplashGo) window.__skySplashGo();
+    if (S.layers[S.layers.length - 1] !== "wallet") openLayer("wallet", { front: true });
+    toast(o14L("找不到這個帳號的待確認訂單，請查看我的票。", "No matching order for this account. Check My tickets."));
+  }
+  /* "Sent" survives a reload. A network failure says nothing about the charge.
+     The order service must resolve it before another payment can start. */
+  function n14Pending(evId) {
+    if (!is14(evId) || !S.session || !myEmail() || C.demo) return null;
+    var u = unGet(myEmail());
+    return u && u.evId === evId ? u : null;
+  }
+  function n14ClearSent(no) {
+    if (no && (unGet(myEmail()) || {}).no === no) lsSet("tk:unseen", null);
+  }
+  function n14CheckSent(evId) {
+    var u = n14Pending(evId), lo = lastOrder(evId);
+    if (!u) { if (o14On()) o14Sync(true); return; }
+    if (!lo || lo.no !== u.no || !n14Buyer(lo)) return n14ReturnToWallet();
+    awaitPurchase(evId, "meet", u.t);
+  }
+  function n14Result(dn, pin, os, prior, tries) {
+    if (!os) return false;
+    if (os.paid === false && os.payFailed === true) {
+      n14ClearSent(pin.no);
+      S.p14Ok = null; dn.pending = "declined";
+      renderLayer("done"); return true;
+    }
+    if (!os.paid || os.ticket !== "issued") return false;
+    var ids = n14Purchased(pin, os, prior);
+    if (ids.length) {
+      var receipt = sumTicketData(dn.evId, ids.length, dn.before);
+      receipt.n14Ids = ids;
+      closeSheet(); sumLand(receipt); return true;
+    }
+    /* The payment is confirmed, even if the ticket feed is behind.
+       Keep the link to the wallet instead of guessing which QR to show. */
+    if (tries >= 2) {
+      dn.pending = "issued";
+      renderLayer("done"); return true;
+    }
+    return false;
+  }
+  function n14DeclinedBack() {
+    var d = S.done, lo = d && lastOrder(d.evId);
+    if (!d || d.pending !== "declined" || !lo || d.orderNo !== lo.no || !n14Buyer(lo)) return n14ReturnToWallet();
+    var key = lo.tier;
+    n14ClearSent(lo.no);
+    if (S.layers.indexOf("checkout") >= 0 && o14On()) {
+      S.buy.tOk = false;
+      S.buy.n14OptOut = true; S.done = null;
+      renderLayer("checkout"); back(true); evReload(); return;
+    }
+    landOn(function () { o14Open(key); });
+  }
   function lastOrder(evId) { var o = null; try { o = JSON.parse(localStorage.getItem("tk:lastorder") || "null"); } catch (e) {} return o && o.no && o.email && Date.now() - (o.t || 0) < 6 * 3600e3 && (!evId || !o.evId || o.evId === evId) ? o : null; }
   function orderStatus(evId, ms) {   // B518T：加逾時（預設 7 秒），後台很慢時回 null
     var o = lastOrder(evId); if (C.demo || !o) return Promise.resolve(null);
-    return apiT("/ticket/order", { no: o.no, email: o.email }, ms).then(function (j) { return j && j.ok && j.order ? j.order : null; }).catch(function () { return null; });
+    if (is14(evId) && !n14Buyer(o)) return Promise.resolve(null);
+    return apiT("/ticket/order", { no: o.no, email: o.email }, ms).then(function (j) { return j && j.ok && j.order ? n14OrderReply(j.order, o) : null; }).catch(function () { return null; });
   }
   function payingText(kind, os) {   // 付款已確認（後台說的）才改字；沒確認就不動
     if (!os || !os.paid) return; if (document.querySelector(".tk-layer[data-layer=done] .p14")) return renderLayer("done");
@@ -1444,8 +1552,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function p14Sure(evId, kind, sent) { payCover(true); sheet(p14Chk(evId)); S.confirming = { evId: evId }; awaitPurchase(evId, kind, sent || Date.now()); }   /* B638T：送出去了、結果不明 → 馬上換成「正在確認付款結果」，不讓他看到還能按的付款鈕 */
   function awaitPurchase(evId, kind, sent) {   // sent＝剛按過「確認付款」但不知道結果的時間：多等一下再說沒付
     try { localStorage.removeItem("tk:paying"); } catch (e) {}
+    if (is14(evId) && kind !== "pp" && !C.demo && !n14Buyer(lastOrder(evId))) return n14ReturnToWallet();
     if (!loggedIn()) { var lc = kind !== "pp" ? lastOrder(evId) : null; return lc && lc.ck && !C.demo ? claimByKey(evId, kind, lc) : claimSheet(evId, kind); }   // B405T：付款的這支手機用取票鑰匙直接收票，不用信箱驗證碼
     var lo = kind !== "pp" ? lastOrder(evId) : null;   // B379T：先問後台這筆付了沒；沒付就直接說「還沒收到付款」，不再轉圈等
+    if (lo && is14(evId) && !C.demo) return awaitRun(evId, kind, sent || (n14Pending(evId) || {}).t);
     if (lo && !C.demo) return orderStatus(evId).then(function (os) {
       if (os && os.paid === false) return confirmPaid({ kind: "ticket", evId: evId, startMs: lo.t || Date.now(), no: lo.no, email: lo.email, tier: lo.tier || "", mc: lo.mc || "", mq: lo.mq || 0, qty: lo.tq || 1, amt: lo.amt || 0, sent: sent || 0 }, function (os2) { S.ost = os2; awaitRun(evId, kind); });   // B401T：先等後台確認，不馬上說沒付
       if (os) S.ost = os; awaitRun(evId, kind, sent);
@@ -1454,6 +1564,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function awaitRun(evId, kind, sent) {
     var prevB = S.done && S.done.evId === evId && S.done.before >= 0 ? S.done.before : -1, sure = prevB >= 0;   // B418T：按「重新確認」時沿用第一次的付款前張數
+    var guarded = is14(evId) && kind !== "pp" && !C.demo, pin = guarded ? lastOrder(evId) : null;
+    var prior = guarded && S.done && S.done.orderNo === (pin || {}).no ? S.done.prior : null;
+    if (guarded && !n14Buyer(pin)) return n14ReturnToWallet();
+    if (guarded && n14Pending(evId) && o14On()) o14Sync(true);
     if (kind !== "pp") { S.confirming = null; closeSheet(); S.ost = null; S.done = { evId: evId, pending: "check", kind: kind, sent: sent || 0 }; openLayer("done"); payCover(false); }   // B359T：票的付款確認直接在成功頁，不另外跳彈窗
     else { openLayer("wallet"); payCover(false); }
     /* B563T：(1) 先把票夾載回來，再記「付款前有幾張」。剛回到 App 時票夾還沒載到（0 張），原本就有票的人會被當成「這筆的票到了」，票還沒出就跳購買成功、列的還是舊票。
@@ -1462,22 +1576,28 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     (kind !== "pp" && S.session && !S.lastFetch ? Promise.race([loadMine(true), new Promise(function (r) { setTimeout(r, 5000); })]) : Promise.resolve()).then(function () {
     if (left()) return;
     var before = kind === "pp" ? -1 : ticketsFor(evId).length;
-    try { var bf = JSON.parse(sessionStorage.getItem("tk225:bf") || "null"); if (bf && bf.e === evId && kind !== "pp" && Date.now() - bf.at < 3 * 3600e3) { before = S.lastFetch ? Math.min(before, bf.n) : bf.n; sure = true; } sessionStorage.removeItem("tk225:bf"); } catch (e) {}   // B225T：付款通知先到時也能判斷
+    try { var bf = JSON.parse(sessionStorage.getItem("tk225:bf") || "null"); if (bf && bf.e === evId && kind !== "pp" && Date.now() - bf.at < 3 * 3600e3) { before = S.lastFetch ? Math.min(before, bf.n) : bf.n; sure = true; if (guarded && bf.no === pin.no && Array.isArray(bf.ids)) prior = bf.ids; } sessionStorage.removeItem("tk225:bf"); } catch (e) {}   // B225T：付款通知先到時也能判斷
     if (prevB >= 0) before = Math.min(before, prevB);
     if (kind !== "pp" && S.done) S.done.before = before;
+    if (guarded && dn) { dn.prior = prior; dn.orderNo = pin.no; }
     var tries = 0, lo0 = kind === "pp" ? null : sumOrder(evId), need = Number(lo0 && lo0.tq) || 1, partTries = 0;   // B418T：一筆買多張 → 等整筆的票，不是第一張進來就算完成
     if (kind === "pp") { S.ost = null; sheet('<div class="tk-big"><div class="tk-spin"></div><div class="tk-eyebrow" id="tk-paye">Checking</div><h3 id="tk-payh">' + (kind === "pp" ? "正在確認付款和 PhotoPass…" : "正在確認付款和票券…") + '</h3><div class="tk-hint" id="tk-payn">通常幾秒內就好，別關掉這個畫面。</div></div>'); }   /* B356T：票還沒出現前不說「付款成功」（回站網址不帶付款結果） */
     (function poll() {
       if (left()) return;   /* B563T */
-      var osP = orderStatus(evId, 5000).then(function (os) { if (os && !left()) { S.ost = os; payingText(kind, os); } });   /* B357T */
+      var osP = orderStatus(evId, 5000).then(function (os) { if (os && !left() && (!guarded || n14SameOrder(pin))) { S.ost = os; payingText(kind, os); } });   /* B357T */
       Promise.race([loadMine(true), new Promise(function (r) { setTimeout(r, 5000); })]).then(function () { return osP; }).then(function () {   // B518T：後台很慢時每一輪最多等 5 秒，三輪後就出「重新確認」的畫面，不一直轉
         if (left()) return;   /* B563T */
+        if (guarded && !n14SameOrder(pin)) return n14ReturnToWallet();
         /* B418T：不知道付款前有幾張（換裝置、重新登入）時，票夾裡的舊票不能算這筆，要後台說票出了才算 */
-        if (kind !== "pp" && !sure && S.ost && S.ost.paid && S.ost.ticket === "issued" && ticketsFor(evId).length - before < need && ticketsFor(evId).length >= need) { before = ticketsFor(evId).length - need; if (S.done) S.done.before = before; }   // B435T：同一筆再回來一次（從綠界頁按返回）：後台說票已出，票夾裡的就是這筆，不再轉 3 分鐘
+        if (!guarded && kind !== "pp" && !sure && S.ost && S.ost.paid && S.ost.ticket === "issued" && ticketsFor(evId).length - before < need && ticketsFor(evId).length >= need) { before = ticketsFor(evId).length - need; if (S.done) S.done.before = before; }   // B435T：同一筆再回來一次（從綠界頁按返回）：後台說票已出，票夾裡的就是這筆，不再轉 3 分鐘
         var have = ticketsFor(evId).length - before, hold = S.ost && (S.ost.ticket === "preparing" ? S.ost.paid || !sure : !sure && S.ost.ticket === "waiting"), got = kind === "pp" ? (S.photopass.indexOf(evId) >= 0) : (!hold && (have >= need || (have > 0 && ++partTries >= 8)));   // 只到一部分：等約 15 秒，之後在摘要頁照實寫「還有幾張準備中」
         if (S.ost && S.ost.paid && S.ost.ticket === "failed") return purchaseSlow(evId, kind);   /* 這一筆沒出票（付兩次、太晚付）：先說原因 */
+        if (guarded) {
+          if (n14Result(dn, pin, S.ost, prior, tries)) return;
+          got = false;
+        }
         if (got) { S.layers.forEach(renderLayer); return purchaseDone(evId, kind, kind === "pp" ? 1 : have, before); }   // B405T：出票失敗（含付款太晚、名額已讓出）→ 馬上說原因，不要等 3 分鐘
-        if (++tries >= (S.ost && S.ost.paid ? 100 : 3)) return purchaseSlow(evId, kind);   // B379T：後台沒說已付款就最多等 5 秒 → B403T：已付款、票在排隊就最多等 3 分鐘（50 人同時付款時後台一張一張出）
+        if (++tries >= (guarded ? 3 : S.ost && S.ost.paid ? 100 : 3)) return purchaseSlow(evId, kind);   // B379T：後台沒說已付款就最多等 5 秒 → B403T：已付款、票在排隊就最多等 3 分鐘（50 人同時付款時後台一張一張出）
         setTimeout(poll, 1800);
       }).catch(function () { if (++tries >= 8) purchaseSlow(evId, kind); else setTimeout(poll, 1800); });
     })();
@@ -1506,6 +1626,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function sumWaitM(d) { return d.kind === "ticket" && !!d.mc && !sumRec(d); }
   function sumNew(d) {   // 這筆買到的票：周邊訂單記了票號就照票號，不然取最新的 N 張
     var mine = ticketsFor(d.evId), rec = sumRec(d), ids = rec && rec.ticketIds;
+    if (d.n14Ids) return mine.filter(function (t) { return d.n14Ids.indexOf(t.id) >= 0; }).sort(seatCmp);
     if (ids && ids.length) { var by = mine.filter(function (t) { return ids.indexOf(t.id) >= 0; }); if (by.length) return by.sort(seatCmp); }
     return mine.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) { return String(a.t.issuedAt || "").localeCompare(String(b.t.issuedAt || "")) || a.i - b.i; }).slice(-d.have).map(function (x) { return x.t; }).sort(seatCmp);
   }
@@ -1656,7 +1777,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       (t ? '<button class="tk-btn p" data-sact="see-ticket">看我的票</button><button class="tk-btn g" data-sact="give">轉給朋友</button>' : '') + a2hsHint() + '<button class="tk-btn g" data-sact="close">完成</button>');
   }
   function purchaseSlow(evId, kind) {
-    if (kind !== "pp" && S.done && S.done.pending && S.done.evId === evId) { if (S.layers.indexOf("done") < 0) return; S.done.pending = "slow"; if (is14(evId) && !(S.ost && S.ost.ticket === "failed")) { var d14 = S.done; setTimeout(function () { if (S.done === d14) doneAgain(true); }, 15000); } return openLayer("done"); }   // B359T（已經按返回離開就不再跳出來）
+    if (kind !== "pp" && S.done && S.done.pending && S.done.evId === evId) { if (S.layers.indexOf("done") < 0) return; S.done.pending = "slow"; if (is14(evId) && !S.done.orderNo && !(S.ost && S.ost.ticket === "failed")) { var d14 = S.done; setTimeout(function () { if (S.done === d14) doneAgain(true); }, 15000); } return openLayer("done"); }   // B359T（已經按返回離開就不再跳出來）
     var os = S.ost, btn = '<button class="tk-btn p" data-sact="repoll" data-ev="' + esc(evId) + '" data-kind="' + esc(kind) + '">重新確認</button><button class="tk-btn g" data-sact="close">關閉</button>';
     if (os && os.paid && os.ticket === "failed" && os.dup) return sheet('<div class="tk-big"><h3>這張票付了兩次</h3><div class="tk-hint">先付的那筆已經出票，請到「我的票」看。這一筆會全額退款，不用再付。</div></div><button class="tk-btn p" data-sact="close">知道了</button>');
     if (os && os.paid && os.ticket === "failed" && os.late) return sheet('<div class="tk-big"><div class="ic">⏳</div><div class="tk-eyebrow">Payment received late</div><h3>' + lateTx() + '</h3><div class="tk-hint">這筆付款會全額退款，請不要重複購買。主辦會盡快用 email 聯絡你。</div></div><button class="tk-btn g" data-sact="close">關閉</button>');   /* B363T */
@@ -1667,6 +1788,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   /* B638T：「正在確認付款結果」自己會再查：每 15 秒、網路回來、回到 App 時；不用一直按 */
   function doneAgain(auto) {
     var d = S.done; if (!d || !d.evId || auto && (d.pending !== "slow" || !is14(d.evId) || document.hidden || S.layers[S.layers.length - 1] !== "done" || S.ost && S.ost.ticket === "failed")) return;
+    if (d.orderNo) {
+      if (d.pending === "declined" || d.pending === "check" || auto && d.pending !== "slow") return;
+      if ((lastOrder(d.evId) || {}).no !== d.orderNo) return n14ReturnToWallet();
+    }
     if (is14(d.evId)) { d.pending = "check"; renderLayer("done"); }
     awaitPurchase(d.evId, d.kind || "meet", d.sent);
   }
@@ -1677,11 +1802,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function unGet(em) { try { var u = JSON.parse(lsGet("tk:unseen") || "null"); return u && u.no && Date.now() - (u.t || 0) < 72e5 && (!em || String(u.email).toLowerCase() === String(em).toLowerCase()) ? u : null; } catch (e) { return null; } }
   var unT = 0, unTop = "";
   function unLook() {   // 停在看得到結果的頁面 1 秒以上才算看到
-    var u = unGet(), top = S.layers[S.layers.length - 1]; if (!u || C.demo || unT && unTop === top || !/^(bought|wallet|pass|done)$/.test(top || "")) return;
+    var u = unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || unT && unTop === top || !/^(bought|wallet|pass|done)$/.test(top || "")) return;
     clearTimeout(unT); unTop = top; unT = setTimeout(function () {   /* 確認頁還在數的時候換成成功頁：重新數，不然成功頁永遠不算看到，再買一張會被擋 */
       unT = 0; var same = function () { return !document.hidden && S.layers[S.layers.length - 1] === top; }, drop = function () { if ((unGet() || {}).no === u.no) lsSet("tk:unseen", null); };
-      if (!same()) return; if (top === "bought") { if (S.sum && S.sum.evId === u.evId) drop(); return; }
-      apiT("/ticket/order", { no: u.no, email: u.email }).then(function (j) { var o = j && j.ok && j.order; if (o && o.paid && same() && (top === "done" ? o.ticket === "failed" && (o.dup || o.late) : o.ticket === "issued" && ticketsFor(u.evId).length)) drop(); }).catch(function () {});
+      if (!same()) return; if (top === "bought") { if (S.sum && S.sum.evId === u.evId && S.sum.no === u.no) drop(); return; }
+      apiT("/ticket/order", { no: u.no, email: u.email }).then(function (j) { var o = j && j.ok && (is14(u.evId) ? (lastOrder(u.evId) || {}).no === u.no && n14OrderReply(j.order, lastOrder(u.evId)) : j.order); if (o && o.paid && same() && (top === "done" ? o.ticket === "failed" && (o.dup || o.late) : o.ticket === "issued" && ticketsFor(u.evId).length)) drop(); }).catch(function () {});
     }, 1200);
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) unLook(); });
@@ -1853,7 +1978,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function loadScan() {
     if (window.TKScan) return Promise.resolve();
     if (scanLoading) return scanLoading;
-    scanLoading = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = C.base + C.scanFile; sc.onload = function () { window.TKScan ? res() : rej(); }; sc.onerror = rej; document.head.appendChild(sc); });
+    scanLoading = new Promise(function (res, rej) {
+      var sc = document.createElement("script");
+      var fail = function () { scanLoading = null; sc.remove(); rej(new Error("scan_unavailable")); };
+      sc.src = C.base + C.scanFile;
+      sc.onload = function () { if (window.TKScan) res(); else fail(); };
+      sc.onerror = fail;
+      document.head.appendChild(sc);
+    });
     return scanLoading;
   }
   function addSheet(tab) {
@@ -2419,7 +2551,7 @@ function coverClockKey() {
     document.body.classList.add("tk-open");
     if (opts.hold) { el.classList.add("hold"); el._under = underEl; setTimeout(function () { layerReveal(el); }, 5000); }   // B500T：先進座位圖的話，結帳頁先藏著，座位圖蓋上去才出現（不會先閃結帳頁）；5 秒保底
     else requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); if (underEl) underEl.classList.add("under"); }); });
-    if (name === "wallet") { try { loadScan(); } catch (e) {} }   // 進票夾先把相機元件載好，按「相機」時才來得及在手勢內開相機
+    if (name === "wallet") { try { loadScan().catch(function () {}); } catch (e) {} }   // 進票夾先把相機元件載好，按「相機」時才來得及在手勢內開相機
     if (name === "wallet" || name === "pass" || name === "buy") loadMine(true).then(function () { renderLayer(name); });
     if (name === "buy") evReload();   /* B563T：打開購票頁就重抓活動（開賣了沒） */
     if (name === "pass") { var t = ticketById(S.sel); if (!awUse() && t && t.event && qrUnlocked(t.event) && isLive(t)) setTimeout(function () { toast(sxEN() ? "☀︎ Turn your screen brightness all the way up to scan faster" : "☀︎ 把螢幕亮度調到最亮，掃得更快"); }, 400); }
@@ -2485,6 +2617,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     if (name === "dcl") document.body.classList.remove("dcl-open");   /* B309T */
     if (name === "cxl") document.body.classList.remove("cxl-open");
     var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); setTimeout(function () { el.remove(); }, 440); } }
+    if (name === "done" && o14Top()) o14Sync(true);
     if (!S.layers.length) { document.body.classList.remove("tk-open"); render(); restoreShopScroll(); }
   }
   /* B415T（CÉON 11/03，主畫面 App）：從票券頁返回 SHOP，有時會跳到 SHOP 最上面 → 回來後捲回原本的位置（立刻＋稍後各一次，蓋過 iOS 重排） */
@@ -4340,7 +4473,10 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var st = laState(ev), supply = n14Supply(ev, T), valid = supply.cap > 0;
     var held = valid && o14HeldIs(ev, T, b), q = valid ? tQ(b, T) : 0;
     var note = "", act = "", label, meta = "", countdown = false;
-    if (o14Full(ev)) {
+    if (n14Pending(ev.id)) {
+      note = o14L("上筆付款已送出，請先查看結果", "Check your previous payment before paying again.");
+      act = "n14-check"; label = o14L("查詢付款結果", "Check payment");
+    } else if (o14Full(ev)) {
       note = o14L("已達每個帳號 5 張上限", "You have reached the 5-ticket limit");
       act = "open-wallet"; label = o14L("看我的票", "My tickets");
     } else if (st.soldOut) {
@@ -4746,12 +4882,25 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   function p14Wait(dn) {   /* 付款回來、票還沒到：同一頁把狀態說清楚 */
     r14Css(); var os = S.ost && S.ost.eventId === dn.evId ? S.ost : null, paid = !!(os && os.paid), failed = paid && os.ticket === "failed", spin = dn.pending === "check";
     var shop = '<button type="button" class="go l" data-act="done-close">' + o14L("回到 SHOP", "Back to SHOP") + '</button>', o = { back: true, nav: paid ? o14L("付款完成", "Paid") : o14L("付款中", "Paying"), ic: "clock", sum: p14SumLo(dn.evId), f: spin ? '<p class="w" role="status">' + o14L("正在查詢…", "Checking…") + '</p>' : '<button type="button" class="go" data-act="done-repoll">' + o14L("查詢結果", "Check the result") + '</button>' + shop };
+    if (dn.pending === "declined") {
+      o.nav = o14L("付款結果", "Payment result");
+      o.h = o14L("這筆付款未成功", "Payment unsuccessful");
+      o.p = [o14L("請先確認票種與金額，再決定是否重新付款。", "Check the ticket and total before trying again.")];
+      o.f = '<button type="button" class="go" data-act="n14-retry">' + o14L("回到選票", "Review tickets") + '</button>' + shop;
+      return p14HTML(o);
+    }
+    if (dn.pending === "issued" && os && os.paid) {
+      o.h = o14L("付款完成，票已開立", "Paid. Tickets issued");
+      o.p = [o14L("請到「我的票」查看，或在這裡更新票券。", "Open My tickets or refresh here."), o14L("不用重新付款。", "No need to pay again.")];
+      o.f = '<button type="button" class="go" data-act="done-wallet">' + o14L("查看我的票", "My tickets") + '</button><button type="button" class="go l" data-act="done-repoll">' + o14L("更新票券", "Refresh tickets") + '</button>';
+      return p14HTML(o);
+    }
     if (failed && (os.dup || os.late)) o.nav = o14L("這筆會退款", "Refund");
     if (failed && os.dup) { o.h = o14L("這張票付了兩次", "You paid twice for this ticket"); o.p = [o14L("先付的那筆已經出票，請到「我的票」看。", "Your first payment went through and your ticket is in My tickets."), o14L("這一筆會全額退款，信會寄到你的 Email。", "This one will be refunded in full. We will email you.")]; o.no = (sumOrder(dn.evId) || {}).no; o.f = '<button type="button" class="go" data-act="done-wallet">' + o14L("看我的票", "My tickets") + '</button>' + shop; }
     else if (failed && os.late) { o.h = o14L("付款超過時間，名額已經沒有了", "Paid too late, no places left"); o.p = [o14L("這筆會全額退款，不扣手續費。", "This payment will be refunded in full, with no fee."), o14L("退款的信會寄到你的 Email。", "We will email you about the refund.")]; o.no = (sumOrder(dn.evId) || {}).no; o.f = shop; }
     else if (failed) { o.h = o14L("付款已確認，票還在處理", "Paid, ticket still being prepared"); o.p = [o14L("我們會補發到「我的票」和你的信箱。", "We will send it to My tickets and your email."), o14L("請不要再付一次。", "Please do not pay again.")]; }
     else if (paid) { o.ic = "ok"; o.h = o14L("付款成功，票準備中", "Paid, your ticket is on its way"); o.p = [o14L("人多的時候最多一兩分鐘。", "This can take a minute or two when it is busy."), o14L("請不要再付一次。", "Please do not pay again.")]; }
-    else { o.h = o14L("正在確認付款結果", "Checking your payment"); o.p = [o14L("正在確認有沒有付成功，先不要再付。", "We are checking whether it went through. Please do not pay again yet."), o14L("有結果會自動顯示，不用一直按。", "The result will show here by itself.")]; }
+    else { o.h = o14L("正在確認付款結果", "Checking your payment"); o.p = [o14L("正在確認有沒有付成功，先不要再付。", "We are checking whether it went through. Please do not pay again yet."), spin ? o14L("有結果會自動顯示。", "The result will show here by itself.") : o14L("網路恢復後可再查詢，不會重新扣款。", "Check again when connected. Checking will not charge you.")]; }
     return p14HTML(o);
   }
   function r14Css() {
@@ -5329,6 +5478,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function startPayment() {                                                                                              // hook：付款一律走伺服器 /ecpay/create
     if (o14On()) {
       if (o14Busy() || S.layers[S.layers.length - 1] !== "checkout" || document.querySelector("#r14, #ecpg-sheet")) return;
+      if (n14Pending(S.buy.evId)) return n14CheckSent(S.buy.evId);
       var oT = o14Tier(), oE = buyEvent(S.buy.evId), order = S.buy;
       if (!oT || !oE || !tierBuyable(oE, oT) || o14Cap(oE, oT) < Number(order.tq || 1) ||
           order.n14Offer !== n14Quote(oT, order)) { o14Sync(true); return; }
@@ -6065,7 +6215,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function confirmPaid(o, onPaid, sure) {
     if (!sure && o.kind !== "merch" && !o.sent) {   // B465T：先不出畫面，背景問一次；沒付就直接回結帳頁，付了才走原本的確認
       S.confirming = o; var hadCo = S.layers.indexOf("checkout") >= 0;
-      return apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? j.order : null; }).catch(function () { return null; }).then(function (os) {
+      return apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
         if (S.confirming !== o) return;
         if (os && os.paid) { S.confirming = null; return onPaid(os); }
         if (os && os.payFailed) { S.confirming = null; o.failed = true; return unpaidSheet(o); }
@@ -6078,7 +6228,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     var rev = sheetRevision, t0 = Date.now();
     (function again() { setTimeout(function () {
       if (sheetRevision !== rev || S.confirming !== o) return;
-      apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? j.order : null; }).catch(function () { return null; }).then(function (os) {
+      apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
         if (sheetRevision !== rev || S.confirming !== o) return;
         if (os && os.paid) { S.confirming = null; return onPaid(os); }
         if (os && os.payFailed) { S.confirming = null; o.failed = true; return unpaidSheet(o); }   // 綠界說失敗：馬上講，不用等 20 秒
@@ -6456,6 +6606,8 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "m-open-k") { e.stopPropagation(); var mev = b.getAttribute("data-ev"), mk = b.getAttribute("data-k"); mOpen(mev); if (S.mx && S.mx.evId === mev && !mOwned(mev, mk)) { if (S.mx.only !== mk) S.mx.mq = 1; ["b", "h", "s"].forEach(function (x) { S.mx["m" + x] = x === mk; }); S.mx.only = mk; S.mx.err = ""; S.mx.bad = ""; mSheet(); } return; }   // B380T：換商品時數量回到 1，不帶上一個商品的數量   // B361T：SHOP 點哪個周邊就先選好哪個；B379T：購買頁只顯示這一個（組合已含海報組，不再並列）
     if (act === "done-wallet") return landOn(function () { S.tab = "up"; openLayer("wallet"); });
     if (act === "done-close") return landOn(function () {});
+    if (act === "n14-retry") return n14DeclinedBack();
+    if (act === "n14-check" && o14On()) return n14CheckSent(S.buy.evId);
     if (act === "done-repoll") return doneAgain();   // B359T
     if (act === "wtab") { e.stopPropagation(); S.walletMerch = b.getAttribute("data-w") === "m"; return renderLayer("wallet"); }   // B359T：我的票：票券／周邊訂單
     if (act === "open-merch") return openLayer("merch");
@@ -6595,6 +6747,11 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
       if (Date.now() - (pg.t || 0) > 30 * 60e3) { try { localStorage.removeItem("tk:paying"); } catch (e) {} return; }
       S.paying = pg; S.payGone = true;
       var lo0 = lastOrder(pg.evId); if (pg.kind !== "pp" && lo0 && !C.demo) payCover(true);   // B433T：先等後台回覆，不先回結帳頁
+      if (is14(pg.evId) && pg.kind !== "pp" && !C.demo) {
+        S.paying = null;
+        if (pg.no && (!lo0 || pg.no !== lo0.no)) return n14ReturnToWallet();
+        return awaitPurchase(pg.evId, "meet", pg.t);
+      }
       var askPaid = function () { if (!S.paying) return; if (pg.kind !== "pp") { reopenBuy("ticket", pg.evId, lo0 && lo0.tier, lo0 && lo0.mc, lo0 && lo0.mq); coUnbusy(pg.evId); } payCover(false); sheet('<div class="tk-big"><div class="ic">' + IC_CARD + '</div><div class="tk-eyebrow">Payment</div><h3>剛剛的付款完成了嗎？</h3><div class="tk-hint">綠界如果已經顯示「付款成功」，按下面查看你的票（還沒登入的話會請你輸入信箱收到的驗證碼）。</div>' + holdHTML(pg.t || Date.now()) + '</div><button class="tk-btn p" data-sact="paid-yes">已付款，查看我的票</button><button class="tk-btn g" data-sact="paid-no">還沒付／取消</button>'); S.payAsk = sheetRevision;   /* B563T */ };
       /* B359T：有這筆訂單編號就先問後台；確認已付款就直接進確認／我的票，不用再問「付款完成了嗎」 */
       if (!C.demo && lastOrder(pg.evId)) { orderStatus(pg.evId).then(function (os) { if (S.paying !== pg) return; if (os && os.paid) { S.paying = null; try { localStorage.removeItem("tk:paying"); } catch (e) {} closeSheet(); return awaitPurchase(pg.evId, pg.kind); }
