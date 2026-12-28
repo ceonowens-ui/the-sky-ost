@@ -5766,6 +5766,24 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   });
   /* 12/23（CÉON iPhone「兩個都點不進去」）：捲動動畫跑到一半就放游標，iPhone 的觸控位置會跟畫面錯開，手指點不到輸入格。
      改成先一次捲到定位、再放游標；而且要在手指按下的當下就放，鍵盤才會自己出來。欄位停在上面，不會被鍵盤蓋住 */
+  // A sheet can slide a different button under the same fingertip between taps.
+  // Match only the transition at that point. Count steppers and keyboard activations normally.
+  (function n14TapGuard() {
+    var previous, entrances = ".n14-welcome button,.sv14 [data-act=open-buy],.n14-detail [data-act=c14-open]," +
+      ".o14 [data-act=co-pay],.o14-box [data-sact=close],#tk-send2,#tk-send,.o14-box [data-otp=re],#r14 .go";
+    window.addEventListener("click", function (e) {
+      if (!e.isTrusted || e.detail < 1 || !e.target || !e.target.closest) return;
+      var before = previous, btn = e.target.closest("button,a,[role=button],input,label"), time = performance.now();
+      previous = null;
+      if (before && time - before.time <= 330 && Math.abs(e.clientX - before.x) < 15 &&
+          Math.abs(e.clientY - before.y) < 15 && btn && btn !== before.item) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (btn && btn.matches(entrances)) previous = { item: btn, time: time, x: e.clientX, y: e.clientY };
+    }, true);
+  })();
   /* The layout viewport can stay full-height under an iOS keyboard. Size
      only the open ticket surface to the visible area. Never inspect values
      in payment fields, change an iframe, or interfere with pinch zoom. */
@@ -5784,6 +5802,16 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       var host = el && el.matches("input,textarea,select,iframe,[contenteditable=true]") &&
         el.closest("#ecpg-sheet.ecpg-14, .tk-sheet.show .o14-box, .o14, .tk-layer[data-layer=wallet]");
       var room = Math.round(vv.height), y = Math.max(0, Math.round(vv.offsetTop));
+      if (el && el.matches(".o14 [data-act=co-agree], .o14 .ck")) {
+        release();
+        var list = el.closest(".o14-sc"), row = el.closest("[data-o=a]") || el;
+        if (!list || Math.abs(vv.scale - 1) > .05) return;
+        var clipBox = list.getBoundingClientRect(), line = row.getBoundingClientRect();
+        var below = Math.min(y + room, clipBox.bottom) - 8, above = Math.max(y, clipBox.top) + 8;
+        if (line.height > below - above) line = el.getBoundingClientRect();
+        if (line.top < above || line.bottom > below) list.scrollTop += Math.round((line.top + line.bottom - above - below) / 2);
+        return;
+      }
       if (!host || !room || Math.abs(vv.scale - 1) > .05 || innerHeight - room < 105) return release();
       if (host.classList.contains("o14-box")) host = host.closest(".tk-sheet");
       if (host !== panel) { release(); panel = host; }
@@ -5808,7 +5836,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       clearTimeout(settle); settle = setTimeout(apply, 240);
     }
     function changed() {
-      if (panel || document.activeElement && document.activeElement.matches("input,textarea,select,iframe,[contenteditable=true]")) schedule();
+      if (panel || document.activeElement && document.activeElement.matches("input,textarea,select,iframe,[contenteditable=true],.o14 [data-act=co-agree],.o14 .ck")) schedule();
     }
     vv.addEventListener("resize", changed);
     vv.addEventListener("scroll", changed);
