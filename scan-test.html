@@ -414,6 +414,42 @@ body:has(.overlay.show),body:has(.hall.on),body:has(.sheet.show){overflow:hidden
  #pkOv.good:has(#pkNote:not(:empty)) .pknote{margin-top:4px}
 }
 
+/* 12/28 掃一次自己分辨 */
+.oneonly{display:none}
+body.one .oneonly{display:block}
+body.one .grid2.oneonly{display:grid}
+body.one #btnManual.solo,body.st .oneonly{display:none!important}
+body.one .warn #ovSub:before,body.one .warn.hold #ovSub:before{content:none}
+.pcells div:only-child{grid-column:1/-1}
+.ovPk{display:none;width:100%;margin-top:16px;border-radius:23px;background:var(--paper);color:var(--print);padding:14px 18px 16px;box-shadow:0 3px 0 #00000020}
+.ovPk.show{display:block}
+.ovPk>span{display:block;font-size:20px;font-weight:750;color:var(--ink2);text-align:left}
+.ovPk .pkitems:not(:empty){border-top:0;margin:4px 0 0;padding:0}
+.ovPk .pkitems:before,.ovPk .pkitems:after{display:none}
+.ovPkNote{font-size:19px;line-height:1.45;font-weight:700;margin:14px 0 0;text-wrap:balance}
+.ovPkNote:empty{display:none}
+#overlay:has(.ovPk.show) .pass{margin-bottom:0}
+#overlay:has(.ovPk.show) .ovPk{margin-bottom:auto}
+#overlay:has(.ovPk.show) .stamp{width:64px;height:64px}
+#pkOv .pass:not(:has(.pbox.show)) .pkitems:not(:empty){border-top:0;margin-top:0;padding-top:0}
+#pkOv .pass:not(:has(.pbox.show)) .pkitems:before,#pkOv .pass:not(:has(.pbox.show)) .pkitems:after{display:none}
+.newOv{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bottom));z-index:70;max-width:456px;margin:auto;display:none;background:#f0dcae;color:#1a1300;border-radius:24px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.newOv.show{display:block}
+.newOv h3{margin:0;font-size:22px;line-height:1.35}
+.newOv .who1{display:block;font-size:32px;line-height:1.3;font-weight:850;overflow-wrap:anywhere}
+.newOv .what{display:block;font-size:26px;line-height:1.35;font-weight:800;margin-top:4px}
+.newOv .ref1 i{font-style:normal;display:inline-block;margin-right:14px}
+.newOv .ref1{display:block;font-size:18px;line-height:1.5;margin-top:4px}
+.newOv .grid2{margin-top:14px}
+.newOv .btn{min-height:56px;margin:0;font-size:20px;font-weight:800;border:2px solid #1a1300;background:transparent;color:#1a1300}
+.newOv .btn.go{background:#1a1300;color:#fff}
+.cgood{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+.cgood small{display:block;font-size:17px;font-weight:600}
+.cgood b{flex:none;font-size:22px}
+.cgood[aria-pressed=true]{background:#f0dcae;color:#1a1300;border-color:#f0dcae}
+.cqty{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:14px}
+.cqty .btn{width:64px;min-height:56px;margin:0;font-size:30px;padding:0}
+.cqty b{font-size:34px;min-width:96px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -477,25 +513,28 @@ body:has(.overlay.show),body:has(.hall.on),body:has(.sheet.show){overflow:hidden
     </div>
     <div class="lens"><div id="reader"></div></div>
     <div class="camerr" id="camErr"><div class="msgbox show" id="camMsg"></div><button class="btn line" onclick="startCamera(true)">重開相機</button></div>
-    <button class="btn line" id="btnManual" style="margin-top:14px" onclick="mode==='pk'?pkOpen():openManual()">手動查票</button>
+    <button class="btn line solo" id="btnManual" style="margin-top:14px" onclick="mode==='pk'?pkOpen():openManual()">手動查票</button>
+    <div class="grid2 oneonly" style="margin-top:14px"><button class="btn line" onclick="openManual()">手動查票</button><button class="btn line" onclick="pkOpen()">手動查周邊</button></div>
+    <button class="btn line oneonly" id="btnCash" onclick="cashOpen()">現場收現金</button>
     <div class="mini inonly"><span>已入場 <b id="cAll">–</b></span><span>本機放行 <b id="cIn">0</b></span><span>待確認 <b id="cPend">0</b></span></div>
     <div class="mini inonly" id="rosterLine" style="margin-top:4px"></div>
     <div class="last" id="lastLine" aria-live="polite">尚未掃碼</div>
     <div class="who"><b id="scanEvent">—</b><br><span id="scanBy"></span></div>
     <details id="practice" class="more" hidden>
       <summary>用練習票試掃</summary>
-      <div class="sub">請先選入場或領周邊。同一張票要隔 6 秒再掃。</div>
+      <div class="sub"><span id="practiceTx">請先選入場或領周邊。</span>同一張票要隔 6 秒再掃。</div>
       <div class="grid2">
         <button class="btn" data-sample="0">練習票 A</button><button class="btn" data-sample="1">練習票 B</button>
         <button class="btn" data-sample="2">已入場票</button><button class="btn" data-sample="3">轉讓舊碼</button>
         <button class="btn inonly" data-sample="down">網路中斷</button><button class="btn inonly" data-sample="unsure">結果未確認</button>
+        <button class="btn oneonly" data-sample="m">周邊 QR</button><button class="btn oneonly" data-sample="new">新周邊訂單</button>
       </div>
     </details>
   </section>
 </div>
 
 <!-- 結果使用原有節點，彩色區是判斷，淺色票面是核對資料。 -->
-<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good')hideOverlay()">
+<div class="overlay" id="overlay" role="alert" onclick="if(ovKind==='good'&&!ovHold)hideOverlay()">
  <div class="ov">
   <div class="resultMode"><svg aria-hidden="true" class="symbol ticket" viewBox="0 0 24 24"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6V5Zm13 0v2m0 4v2m0 4v2"/></svg>入場驗票<span class="exercise">練習</span><span class="testOnly">測試</span></div><div class="ovbrand" id="ovBrand" hidden>CHANCE 1228 生日會</div>
   <div class="verdict">
@@ -508,6 +547,8 @@ body:has(.overlay.show),body:has(.hall.on),body:has(.sheet.show){overflow:hidden
    <div class="noSeat">沒有座位資料</div>
    <div class="ticketRef"><p id="ovLine2"></p><div class="id" id="ovId"></div></div>
   </div>
+  <div class="ovPk" id="ovPk"><span>還要給周邊</span><div class="pkitems" id="ovPkItems"></div></div>
+  <p class="ovPkNote" id="ovPkNote"></p>
   <div class="actions">
    <button class="btn primary ovbtn" id="ovBtn" onclick="event.stopPropagation();ovAct()">掃描下一張</button>
    <button class="btn ovbtn ovbtn2" id="ovBtn2" style="display:none" onclick="event.stopPropagation();ovNo()">不放行</button>
@@ -554,6 +595,17 @@ body:has(.overlay.show),body:has(.hall.on),body:has(.sheet.show){overflow:hidden
   <div class="row"><input id="pkQ" aria-label="查周邊條件" placeholder="6 碼領取碼／姓名／手機末 4 碼" autocomplete="off" onkeydown="if(event.key==='Enter')pkSearch()" /></div>
   <button class="btn primary" onclick="pkSearch()"><svg aria-hidden="true" class="symbol search" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6"/></svg>查詢</button><div class="last" id="pkMsg"></div><div id="pkList"></div>
   <button class="btn ghost" onclick="pkClose()">取消</button></div></div>
+
+<!-- 12/28 現場新周邊訂單：不擋鏡頭，照樣可以掃 -->
+<div class="newOv" id="newOv" role="alert"><h3 id="newTitle">新周邊訂單</h3><b class="who1" id="newWho"></b><b class="what" id="newWhat"></b><span class="ref1" id="newRef"></span>
+  <div class="grid2"><button class="btn" onclick="newLater()">知道了</button><button class="btn go" onclick="newGive()">現在給</button></div></div>
+<!-- 12/28 現場收現金：價錢看後台，不能自己打 -->
+<div class="sheet" id="cashSheet" onclick="if(event.target===this)cashClose()"><div class="sheetbox"><h3>現場收現金</h3>
+  <div id="cashGoods"></div>
+  <div class="cqty" id="cashQty"><button class="btn" aria-label="少一組" onclick="cashStep(-1)">−</button><b id="cashN">1 組</b><button class="btn" aria-label="多一組" onclick="cashStep(1)">＋</button></div>
+  <div class="row"><input id="cashWho" aria-label="姓名或座位" placeholder="姓名或座位（可以不填）" maxlength="30" autocomplete="off" /></div>
+  <div class="last" id="cashMsg" role="status"></div>
+  <button class="btn primary" id="cashGo" onclick="cashGo()">收到現金</button><button class="btn ghost" onclick="cashClose()">取消</button></div></div>
 
 <!-- 整廳座位圖：跟 App 選位頁同一個版面。只能看 -->
 <div class="hall" id="hall" role="dialog" aria-modal="true" aria-label="座位圖"><div class="sk-top"><button class="sk-back" onclick="hallClose()"><i>‹</i>返回</button><h2>座位圖</h2><span id="mapTime"></span></div>
@@ -633,8 +685,8 @@ function setNet(s) {
 }
 const noNet = () => !navigator.onLine && netState !== "ok";   /* 12/24：App 裡開的網頁有時明明有網路卻回報沒有 → 後台問得到就算有網路 */
 async function probe(ms = 4000) {
-  if (DEMO) { modesOn(true, true); setNet("ok"); return "ok"; }
-  try { const j = await api("/ticket/ping", { cache: "no-store" }, ms); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
+  if (DEMO) { modesOn(true, true, true, true); setNet("ok"); return "ok"; }
+  try { const j = await api("/ticket/ping", { cache: "no-store" }, ms); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor, !!j.scanOne, !!j.pickSell); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
   return netState;
 }
 window.addEventListener("online", () => { probe().then(() => syncQueue()); }); window.addEventListener("offline", () => setNet("down"));
@@ -765,7 +817,7 @@ function offlineAdmit(x) {   /* x：{id, qr?, op, who}；記進補傳佇列、�
   pendDel(x.id); mineAdd(x.id); rosterMark(x.id); inAdd();   /* B565T */ PENDING_OP.delete(x.id);   /* 12/25：放行過就清掉暫存編號，之後同一張再掃才會是「已使用」 */
   return show("good", "可以入場", "離線放行", "恢復網路後自動補傳", x.who, x.id);
 }
-function ovNo() { offPick = null; lastCode = ""; hideOverlay(); }
+function ovNo() { if (ovHold) return hideOverlay(); offPick = null; lastCode = ""; hideOverlay(); }
 /* B563T：這支手機離線時放行過、還沒補傳完的票，網路恢復後再掃（或手動放行）就不再送去後台。
    後台那時還不知道這張票進場了，會回一個全新的綠色「可以入場」，等於同一張票在這支手機放行兩次（例如有人拿同一張 QR 的截圖跟著進來）。
    改成直接顯示紅色「已使用」＋這支手機多久前放行的，並順手催一次補傳。 */
@@ -816,7 +868,7 @@ async function startCamera(force) {
     if (!scanner) scanner = new Html5Qrcode("reader", { verbose: false, formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE] });
     await scanner.start({ facingMode: "environment" }, { fps: 12, qrbox: (w, h) => ({ width: Math.min(240, w * .8), height: Math.min(240, w * .8) }), aspectRatio: 1.0, disableFlip: true }, onScan, onNoTicketFrame);
     if (!$("screen-scan").classList.contains("active")) { try { await scanner.stop(); } catch (e) {} return; }   /* B563T：相機還在開的時候就按了返回 → 開好馬上關掉，不然相機會在別的畫面後面繼續開著收票 */
-    camOn = true; camAt = Date.now(); const f = document.createElement("div"); f.className = "frame"; f.innerHTML = "<div>對準票券 QR</div>"; $("reader").appendChild(f);
+    camOn = true; camAt = Date.now(); const f = document.createElement("div"); f.className = "frame"; f.innerHTML = one ? "<div>對準 QR</div>" : "<div>對準票券 QR</div>"; $("reader").appendChild(f);
   } catch (e) { camOn = false; $("camMsg").textContent = "相機打不開。請用 Safari 開這頁並允許相機；也可以先用手動查票。"; $("camErr").classList.add("show"); }
   finally { camBusy = false; }
 }
@@ -833,7 +885,7 @@ function camWatch() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { setTimeout(camWatch, 300); wakeLk = null; wakeOn(); } });   /* B565T：回到這頁再要一次螢幕保持亮著 */
 window.addEventListener("pageshow", () => setTimeout(camWatch, 300));
 setInterval(camWatch, 3000);
-async function stopScan() { clearCameraLatch(); noCam = false; wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
+async function stopScan() { $("newOv").classList.remove("show"); clearCameraLatch(); noCam = false; wakeOff();   /* B565T */ try { if (scanner && camOn) await scanner.stop(); } catch (e) {} camOn = false; $("reader").querySelectorAll(".frame").forEach((x) => x.remove()); go("check"); renderQueue(); renderDups(); runCheck(); }
 /* 只有在這次鏡頭掃描真的放行後才縮短綠卡。計時不會使票恢復有效。 */
 let cameraLatch = null;
 function clearCameraLatch() { cameraLatch = null; }
@@ -848,7 +900,7 @@ function onNoTicketFrame() {
   const r = cameraLatch;
   if (!r || r.released || !lastCode || r.mode !== mode || mode === "st") return;
   if (busy || document.hidden || !$("screen-scan").classList.contains("active") ||
-      $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show")) {
+      sheetOn()) {
     r.empty = null; return;
   }
   const t = performance.now();
@@ -856,23 +908,24 @@ function onNoTicketFrame() {
   r.empty.last = t;
   if (++r.empty.n >= 3 && t - r.empty.first >= 230) r.released = true;
 }
+const sheetOn = () => ["manualSheet", "pkSheet", "cashSheet"].some((x) => $(x).classList.contains("show"));
 async function onScan(text) {
   const now = Date.now(), r = cameraLatch;
   if (r) r.empty = null;
   if (document.hidden || !$("screen-scan").classList.contains("active")) return;
-  if (mode === "st" || ovOpen || busy || $("manualSheet").classList.contains("show") || $("pkSheet").classList.contains("show")) return;
+  if (mode === "st" || ovOpen || busy || sheetOn()) return;
   const same = text === lastCode && r && r.event === curEvent && r.mode === mode;
   if (same && !r.released) return;
   if (same && r.pass && performance.now() - r.pass.when < 12000) {
     /* 只顯示上一筆已確認的本機結果。未確認的票仍走原機同一操作編號。 */
-    r.released = false;
-    return show("warn", "已使用", "請核對上一筆", "本機剛才已放行，這次只顯示紀錄", r.pass.who, r.id);
+    r.released = false; if (one) sideAsk({ qr: text }, r.id);
+    return show("warn", one ? "已入場" : "已使用", one ? "不能再放人進去" : "請核對上一筆", "本機剛才已放行，這次只顯示紀錄", r.pass.who, r.id);
   }
   if (!same && text === lastCode && now - lastAt < 6000) return;
   const p = parse(text);
   cameraLatch = { event: curEvent, mode, id: p && p.id, pass: null, released: false, empty: null };
   lastCode = text; lastAt = now; busy = true; $("reader").classList.add("asking");
-  try { await (mode === "pk" ? pkScan(text) : handleCode(text)); }
+  try { await (mode === "pk" || one && /^CM1\./.test(text) ? pkScan(text) : handleCode(text)); }
   finally { $("reader").classList.remove("asking"); busy = false; }
 }
 const parse = (s) => { const m = /^CT1\.([A-Z0-9-]+)\.(\d+)\.([0-9a-f]{20})$/.exec(String(s || "").trim()); return m ? { id: m[1], ver: Number(m[2]), sig: m[3] } : null; };
@@ -912,7 +965,7 @@ function applyResult(j, id, how, manualPerson) {
   if (j.ok === true) { if (!j.replay || was) inAdd(); mineAdd(tid); rosterMark(tid);   /* B565T：上次沒收到結果的那一次其實是這支手機放行的，也要算進本機放行 */
     if (j.replay && pr && Date.now() - (pr.at || 0) > 300000) { replayPick = { who, id: tid }; return show("stop", "人工核對", "上次結果未確認・核對本人再放行", "這張票 " + Math.round((Date.now() - pr.at) / 60000) + " 分鐘前在這支手機送出過，當時沒有收到結果。請對方報姓名＋手機末 4 碼，跟下面一樣才放行，不一樣請按「不放行」並通知主管", who, tid, "replay"); }   /* B565T：超過 5 分鐘不能直接綠色，可能是別人拿同一張 QR */
     return show("good", "可以入場", "", j.replay ? "剛才那次已核銷" : manualPerson ? "手動核對" : "", who, tid, "", !manualPerson && !j.replay); }
-  if (j.reason === "already_used") return show("warn", "已使用", "請找主管協助", [j.usedAt ? "入場於 " + tw(j.usedAt) : "這張票已經掃過", mineAgo(tid), was ? "上次結果未確認，可能就是那一次" : ""].filter(Boolean).join("。"), who, tid);
+  if (j.reason === "already_used") return show("warn", one ? "已入場" : "已使用", one ? "不能再放人進去" : "請找主管協助", [j.usedAt ? "入場於 " + tw(j.usedAt) : "這張票已經掃過", mineAgo(tid), was ? "上次結果未確認，可能就是那一次" : ""].filter(Boolean).join("。"), who, tid);
   const r = REASON[j.reason] || ["這張票不能入場" + (j.reason ? "（" + j.reason + "）" : "")], other =   /* B563T：後台回了這頁不認得的原因時，不要只秀一個英文代碼 */ j.reason === "wrong_event" && j.ticketEvent ? "這張是 " + j.ticketEvent + " 的票" : "";
   return show("bad", "不可入場", "請找主管協助", [r[0], other || r[1]].filter(Boolean).join("。"), who, tid);
 }
@@ -920,11 +973,12 @@ async function handleCode(text) {
   const p = parse(text);
   if (!p) {   /* B565T：網址、海報、發票、亂碼這類不是門票的 QR → 中性畫面，不用紅色「不可入場」嚇人；長得像門票（CT1. 開頭）但格式壞掉的才是紅色 */
     if (/^CT1\./i.test(String(text || "").trim())) return show("bad", "不可入場", "請找主管協助", "票碼不正確（不是系統發的票）", null, String(text).slice(0, 40));
-    return show("info", "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR", "", null, "");
+    return show("info", one ? "這不是 CHANCE 的 QR" : "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR", "", null, "");
   }
-  if (DEMO) { if (!/^DEMO-/.test(p.id)) return show("stop", "DEMO 練習模式", "不能驗真票", "這支手機開的是練習用的畫面。請改開正式的掃票機網址，再掃這張票。", null, p.id); return applyResult(demoCheck(p), p.id, ""); }   /* B473T：練習模式掃到真票要講清楚，不能顯示「查無此票」 */
+  if (DEMO) { if (!/^DEMO-/.test(p.id)) return show("stop", "DEMO 練習模式", "不能驗真票", "這支手機開的是練習用的畫面。請改開正式的掃票機網址，再掃這張票。", null, p.id); if (one) sideAsk({ qr: text }, p.id); return applyResult(demoCheck(p), p.id, ""); }   /* B473T：練習模式掃到真票要講清楚，不能顯示「查無此票」 */
   if (noNet() || netState === "down") { if (Date.now() - probeKick > 3000) { probeKick = Date.now(); probe(); } setNet("down"); return offlineFlow(p, text, false); }   /* B565T：已經知道沒網路就不用等 4 秒，直接離線人工核對；背景再問一次網路回來了沒 */
   if (offDone(p.id)) return;   /* B563T */
+  if (one) sideAsk({ qr: text }, p.id);
   const op = opFor(p.id), hadPend = pend().some((x) => x.id === p.id), body = JSON.stringify({ staffKey: key(), qr: text, eventId: curEvent, op, dev: devId(), by: staffBy() }); let j, retried = false;
   for (let i = 0; i < 2; i++) {   /* B565T：沒回應就用同一個 op 再送一次。同一個 op 後台只算一次。12/25：每次等 2 秒改 4 秒，後台平常就要 2 秒左右，只等 2 秒沒有餘裕 */
     try { j = await api("/ticket/checkin", { method: "POST", body }, 4000); break; }
@@ -953,15 +1007,39 @@ function show(kind, title, sub, l1, person, id, mode, freshScan = false) {
   const g14 = curEvent === "meet-20270214"; $("ovBrand").textContent = g14 ? "CHANCE 首場演唱會" : "CHANCE 1228 生日會"; $("ovSeatLab").textContent = g14 ? "票種・進場時間" : "座位"; $("ovSeat").style.fontSize = g14 ? "44px" : "";   /* 2/14：不選位，顯示票種（發手環用） */
   $("ovTitle").textContent = title; $("ovSub").textContent = sub || ""; const seat = person && person.seatName || ""; $("ovSeat").textContent = seat; $("ovSeatBox").classList.toggle("show", !!seat); $("ovLine1").textContent = l1 || ""; $("ovLine2").textContent = personLine(person); const pn = person && (person.name || person.n), has = !!(person && (pn || person.p4 || seat || person.seat || person.sn)); $("ovWho").classList.toggle("show", has); if (has) { nameTo($("ovName"), pn); $("ovPhone").textContent = person.p4 ? "手機末 4 碼 " + person.p4 : NO_PHONE; } $("ovId").textContent = id || "";
   $("ovBtn").disabled = false; $("ovBtn").textContent = mode === "login" ? "重新登入" : mode === "again" ? "再掃一次" : mode === "offline" || mode === "replay" ? "核對無誤・放行" : kind === "stop" ? "重新檢查連線" : "掃描下一張";
-  $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */
+  $("ovBtn2").textContent = "不放行"; $("ovBtn2").style.display = mode === "offline" || mode === "replay" ? "" : "none"; if (mode !== "offline") offPick = null; if (mode !== "replay") replayPick = null;   /* B565T */
   $("lastLine").innerHTML = "<b>" + esc(title) + "</b> · " + (has ? esc(pn || NO_NAME) + " · " : "") + esc(id || "") + (seat ? " · " + esc(seat) : "") + " · " + tw(Date.now());
   try { navigator.vibrate && navigator.vibrate(kind === "good" ? 80 : kind === "info" ? 60 : [60, 60, 60]); } catch (e) {}
   beep(kind === "good" ? 880 : kind === "info" ? 440 : 220, kind === "good" || kind === "info" ? .12 : .35);   /* B565T：不是入場票用比較輕的提示聲 */
   const quick = freshScan && kind === "good" && rememberPass(id, seat, person);
-  if (kind === "good") ovTimer = setTimeout(hideOverlay, quick ? 1000 : 2000);   /* 其他結果一定要人按掉，不會自己消失 */
+  ovEnd = kind === "good" ? Date.now() + (quick ? 1000 : 2000) : 0; if (kind === "good") ovTimer = setTimeout(ovAuto, quick ? 1000 : 2000); sidePaint();   /* 其他結果一定要人按掉，不會自己消失 */
 }
-function hideOverlay() { clearTimeout(ovTimer); $("overlay").className = "overlay"; ovOpen = false; ovKind = ""; lastAt = Date.now(); }
+/* 12/28 掃票的同時問這個人還有什麼周邊沒領。入場結果先出來，不等這個；沒有周邊就照舊自己換下一張，有才停住 */
+let side = null, ovHold = false, ovEnd = 0;
+async function sideAsk(what, id) {
+  const x = side = { id, wait: true, j: null };
+  const w = what.qr && DEMO ? Promise.resolve(demoPk(parse(what.qr))) : api("/ticket/pickup/find", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, dev: devId(), ...what }) }, 5000);
+  try { x.j = await w; } catch (e) {}
+  x.wait = false; if (side === x) sidePaint();
+}
+const sideOpen = (j) => (j && j.ok && j.orders || []).filter((o) => o.status === "paid" && o.mode !== "ship" && (!o.pickedAt || o.mine && pkWait()[o.tradeNo]));
+function sidePaint() {
+  const on = !!side && ovOpen && $("overlay").classList.contains("show") && $("ovId").textContent === side.id && (ovKind === "good" || ovKind === "warn"), j = on && !side.wait ? side.j : null, L = sideOpen(j);
+  ovHold = L.length > 0; $("overlay").classList.toggle("hold", ovHold); $("ovPk").classList.toggle("show", ovHold); $("ovPkItems").innerHTML = pkItems(L).map((x) => "<b>" + esc(x) + "</b>").join("");
+  let note = "";
+  if (on && !side.wait) {
+    if (!j || j.ok !== true && !j.reason) note = "周邊沒查到。有買周邊的話，請再掃一次或按「手動查周邊」。";
+    else if (!ovHold && ovKind === "warn") { const d = (j.orders || []).filter((o) => o.status === "paid" && o.mode !== "ship" && o.pickedAt); note = d.length ? "周邊已經領過：" + pkItems(d).join("、") + "（" + tw(d[0].pickedAt) + "）" : j.moved ? "這張票是轉讓來的，周邊在原本買的人名下。" : "沒有要給的周邊"; }
+  }
+  $("ovPkNote").textContent = note;
+  if (ovHold) { clearTimeout(ovTimer); $("ovBtn").textContent = "已給"; $("ovBtn2").textContent = "晚點領"; $("ovBtn2").style.display = ""; $("overlay").scrollTop = 0; }
+  else if (on && ovKind === "good" && !side.wait) { clearTimeout(ovTimer); ovTimer = setTimeout(hideOverlay, note ? 4000 : Math.max(0, ovEnd - Date.now())); }
+}
+function ovAuto() { if (side && side.wait && ovKind === "good" && $("ovId").textContent === side.id) return; hideOverlay(); }   /* 周邊還在查：最多等到查詢結束（5 秒內），也可以點一下先關掉 */
+function sideGive() { const j = side && side.j; hideOverlay(); if (!j) return; pkAnswer(j); if (pkPick) { pkPick.gave = true; pkGo(); } }
+function hideOverlay() { clearTimeout(ovTimer); $("overlay").className = "overlay"; ovOpen = false; ovKind = ""; lastAt = Date.now(); ovHold = false; side = null; $("ovPk").classList.remove("show"); $("ovPkNote").textContent = ""; }
 async function ovAct() {
+  if (ovHold) return sideGive();
   if (ovMode === "login") { hideOverlay(); await stopScan(); return go("setup"); }
   if (ovMode === "offline") { const x = offPick; offPick = null; if (!x) return hideOverlay(); return offlineAdmit(x); }
   if (ovMode === "replay") { const x = replayPick; replayPick = null; if (!x) return hideOverlay(); return show("good", "可以入場", "", "核對無誤・剛才那次已核銷", x.who, x.id); }   /* B565T：後台早就記成這支手機放行，核對過就直接綠色 */
@@ -1096,6 +1174,7 @@ async function manualCheckin() {
   if (x.off || noNet()) { setNet("down"); if (x.status !== "valid") { lastCode = ""; return show("stop", "網路中斷", "暫停放行・請通知主管", "還沒問到後台。恢復連線後再查一次這張票。", null, id); }   /* 12/18：「已入場＋待確認」的票只能問後台，剛好斷線就暫停，不能離線放行 */ if (offlineBlock()) return stopped(id); return offlineAdmit({ id, op: opFor(id), who: x }); }   /* B485T：離線查到、核對過的，直接離線放行 */
   const how = "可能已經核銷。請重新查這張票，看狀態再決定。";
   if (offDone(id, x)) return;   /* B563T：跟掃碼一樣，這支手機離線放行過、還沒補傳完的票不再放第二次 */
+  if (one) sideAsk({ ticketId: id }, id);
   const op = opFor(id); busy = true;   /* B473T：手動放行也帶 op（逾時後再放行或重掃不會變成「已使用」）；送出期間鏡頭不收票，結果不會互相蓋掉 */
   try { const j = await api("/ticket/checkin", { method: "POST", body: JSON.stringify({ staffKey: key(), ticketId: id, confirm: true, eventId: curEvent, op, dev: devId(), by: staffBy() }) }, 6000); if (j && (j.ok === true || j.reason)) PENDING_OP.delete(id); applyResult(j, id, how, x); }
   catch (e) { setNet("down"); unsure(id, how); }
@@ -1105,19 +1184,23 @@ async function manualCheckin() {
 /* ===== 領周邊（CÉON 12/24） =====
    掃的是同一張入場 QR。只查周邊、只記領取：不會把票變成已入場，也不看入場時間。
    一定要先按「確認領取」、畫面變綠色，才把東西交給對方；兩支手機同時按，後台只會讓一支變綠色。 */
-function modesOn(on, fl) { $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = $("btnFloor").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
+let one = false;   /* 12/28（CÉON）：掃一次自己分辨是票還是周邊，不用先切。後台有 scanOne 才開；沒有就照舊兩種分開 */
+function modesOn(on, fl, o1, sell) {
+  one = !!(o1 && on); document.body.classList.toggle("one", one); $("btnCash").style.display = one && sell ? "" : "none"; $("mIn").lastChild.textContent = one ? "掃碼" : "入場"; $("practiceTx").textContent = one ? "" : "請先選入場或領周邊。";
+  if (one) { if (mode === "pk") setMode("in"); on = false; if (mode === "in") $("scanTitle").textContent = "掃票或周邊 QR"; }
+ $("modes").style.display = on || fl ? "" : "none"; $("mPk").style.display = on ? "" : "none"; $("mSt").style.display = $("btnFloor").style.display = fl ? "" : "none"; $("modes").classList.toggle("three", !!(on && fl)); if (!on && mode === "pk" || !fl && mode === "st") setMode("in"); }   /* 後台還不會記領取時，不顯示切換 */
 function setMode(m) {
   mode = m === "pk" || m === "st" ? m : "in"; localStorage.setItem("chance-scan-mode", mode); lastCode = ""; clearCameraLatch();
   document.body.classList.toggle("pk", mode === "pk"); document.body.classList.toggle("st", mode === "st");
   for (const [id, k] of [["mIn", "in"], ["mPk", "pk"], ["mSt", "st"]]) { $(id).classList.toggle("on", mode === k); $(id).setAttribute("aria-pressed", String(mode === k)); }
-  $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "票券狀況" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
+  $("scanTitle").textContent = mode === "pk" ? "領周邊" : mode === "st" ? "票券狀況" : one ? "掃票或周邊 QR" : "掃描入場碼"; $("btnManual").textContent = mode === "pk" ? "手動查周邊" : "手動查票"; setNet(netState);
   if (mode === "st") { floorPaint(); floorLoad(); } else { hallClose(); floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
-  ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
+  clearTimeout(pkTimer); ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
   const ic = $("pkIcon"); ic.style.display = kind === "ask" ? "none" : ""; ic.innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";
   $("pkTitle").textContent = title; $("pkSub").textContent = sub || ""; $("pkWhoBox").classList.toggle("show", !!who); if (who) nameTo($("pkName"), who.name);
-  $("pkCells").innerHTML = who ? [["手機末 4 碼", who.p4, NO_PHONE], ["座位", who.seat, NO_SEAT]].map((x) => "<div><span>" + x[0] + "</span><b" + (x[1] ? "" : ' class="none"') + ">" + esc(x[1] || x[2]) + "</b></div>").join("") : ""; $("pkCode").textContent = who && who.code ? "領取碼 " + who.code : ""; $("pkItems").innerHTML = (items || []).map((x) => "<b>" + esc(x) + "</b>").join(""); $("pkNote").textContent = note || "";
+  $("pkCells").innerHTML = who ? [["手機末 4 碼", who.p4, NO_PHONE], ["座位", who.seat, NO_SEAT]].filter((x, i) => !i || !one || x[1]).map((x) => "<div><span>" + x[0] + "</span><b" + (x[1] ? "" : ' class="none"') + ">" + esc(x[1] || x[2]) + "</b></div>").join("") : ""; $("pkCode").textContent = who && who.code ? "領取碼 " + who.code : ""; $("pkItems").innerHTML = (items || []).map((x) => "<b>" + esc(x) + "</b>").join(""); $("pkNote").textContent = note || "";
   $("pkGo").disabled = false; $("pkGo").textContent = btn || "掃描下一張"; $("pkNo").disabled = false; $("pkNo").style.display = btn2 ? "" : "none"; $("pkNo").textContent = btn2 || ""; $("pkOv").scrollTop = 0;
   if (kind !== "ask") { pkPick = null; $("lastLine").innerHTML = "<b>" + esc(title) + "</b> · " + esc([who ? who.name || NO_NAME : sub].concat(items || []).filter(Boolean).join(" · ")) + " · " + tw(Date.now()); }
   try { navigator.vibrate && navigator.vibrate(kind === "good" ? 80 : kind === "ask" || kind === "info" ? 60 : [60, 60, 60]); } catch (e) {}
@@ -1127,14 +1210,16 @@ function pkShow(kind, title, sub, items, note, btn, btn2, who) {
 const PKW = "chance-scan-pkwait" + LSX;
 function pkWait() { try { return JSON.parse(localStorage.getItem(PKW) || "{}") || {}; } catch (e) { return {}; } }
 function pkWaitSet(list, ops) { const w = pkWait(); for (const o of list) { if (ops) w[o.tradeNo] = ops[o.tradeNo]; else delete w[o.tradeNo]; } try { localStorage.setItem(PKW, JSON.stringify(w)); } catch (e) {} }
-function pkHide() { $("pkOv").className = "overlay pk"; ovOpen = false; pkPick = null; lastAt = Date.now(); }
+let pkTimer = 0;
+function pkHide() { clearTimeout(pkTimer); $("pkOv").className = "overlay pk"; ovOpen = false; pkPick = null; lastAt = Date.now(); }
 const pkDown = () => { lastCode = ""; pkShow("stop", "網路中斷", "先不要交付", [], "網路恢復後再掃一次。很急的話，用紙本名單核對。", "知道了"); };
-const pkItems = (a) => a.reduce((r, o) => r.concat(o.items || []), []);
-const PK_WHY = { invalid_sig: ["舊碼或已轉讓", "請對方打開 App 出示最新 QR"], not_found: ["查無此票", "不是系統發的票"], bad_format: ["票碼不正確", "不是系統發的票"], wrong_event: ["不是這個場次", "請確認上面選的活動"], void: ["這張票已作廢", "周邊請按「手動查周邊」查"], refunded: ["這張票已退票", "周邊請按「手動查周邊」查"] };
+const pkItems = (a) => { const n = new Map(); a.forEach((o) => (o.items || []).forEach((x) => { const m = /^(.*) ×(\d+)$/.exec(x), k = m ? m[1] : x; n.set(k, (n.get(k) || 0) + (m ? Number(m[2]) : 1)); })); return [...n].map(([k, v]) => k + " ×" + v); };   /* 同樣的東西合成一行，不用自己加 */
+const PK_WHY = { merch_bad: ["周邊 QR 不正確", "請對方打開 App 重新出示"], merch_none: ["這場沒有這筆周邊", "請按「手動查周邊」用姓名查"], invalid_sig: ["舊碼或已轉讓", "請對方打開 App 出示最新 QR"], not_found: ["查無此票", "不是系統發的票"], bad_format: ["票碼不正確", "不是系統發的票"], wrong_event: ["不是這個場次", "請確認上面選的活動"], void: ["這張票已作廢", "周邊請按「手動查周邊」查"], refunded: ["這張票已退票", "周邊請按「手動查周邊」查"] };
 async function pkScan(text) {
   const p = parse(text);
-  if (!p) return pkShow("info", "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR");
-  if (DEMO) return pkAnswer(demoPk(p));
+  const m = one && /^CM1\./.test(text);
+  if (!p && !m) return pkShow("info", "這不是入場票 QR", "請對方打開 App → 我的票 → 出示 QR");
+  if (DEMO) return pkAnswer(m ? demoPkM(text) : demoPk(p));
   if (noNet() || netState === "down") { probe(); return pkDown(); }
   let j; try { j = await api("/ticket/pickup/find", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, qr: text, dev: devId() }) }, 8000); } catch (e) { setNet("down"); return pkDown(); }
   return pkAnswer(j);
@@ -1171,7 +1256,7 @@ async function pkGo() {
   pkWaitSet(x.list);
   const res = (o) => j.results.find((r) => r.tradeNo === o.tradeNo) || {}, got = x.list.filter((o) => res(o).ok && !res(o).already), had = x.list.filter((o) => res(o).already), no = x.list.filter((o) => !res(o).ok);
   const why = [had.length ? "剛剛已經領過：" + pkItems(had).join("、") + "（" + tw(res(had[0]).pickedAt) + (res(had[0]).pickedBy ? "・" + res(had[0]).pickedBy + " 交付" : "") + "）" : "", no.length ? "不能領取：" + pkItems(no).join("、") + "，請找主管協助" : ""].filter(Boolean).join("。");
-  if (got.length) return pkShow("good", "可以交付", "", pkItems(got), why, "", "", x.who(got));
+  if (got.length) { pkShow("good", x.gave ? "已記錄" : "可以交付", "", pkItems(got), why, "", "", x.who(got)); if (x.gave && !why) pkTimer = setTimeout(pkHide, 1500); newLoad(); return; }
   return pkShow("bad", had.length ? "已經領過" : "不能領取", had.length ? "不要再給一次" : "請找主管協助", pkItems(had.length ? had : no), why, "", "", x.who(had.length ? had : no));
 }
 /* 手動查周邊：領取碼、姓名、手機末 4 碼 */
@@ -1186,6 +1271,59 @@ async function pkSearch() {
   $("pkList").innerHTML = L.map((o, i) => '<button class="btn mrow" onclick="pkAt(' + i + ')"><b>' + esc(o.name || NO_NAME) + '</b><span class="big">' + esc(o.p4 ? "手機末 " + o.p4 : NO_PHONE) + '</span><span class="big">' + esc((o.items || []).join("、")) + "</span><span>" + esc(["領取碼 " + o.code, o.status === "refunded" ? "已退款" : o.mode === "ship" ? "寄送" : o.pickedAt ? "已領取" : "待領取"].filter(Boolean).join(" · ")) + "</span></button>").join("");
 }
 function pkAt(i) { const o = (pkSearch.list || [])[i]; if (!o) return; pkClose(); pkAnswer({ ok: true, orders: [o] }); }
+/* ===== 12/28 現場新周邊訂單：每 5 秒問一次。還沒給的會一直在，別支手機給了就自己不見 ===== */
+let news = [], newBusy = false;
+const NEWK = () => "chance-scan-new" + LSX + ":" + curEvent;
+function newMem(v) { try { if (v) localStorage.setItem(NEWK(), JSON.stringify(v)); return JSON.parse(localStorage.getItem(NEWK()) || "null") || { b: -1, x: [] }; } catch (e) { return v || { b: -1, x: [] }; } }
+async function newLoad() {
+  if (DEMO || !one || newBusy || document.hidden || !curEvent || !key() || netState !== "ok" || !$("screen-scan").classList.contains("active")) return;
+  newBusy = true; const ev = curEvent, m = newMem(); let j = null;
+  try { j = await api("/ticket/pickup/new", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: ev, since: m.b }) }, 6000); } catch (e) {}
+  newBusy = false; if (!j || !j.ok || ev !== curEvent) return;
+  const m2 = newMem(), L = (j.orders || []).filter((o) => m2.x.indexOf(o.tradeNo) < 0), had = news.map((o) => o.tradeNo), ring = L.some((o) => had.indexOf(o.tradeNo) < 0);
+  news = L; newMem(L.length ? m2 : { b: j.seq, x: [] }); newPaint(ring);
+}
+function newPaint(ring) {
+  const o = news[news.length - 1]; $("newOv").classList.toggle("show", !!o && $("screen-scan").classList.contains("active")); if (!o) return;
+  $("newTitle").textContent = "新周邊訂單" + (news.length > 1 ? "（還有 " + (news.length - 1) + " 筆）" : ""); $("newWho").textContent = o.name || NO_NAME; $("newWhat").textContent = (o.items || []).join("、");
+  $("newRef").innerHTML = ["領取碼 " + o.code, o.p4 ? "手機末 " + o.p4 : "", (tw(o.at).split(" ")[1] || "") + " 付款"].filter(Boolean).map((x) => "<i>" + esc(x) + "</i>").join("");
+  if (ring) { beep(988, .14); setTimeout(() => beep(1319, .22), 170); try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} }
+}
+function newLater() { const o = news.pop(); if (o && !DEMO) { const m = newMem(); m.x = m.x.concat(o.tradeNo).slice(-60); newMem(m); } newPaint(); }
+async function newGive() {
+  const o = news[news.length - 1]; if (!o || ovOpen || busy) return;
+  busy = true; let j = null; try { j = DEMO ? demoPkFind(o.code) : await api("/ticket/pickup/find", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, q: o.tradeNo, dev: devId() }) }, 8000); } catch (e) {}
+  busy = false; if (ovOpen) return; if (!j) return pkDown();
+  if (j.ok && !(j.orders || []).length) return pkShow("stop", "訂單還在準備", "等幾秒再按一次", [], "", "知道了");
+  if (DEMO) { news = []; newPaint(); }
+  pkAnswer(j);
+}
+setInterval(newLoad, 5000);
+/* ===== 12/28 現場收現金：登記完就算已領取，庫存一起扣 ===== */
+let cash = null;
+async function cashOpen() {
+  cash = { L: null, i: 0, n: 1, op: newOp(), run: Date.now() }; const c = cash; $("cashWho").value = ""; $("cashMsg").textContent = "讀取商品中…"; cashPaint(); $("cashSheet").classList.add("show");
+  let j = null; try { j = DEMO ? { ok: true, goods: [{ code: "b", name: "A3 海報組", price: 880, left: 20 }] } : await api("/ticket/pickup/goods", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent }) }, 8000); } catch (e) {}
+  if (cash !== c) return; c.L = j && j.ok ? j.goods : null; $("cashMsg").textContent = !j ? "網路中斷，請先記在紙上。" : j.error === "forbidden" || j.__http === 403 ? "現場鑰匙失效，請重新登入。" : !c.L ? "讀不到商品，請關掉再開一次。" : c.L.length ? "" : "這場沒有現場賣的周邊。"; cashPaint();
+}
+function cashPaint() {
+  const c = cash, L = c && c.L || [], g = L[c ? c.i : 0]; $("cashGoods").innerHTML = L.map((x, i) => '<button class="btn cgood" aria-pressed="' + (i === c.i) + '" onclick="cashPick(' + i + ')"><span>' + esc(x.name) + "<small>" + (x.left > 0 ? "剩 " + x.left + " 組" : "賣完了") + "</small></span><b>" + x.price.toLocaleString("en-US") + " 元</b></button>").join("");
+  $("cashQty").style.display = g ? "" : "none"; $("cashN").textContent = (c ? c.n : 1) + " 組"; $("cashGo").disabled = !g || !(g.left >= c.n) || !!c.busy; $("cashGo").textContent = g ? "收到現金 " + (g.price * c.n).toLocaleString("en-US") + " 元" : "收到現金";
+}
+function cashPick(i) { if (!cash || cash.busy || cash.sent) return; cash.i = i; cash.n = 1; cashPaint(); }
+function cashStep(d) { const g = cash && cash.L && cash.L[cash.i]; if (!g || cash.busy || cash.sent) return; cash.n = Math.max(1, Math.min(5, g.left, cash.n + d)); cashPaint(); }
+function cashClose() { if (cash && cash.busy) return; if (cash && cash.sent && !confirm("剛才那筆沒有收到回覆，可能已經登記。要關掉嗎？")) return; cash = null; document.activeElement && document.activeElement.blur(); $("cashSheet").classList.remove("show"); lastAt = Date.now(); window.scrollTo(0, 0); }
+async function cashGo() {
+  const c = cash, g = c && c.L && c.L[c.i]; if (!g || c.busy) return; c.busy = true; c.sent = true; cashPaint(); $("cashMsg").textContent = "登記中…";
+  const who = $("cashWho").value.trim(); let j = null;
+  try { j = DEMO ? { ok: true, code: "DEMO01", items: [g.name + " ×" + c.n], amount: g.price * c.n } : await api("/ticket/pickup/sell", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, code: g.code, qty: c.n, who, op: c.op, dev: devId(), by: staffBy() }) }, 10000); } catch (e) {}
+  if (cash !== c) return; c.busy = false;
+  if (j && j.ok) { c.sent = false; cashClose(); return pkShow("good", "已登記", "收現金 " + Number(j.amount).toLocaleString("en-US") + " 元", j.items, "", "", "", null); }
+  if (j && j.error === "no_stock") { c.sent = false; g.left = Math.max(0, Number(j.left) || 0); c.n = Math.max(1, Math.min(c.n, g.left)); $("cashMsg").textContent = g.left ? "只剩 " + g.left + " 組。" : "賣完了，請不要收錢。"; }
+  else if (j && (j.error === "forbidden" || j.__http === 403)) { c.sent = false; $("cashMsg").textContent = "現場鑰匙失效，請重新登入。"; }
+  else $("cashMsg").textContent = "沒有收到回覆。請再按一次，不會重複記。";
+  cashPaint();
+}
 /* ===== 現場狀況（CÉON 12/24）：入場幾張、座位、周邊領了沒。只讀，不能改票。每 20 秒自己更新；連不上就寫清楚是幾點的資料 ===== */
 let floor = null, floorErr = "", floorRun = 0, floorSel = "", floorGot = 0;
 const floorOn = () => mode === "st" && $("screen-scan").classList.contains("active");
@@ -1288,6 +1426,8 @@ function demoFloor() {
 /* 練習模式的假周邊：A 買 1 組、B 買 2 組、C 沒買 */
 const DEMO_M = [{ t: 0, tradeNo: "DEMOPICKA00001", items: ["A3 海報組 ×1"] }, { t: 1, tradeNo: "DEMOPICKB00002", items: ["A3 海報組 ×2"] }].map((m) => ({ ...m, code: m.tradeNo.slice(-6), mode: "pickup", status: "paid", name: DEMO_T[m.t].n, p4: DEMO_T[m.t].p4, pickedAt: null }));
 function demoPk(p) { const i = DEMO_T.findIndex((x) => x.id === p.id), t = DEMO_T[i]; if (!t) return { ok: false, reason: "not_found" }; if (t.v !== p.ver) return { ok: false, reason: "invalid_sig" }; return { ok: true, ticket: { id: t.id, name: t.n, p4: t.p4, seatName: t.seatName }, orders: DEMO_M.filter((m) => m.t === i).map((m) => ({ ...m })) }; }
+const demoMqr = (i) => "CM1." + DEMO_M[i].tradeNo + ".0123456789abcdef0123";
+function demoPkM(text) { const m = DEMO_M.find((x) => x.tradeNo === text.split(".")[1]); return m ? { ok: true, merch: true, orders: [{ ...m }] } : { ok: false, reason: "merch_none" }; }
 function demoPkDone(x) { return { ok: true, results: x.list.map((o) => { const m = DEMO_M.find((y) => y.tradeNo === o.tradeNo); if (m.pickedAt) return { tradeNo: o.tradeNo, ok: true, already: true, pickedAt: m.pickedAt, pickedBy: m.pickedBy }; m.pickedAt = new Date().toISOString(); m.pickedBy = staffBy(); m.mine = true; return { tradeNo: o.tradeNo, ok: true, pickedAt: m.pickedAt }; }) }; }
 function demoPkFind(q) { const Q = q.toUpperCase(); return { ok: true, orders: DEMO_M.filter((m) => m.code === Q || m.p4 === q || m.name.toUpperCase().includes(Q)).map((m) => ({ ...m })) }; }
 
@@ -1338,6 +1478,8 @@ init();
       const button = event.target.closest("[data-sample]");
       if (!button || ovOpen || busy || mode === "st") return;
       const sample = button.dataset.sample;
+      if (sample === "m") { clearCameraLatch(); lastCode = ""; return onScan(demoMqr(1)); }
+      if (sample === "new") { const m = DEMO_M[1]; if (m.pickedAt) m.pickedAt = null; news = [{ ...m, at: Date.now() }]; return newPaint(true); }
       if (sample === "down") return stopped(DEMO_T[0].id);
       if (sample === "unsure") return show("stop", ...AGAIN, null, DEMO_T[0].id, "again");
       clearCameraLatch(); lastCode = ""; onScan(demoQrOf(Number(sample)));
@@ -1358,7 +1500,7 @@ init();
     if (line.startsWith("這張票已經掃過。這支手機")) node.textContent = line.replace("。", "。\n");
   });
   // 品名照錄。只把行尾明列的乘數分欄，沒有乘數就原樣顯示。
-  watch("pkItems", list => {
+  for (const box of ["pkItems", "ovPkItems"]) watch(box, list => {
     for (const row of list.children) {
       const parts = row.textContent.match(/^(.+?)\s*([×xX＊*])\s*(\d+)\s*(組|份|件)?\s*$/u);
       if (!parts) continue;
