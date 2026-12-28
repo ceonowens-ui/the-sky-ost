@@ -359,6 +359,30 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     return null;
   }
+  /* A second tab can finish a sign-in. Resume a matching concert checkout only
+     after the session and address have both been confirmed by the ticket service. */
+  var n14Joining = null;
+  function n14JoinCheckout() {
+    if (C.demo || S.session || document.hidden || !o14On() || S.layers[S.layers.length - 1] !== "checkout") return;
+    var b = S.buy, user = n14Identity(lsGet(K.email)), stored = lsGet(K.sess), version = n14Reads.account;
+    var mail = document.querySelector(".tk-sheet.show .o14-box #tk-em2");
+    function same() {
+      var field = document.querySelector(".tk-sheet.show .o14-box #tk-em2");
+      return !S.session && S.buy === b && version === n14Reads.account && o14Top() &&
+        mail === field && (!field || field.__n14Checkout && n14Identity(field.value) === user) &&
+        stored === lsGet(K.sess) && n14Identity(lsGet(K.email)) === user;
+    }
+    if (!stored || !user || !same() || n14Joining === stored) return;
+    n14Joining = stored;
+    function finish() { if (n14Joining === stored) n14Joining = null; }
+    n14Read("/ticket/mine", { session: stored }).then(function (j) {
+      if (!same() || !j || j.ok !== true || j.error || n14Identity(j.email) !== user || !n14List(j.tickets)) return;
+      setSession(stored, user);
+      if (mail) closeSheet();
+      n14ResumeCheckout();
+      loadMine(true, true).then(function () { if (S.buy === b && o14Top()) o14Sync(true); });
+    }).then(finish, finish);
+  }
   /* A different tab may sign out, or sign in with another account, while the
      ticket, the SDK or an order check is still on screen. Invalidate this
      page, without touching the other tab's credentials or cancelling orders. */
@@ -409,13 +433,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       o14L("登入狀態已變更，請重新確認帳號。", "Sign-in changed. Please check your account."));
   }
   function n14SyncSession() {
-    if (C.demo || !S.session || n14CurrentSession()) return;
+    if (!S.session) return n14JoinCheckout();
+    if (C.demo || n14CurrentSession()) return;
     n14ResetBuyer();
     S.session = null; S.email = "";
     n14ClosePrivate(false);
   }
   window.addEventListener("storage", function (e) {
-    if (e.key === K.sess || e.key === null) n14SyncSession();
+    if (e.key === K.sess || e.key === K.email || e.key === null) n14SyncSession();
   });
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) n14SyncSession();
@@ -784,7 +809,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (current()) receive(j || {});
     }, function () {
       if (!current()) return;
-      if (!checking && wasLocked && !otpOpen()) otpStep(I, false, "");
+      if (!checking && wasLocked && !invalidCode && !otpGet()) otpStep(I, false, "");
       msg(I.m, o14L("連線中斷，請再試一次", "Connection interrupted. Please try again."));
     });
   }
@@ -1021,7 +1046,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return { v: v };
   }
   function phoneCheck(raw) {
-    var t = String(raw || "").trim(), dg = t.replace(/\D/g, "");
+    var t = n14Digits(String(raw || "")).trim().replace(/＋/g, "+").replace(/[－−]/g, "-"), dg = t.replace(/\D/g, "");
     if (!dg) return { err: "請填寫手機號碼" };
     if (/[^0-9+\-\s()]/.test(t)) return { err: "手機號碼只能填數字" };
     if (sxEN() && !/^09\d{8}$/.test(dg) && !(t.charAt(0) === "+" && dg.length >= 8 && dg.length <= 15)) return { err: /^09/.test(dg) && dg.length !== 11 ? "Taiwan mobile numbers have 10 digits, starting with 09." : "Not a Taiwan number? Start with your country code, e.g. +81 90 1234 5678." };
@@ -6644,6 +6669,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     sheet('<h3>' + (is14(buyEv()) ? '登入後才能購票' : '登入後才能選位') + '</h3>' + (is14(buyEv()) ? loginPartHTML("登入", o14L("用 Email 登入，不用先註冊。門票會寄到這個信箱。", "Sign in with your email. No sign-up needed. Your tickets go to this address.")) : loginPartHTML("登入並選位")) + '<button class="tk-btn g" data-sact="close">取消</button>');
     if (is14(buyEv())) { o14Css(); o14Light(); }
     bindLogin2(function () { closeSheet(); loadMine(true).then(function () { if (o14On()) o14Sync(true); }); go(); if (o14On()) evReload(); });
+    if (o14On() && $("#tk-em2")) $("#tk-em2").__n14Checkout = true;
   }
   function seatRelogin() {   // 登入過期：關掉座位圖，重新登入後回到選位
     if (!S.session) return; S.session = null; lsSet(K.sess, null);
