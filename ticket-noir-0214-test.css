@@ -847,3 +847,25 @@ html:has(#tk-test-banner) #tk-layers .tk-sum:has(.n14-receipt) {
 #tk-layers .tk-sum:has(.n14-receipt) .tk-sum-v2 { margin-bottom: 0; }
 #tk-layers .tk-sum:has(.n14-receipt) .tk-sum-foot { margin-top: 0; padding-top: 14px; }
 #tk-layers .tk-sum:has(.n14-receipt) .tk-sum-foot .tkb-cta { margin-block: 0; }
+
+/* Standalone browsers and WebViews keep different layout heights during input. */
+body .tk-sheet.show.n14-typing { bottom: var(--n14-hidden)!important; }
+body .tk-sheet.show.n14-typing .o14-box, body #ecpg-sheet.ecpg-14.n14-typing {
+  max-height: max(120px, calc(var(--n14-visible) - 12px))!important;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+body #ecpg-sheet.ecpg-14.n14-typing, #tk-layers .o14.n14-typing {
+  bottom: var(--n14-hidden)!important;
+}
+#tk-layers .tk-layer[data-layer=wallet].n14-typing::after {
+  content: "";
+  display: block;
+  min-height: calc(var(--n14-hidden) + 20px);
+  flex: none;
+}
+#tk-layers .o14-t .n14-plus { text-wrap: balance; }
+
+/* Keep the sticky submit action off the field a user is typing into. */
+body #ecpg-sheet.ecpg-14.n14-typing .ecpg-pay { position: static!important; box-shadow: none!important; }

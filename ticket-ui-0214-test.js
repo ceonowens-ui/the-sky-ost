@@ -5367,6 +5367,62 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   });
   /* 12/23（CÉON iPhone「兩個都點不進去」）：捲動動畫跑到一半就放游標，iPhone 的觸控位置會跟畫面錯開，手指點不到輸入格。
      改成先一次捲到定位、再放游標；而且要在手指按下的當下就放，鍵盤才會自己出來。欄位停在上面，不會被鍵盤蓋住 */
+  /* The layout viewport can stay full-height under an iOS keyboard. Size
+     only the open ticket surface to the visible area. Never inspect values
+     in payment fields, change an iframe, or interfere with pinch zoom. */
+  (function keepInputVisible() {
+    var vv = window.visualViewport, panel, raf, settle, closing;
+    if (!vv) return;
+    function release() {
+      if (!panel) return;
+      panel.classList.remove("n14-typing");
+      panel.style.removeProperty("--n14-visible");
+      panel.style.removeProperty("--n14-hidden");
+      panel = null;
+    }
+    function apply() {
+      var el = document.activeElement;
+      var host = el && el.matches("input,textarea,select,iframe,[contenteditable=true]") &&
+        el.closest("#ecpg-sheet.ecpg-14, .tk-sheet.show .o14-box, .o14, .tk-layer[data-layer=wallet]");
+      var room = Math.round(vv.height), y = Math.max(0, Math.round(vv.offsetTop));
+      if (!host || !room || Math.abs(vv.scale - 1) > .05 || innerHeight - room < 105) return release();
+      if (host.classList.contains("o14-box")) host = host.closest(".tk-sheet");
+      if (host !== panel) { release(); panel = host; }
+      var inset = Math.max(0, innerHeight - room - y);
+      panel.style.setProperty("--n14-visible", room + "px");
+      panel.style.setProperty("--n14-hidden", inset + "px");
+      panel.classList.add("n14-typing");
+      var scroller = el.closest(".o14-sc,.o14-box,#ecpg-sheet,.tk-layer[data-layer=wallet]");
+      if (!scroller) return;
+      var field = el.getBoundingClientRect(), clip = scroller.getBoundingClientRect();
+      var marker = $("#tk-test-banner"), safe = marker ? marker.getBoundingClientRect().bottom : 0;
+      var top = Math.max(y, clip.top, safe) + 6, bottom = Math.min(y + room, clip.bottom) - 8;
+      if (bottom <= top || !field.height) return;
+      if (field.height > bottom - top) {
+        if (field.top >= bottom || field.bottom <= top) scroller.scrollTop += field.top - top;
+      } else if (field.top < top || field.bottom > bottom) {
+        scroller.scrollTop += Math.round((field.top + field.bottom - top - bottom) / 2);
+      }
+    }
+    function schedule() {
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(apply);
+      clearTimeout(settle); settle = setTimeout(apply, 240);
+    }
+    function changed() {
+      if (panel || document.activeElement && document.activeElement.matches("input,textarea,select,iframe,[contenteditable=true]")) schedule();
+    }
+    vv.addEventListener("resize", changed);
+    vv.addEventListener("scroll", changed);
+    document.addEventListener("focusin", function () { clearTimeout(closing); changed(); }, true);
+    document.addEventListener("focusout", function () {
+      if (!panel) return;
+      clearTimeout(closing); closing = setTimeout(schedule, 160);
+    }, true);
+    window.addEventListener("pagehide", function () {
+      cancelAnimationFrame(raf); clearTimeout(settle); clearTimeout(closing); release();
+    });
+    window.addEventListener("pageshow", changed);
+  })();
   function o14Jump(f) {
     var sc = f.closest(".o14-sc"); if (sc) sc.scrollTop += f.getBoundingClientRect().top - sc.getBoundingClientRect().top - 52;
     try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
