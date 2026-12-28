@@ -453,3 +453,37 @@ body .tk-qrs.c14-q .qx {
 @media (prefers-reduced-motion:reduce) {
   #tk-layers .o14 *, #r14 * {scroll-behavior:auto!important;transition-duration:0s!important}
 }
+
+/* Test card sheet. Leave provider fields intact. Alert text conveys urgency without a second palette. */
+body #ecpg-sheet.ecpg-14 {
+  max-height: min(94svh,calc(100dvh - 16px - env(safe-area-inset-top,0px)));
+  background: var(--n14-panel); color: var(--n14-ink); overscroll-behavior: contain;
+}
+body #ecpg-sheet.ecpg-14 .p14-hold { font-size: 16px; line-height: 1.42; background: #24211b; color: var(--n14-gold); }
+body #ecpg-sheet.ecpg-14 .p14-hold b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+body #ecpg-sheet.ecpg-14 .p14-hold.end {
+  border: 1px solid var(--n14-gold); color: #f7d89b; background: #100f0d;
+}
+body #ecpg-sheet.ecpg-14 .ecpg-safe,body #ecpg-sheet.ecpg-14 .ecpg-wait { color: var(--n14-muted); font-size: 16px; line-height: 1.5; }
+body #ecpg-sheet.ecpg-14 .ecpg-box:has(.ecpg-wait) { min-height: 102px; }
+body #ecpg-sheet.ecpg-14 .ecpg-wait { text-align: center; }
+body #ecpg-sheet.ecpg-14 .n14-card-issue {
+  padding: 8px 14px; margin: 7px 0 12px; line-height: 1.5; color: var(--n14-ink);
+  border-left: 3px solid var(--n14-gold); background: #211e19; font: 500 16px/1.5 var(--n14-sans);
+  scroll-margin: 12px 0 78px;
+}
+body #ecpg-sheet.ecpg-14 .ecpg-pay:not(.pm-busy) {
+  min-height: 54px; height: auto; display: flex; flex-wrap: wrap; justify-content: center;
+  align-items: center; padding: 12px 10px; line-height: 1.4; white-space: normal; row-gap: 0;
+}
+body #ecpg-sheet.ecpg-14 .n14-renew:not(.pm-busy) { font-size: 17px; }
+#ecpg-sheet.ecpg-14 :is(input,select,button):focus-visible, #p14-q button:focus-visible, #p14-ov button:focus-visible {
+  outline: 2px solid var(--n14-ink)!important; outline-offset: 2px;
+}
+body .p14-ov .p14, #tk-layers .p14, #tk-mask .p14 { --b14-go: var(--n14-gold); --b14-gt: #15120d; }
+body .p14 footer .go:not(.l),body #p14-q .go:not(.l) { color: #13110d; background: var(--n14-gold); }
+body .p14 :is(.go,.w), body #p14-q .go { min-height: 48px; }
+@media (max-height:520px) {
+  body #ecpg-sheet.ecpg-14 { border-radius: 0; max-height: 100dvh; padding-inline: max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right)); }
+  body #ecpg-sheet.ecpg-14 .ecpg-pay:not(.pm-busy) { position: relative; }
+}

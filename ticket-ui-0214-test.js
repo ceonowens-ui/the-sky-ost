@@ -993,7 +993,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function n14OfferSnapshot(ev, b) {
     var t = o14Tier(), q = Number(b.tq || 1);
-    if (!n14TestApi() || !ev || !t || !S.session || !b.tSeen || !b.tOk || !Number.isSafeInteger(q) ||
+    if (!n14TestApi() || !ev || !t || !S.session || b.n14Releasing || b.n14ReleaseNote || !b.tSeen || !b.tOk || !Number.isSafeInteger(q) ||
         q < 1 || !tierBuyable(ev, t) || q > o14Cap(ev, t) || b.n14Offer !== n14Quote(t, b)) return null;
     return { amount: coTotal(ev, t, b), qty: q, tier: b.tier, session: S.session };
   }
@@ -1179,9 +1179,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var close = function (cancel) {
       if (done) return;
       if (cancel && (sh.__busy || leaving || Date.now() - sending < 45000)) { ecpgBanner("正在付款，請等一下，不要關掉。"); return; }
-      done = true; p14QuitOff(); if (sh.__finish) sh.__finish();
+      done = true; p14QuitOff(); sh.__closed = true; if (sh.__finish) sh.__finish();
       mask.classList.remove("in"); sh.classList.remove("in"); ovTidy(); setTimeout(function () { mask.remove(); sh.remove(); }, 400);
       if (cancel && !leaving) {
+        if (is14(b.evId)) { n14Release(b, g, email); return; }
         var lo0 = lsGet("tk:lastorder");
         if (!is14(b.evId) || (lastOrder() || {}).no === g.no) lsSet("tk:lastorder", null);
         /* B638T：後台說這筆其實已經付好了（銀行回得慢）→ 不當作取消，直接帶去看票 */
@@ -1216,6 +1217,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var lockPanel = function (locked) {
         busy = locked; sh.__busy = locked; xBtn.disabled = locked;
         if (locked) sh.setAttribute("aria-busy", "true"); else sh.removeAttribute("aria-busy");
+      };
+      var warning = document.createElement("p");
+      warning.className = "n14-card-issue"; warning.setAttribute("role", "alert"); warning.hidden = true;
+      var holdLine = sh.querySelector(".p14-hold");
+      holdLine.parentNode.insertBefore(warning, holdLine);
+      var message = function (tx) {
+        warning.textContent = tx || ""; warning.hidden = !tx;
+        if (tx) {
+          try { warning.scrollIntoView({ block: "center" }); } catch (e) {}
+        }
       };
       var sdkError = function () {
         if (!current() || verified || cardBad) return;
@@ -1254,7 +1265,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var rejectToken = function (tx) {
         clearTimeout(timer); attempt++;
         if (!current()) return;
-        lockPanel(false); pmFail(payBtn); ecpgBanner(tx);
+        lockPanel(false); pmFail(payBtn); sh.__holdTick(); message(tx);
       };
       var onResult = function (r) {
         if (!current()) return;
@@ -1289,7 +1300,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       payBtn.addEventListener("click", function () {
         if (!verified || busy || payBtn.disabled || !current() || document.getElementById("p14-q")) return;
         if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
-        lockPanel(true); pmBusy(payBtn);
+        if (Date.now() >= sh.__payEnd) return p14End("expired");
+        var renewing = payBtn.classList.contains("n14-renew");
+        if (Date.now() >= sh.__holdEnd && !renewing) { sh.__holdTick(); return; }
+        message(""); lockPanel(true); pmBusy(payBtn); sh.__holdTick();
         var id = ++attempt;
         var receive = function (info, err) {
           if (!current() || id !== attempt) return;
@@ -1297,6 +1311,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           if (err || !info || typeof info.PayToken !== "string" || !info.PayToken)
             return rejectToken(o14L("請確認卡號、有效期限和安全碼。", "Check the card number, expiry and security code."));
           if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
+          if (Date.now() >= sh.__payEnd) return p14End("expired");
+          if (!renewing && Date.now() >= sh.__holdEnd) {
+            return rejectToken(o14L("保留時間已到。請確認是否要重新查詢名額並付款。", "Your hold ended. Confirm you want to recheck and pay."));
+          }
           if (n14Pending(b.evId)) { close(false); return n14CheckSent(b.evId); }
           sending = Date.now();
           try { sessionStorage.setItem("tk:sent", g.no); } catch (e) {}
@@ -4476,6 +4494,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (n14Pending(ev.id)) {
       note = o14L("上筆付款已送出，請先查看結果", "Check your previous payment before paying again.");
       act = "n14-check"; label = o14L("查詢付款結果", "Check payment");
+    } else if (b.n14Releasing) {
+      label = o14L("正在取消保留…", "Releasing tickets…");
+    } else if (b.n14ReleaseNote) {
+      note = b.n14ReleaseNote;
+      label = o14L("更新票況", "Refresh availability"); act = "n14-release-check";
     } else if (o14Full(ev)) {
       note = o14L("已達每個帳號 5 張上限", "You have reached the 5-ticket limit");
       act = "open-wallet"; label = o14L("看我的票", "My tickets");
@@ -4513,7 +4536,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
         label = o14L("保留並填卡", "Hold & enter card");
       }
     }
-    return (note ? '<p class="ht">' + esc(note) + '</p>' : '') +
+    return (note ? '<p class="ht' + (b.n14ReleaseNote ? ' n14-hold-issue" role="alert' : '') + '">' + esc(note) + '</p>' : '') +
       '<button type="button" class="o14-pay"' + (act ? ' data-act="' + act + '"' : ' disabled') + '>' +
       (meta ? '<span class="n14-cost">' + meta + '</span>' : "") +
       (countdown ? cdHTML("cd") : '<span class="n14-next">' + esc(label) + '</span>') + '</button>';
@@ -4826,8 +4849,37 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   /* 付款畫面：只換外觀和提示 */
   function p14Sum(evTier, q, amt) { return '<div class="p14-sum"><p>' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE: 10 years on") + '</p><div><b>' + esc(evTier + o14L(" × " + q + " 張", " × " + q)) + '</b><strong>' + nt(amt) + '</strong></div></div>'; }
   function p14Order(b, ev, amt) { var T = (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]; return p14Sum(T ? o14Name(T) : "", T ? tQ(b, T) : 1, amt); }
+  function n14Release(b, g, email) {
+    var same = function () { var lo = lastOrder(b.evId); return n14Buyer(lo) && lo.no === g.no && lo.email === email; };
+    if (!same() || n14Pending(b.evId)) return;
+    S.p14Ok = null;
+    b.n14Releasing = true; b.n14ReleaseNote = "";
+    var sync = function () {
+      if (S.buy === b && o14Top()) o14Sync(true);
+    };
+    sync();
+    var finish = function (r) {
+      b.n14Releasing = false;
+      if (!same()) { sync(); return; }
+      if (r && r.error === "already_paid") {
+        lsSet("tk:unseen", JSON.stringify({ no: g.no, email: email, evId: b.evId, t: Date.now() }));
+        if (S.buy === b && o14Top()) awaitPurchase(b.evId, b.kind);
+        else unBack();
+        return;
+      }
+      if (r && (r.ok === true || r.error === "expired")) {
+        lsSet("tk:lastorder", null);
+      } else {
+        b.n14ReleaseNote = o14L("尚未確認取消保留。請先更新票況，這次沒有送出付款。", "Release unconfirmed. Refresh availability. No payment sent.");
+      }
+      sync(); evReload();
+    };
+    apiT("/ticket/order/cancel", { no: g.no, email: email }, 6800).then(finish, function () { finish(null); });
+  }
   function p14Dress(sh, g, b, ev, endFn) {
     r14Css(); sh.classList.add("ecpg-14"); var end = Date.now() + (g.holdLeft > 0 ? g.holdLeft : 6e5), dead = Date.now() + 895e3, pay = sh.querySelector(".ecpg-pay");   // dead：後台從按下「保留」起 15 分鐘就不收這一筆
+    sh.__holdEnd = end;
+    sh.__payEnd = dead;
     sh.querySelector(".ecpg-hd b").textContent = o14L("信用卡付款", "Pay by card"); sh.querySelector(".ecpg-sum").innerHTML = p14Order(b, ev, g.amount);
     pay.innerHTML = '<span>' + o14L("確認付款", "Pay") + '</span> <span>' + nt(g.amount) + '</span>';
     var safe = sh.querySelector(".ecpg-safe"), sfx = function (a, c) { var x = '<span>' + a + '</span><span>' + c + '</span>'; if (safe.__x !== x) { safe.__x = x; safe.innerHTML = x; } };
@@ -4837,14 +4889,28 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     if (S.p14Note && Date.now() - S.p14Note < 30000) line("p14-note", o14L("剛剛沒有付成功，沒有扣款。" + (S.p14Why && !/^(付款)?(沒有成功|失敗)$/.test(S.p14Why) ? "銀行回覆：" + S.p14Why + "。" : "") + "可以換一張卡再試。", "That payment did not go through and you were not charged. You can try another card.")).setAttribute("role", "alert"); S.p14Note = 0;
     var h = document.createElement("div"); h.className = "p14-hold"; h.innerHTML = '<span></span><b></b>'; pay.parentNode.insertBefore(h, sh.querySelector(".ecpg-safe"));
     var tick = function () {
-      if (!sh.isConnected || !document.getElementById("ecpg-sheet")) return clearInterval(tm); if (Date.now() > dead && !pay.classList.contains("pm-busy")) { clearInterval(tm); return endFn && endFn(); }
+      if (!sh.isConnected || document.getElementById("ecpg-sheet") !== sh || sh.__closed) return clearInterval(tm);
+      if (Date.now() >= dead && !sh.__busy && !pay.classList.contains("pm-busy")) { clearInterval(tm); return endFn && endFn(); }
       var s = Math.max(0, Math.ceil((end - Date.now()) / 1000)), t = h.firstChild, n = h.lastChild;
-      var x = s && s <= 120 ? o14L("時間快到了，請先按確認付款", "Almost out of time. Please tap Pay") : s ? o14L("名額保留到 " + hm(new Date(end).toISOString()), "Held until " + hm(new Date(end).toISOString()) + " (Taipei time)") : o14L("保留時間到了，還沒有扣款", "Time is up. You have not been charged"), y = s ? ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2) : "";
-      if (t.textContent !== x) t.textContent = x; if (n.textContent !== y) n.textContent = y; h.classList.toggle("end", s <= 120);
-      if (pay.classList.contains("pm-busy")) sfx(o14L("正在付款，請不要關掉這一頁。", "Paying now. Please keep this page open."), o14L("結果出來前，先不要再付一次。", "Please do not pay again before the result shows."));
-      else if (!s) sfx(o14L("按確認付款會再幫你保留一次。", "Tapping Pay tries to hold your place again."), o14L("保留不到就不會扣款。", "If we can’t, you are not charged."));
-      else sfx(o14L("名額已經幫你留著，時間內付完就好。", "Your place is held. Pay before the time runs out."), o14L("卡號直接交給綠界加密，我們不會存。", "Your card details go straight to ECPay. We never store them."));
-    }, tm = setInterval(tick, 500); tick();
+      var x = s <= 0 ? o14L("保留已結束", "Your hold ended") :
+        s <= 120 ? o14L("保留時間即將結束", "Your hold ends soon") :
+        o14L("名額保留到 " + hm(new Date(end).toISOString()), "Held until " + hm(new Date(end).toISOString()) + " (Taipei time)");
+      var y = s ? ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2) : "";
+      if (sh.__busy || pay.classList.contains("pm-busy")) {
+        x = o14L("正在處理付款", "Processing payment"); y = "";
+        sfx(o14L("請保持這個畫面開啟。", "Please keep this screen open."), o14L("結果出來前，請不要再付一次。", "Please don’t pay again until you have a result."));
+      } else {
+        var label = s ? o14L("確認付款", "Pay") : o14L("重新確認名額並付款", "Recheck & pay");
+        if (pay.firstElementChild && pay.firstElementChild.textContent !== label) pay.firstElementChild.textContent = label;
+        pay.classList.toggle("n14-renew", !s);
+        if (!s) sfx(o14L("將先確認是否還有名額。", "We will check availability again."), o14L("有名額才會送出付款。", "Payment proceeds only if available."));
+        else sfx(o14L("請在倒數結束前完成付款。", "Pay before the timer ends."), o14L("卡號交由綠界處理。", "ECPay handles your card details."));
+      }
+      if (t.textContent !== x) t.textContent = x;
+      if (n.textContent !== y) n.textContent = y;
+      h.classList.toggle("end", s <= 120 && !sh.__busy);
+    }, tm = setInterval(tick, 500);
+    sh.__holdTick = tick; tick();
   }
   var P14_IC = { lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/>', tk: '<path d="M3.5 7h17v3.4a1.8 1.8 0 000 3.4V17h-17v-3.4a1.8 1.8 0 000-3.4z"/><path d="M14 7.5v9" stroke-dasharray="2 2"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>' };
   function p14HTML(o) {
@@ -4867,7 +4933,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   function p14Miss(sum, why) {   /* why：dup＝別的視窗付好了、replaced＝換到別的視窗付、expired＝保留時間過了，其他＝賣完了 */
     var bt = function (k, zh, en, l) { return '<button type="button" class="go' + (l ? " l" : "") + '" data-p="' + k + '">' + o14L(zh, en) + '</button>'; }, two = bt("a", "重新選票", "Choose again") + bt("h", "回演唱會主頁", "Back to the concert page", 1);
     var o = why === "dup" ? { nav: o14L("已經買好", "Already booked"), ic: "ok", h: o14L("你已經買好了", "You already have this ticket"), p: [o14L("你在另一個視窗已經付款成功。", "You already paid in another window."), o14L("這裡沒有扣款。", "You were not charged here.")], f: bt("w", "看我的票", "My tickets") }
-      : why === "replaced" ? { nav: o14L("付款", "Payment"), ic: "clock", h: o14L("付款換到另一個視窗了", "Your payment moved to another window"), p: [o14L("你後來又開了一次付款，請在那邊付。", "You opened a newer payment. Please finish it there."), o14L("這裡沒有扣款。", "You were not charged here.")], f: bt("b", "回到選票", "Back to tickets") }
+      : why === "replaced" ? { nav: o14L("付款", "Payment"), ic: "clock", h: o14L("付款換到另一個視窗了", "Your payment moved to another window"), p: [o14L("目前的訂單已變更。", "The current order changed."), o14L("如果剛送出付款，請先查詢結果。", "If you just paid, check the result first.")], f: bt("b", "回到選票", "Back to tickets") }
       : why === "expired" ? { nav: o14L("保留時間到了", "Time is up"), ic: "clock", h: o14L("保留時間過了，沒有扣款", "Your hold ended. No charge"), p: [o14L("名額已經放開，票可能還有。", "Your place was released. There may still be tickets."), o14L("請重新選一次。", "Please choose again.")], f: two }
       : { nav: o14L("沒有買到", "Not booked"), ic: "tk", h: o14L("名額沒有了，沒有扣款", "No places left, no charge"), p: [o14L("這次沒有送出刷卡，", "Your card was not charged,"), o14L("也沒有幫你換成別種票。", "and we did not switch your ticket type.")], f: two };
     o.sum = sum; var e = p14Over(o);
@@ -5477,7 +5543,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function coBlur() { try { var a = document.activeElement; if (a && a.blur && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) a.blur(); } catch (e) {} }   /* B563T：在姓名欄按鍵盤「完成」送出付款時，游標還留在欄位裡；從綠界回來結帳頁就不重畫，付款鈕一直轉。送出前先把游標收掉 */
   function startPayment() {                                                                                              // hook：付款一律走伺服器 /ecpay/create
     if (o14On()) {
-      if (o14Busy() || S.layers[S.layers.length - 1] !== "checkout" || document.querySelector("#r14, #ecpg-sheet")) return;
+      if (S.buy.n14Releasing || S.buy.n14ReleaseNote || o14Busy() || S.layers[S.layers.length - 1] !== "checkout" || document.querySelector("#r14, #ecpg-sheet")) return;
       if (n14Pending(S.buy.evId)) return n14CheckSent(S.buy.evId);
       var oT = o14Tier(), oE = buyEvent(S.buy.evId), order = S.buy;
       if (!oT || !oE || !tierBuyable(oE, oT) || o14Cap(oE, oT) < Number(order.tq || 1) ||
@@ -6591,6 +6657,10 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "o14-3d") return v3dOpen();
     if (act === "o14-choose") return o14Up();
     if (act === "o14-terms") return o14Terms();
+    if (act === "n14-release-check" && o14On()) {
+      var released = S.buy;
+      released.n14ReleaseNote = ""; o14Sync(true); evReload(); return;
+    }
     if (act === "r14-ver") return r14Ver(b.getAttribute("data-v"));
     if (act === "o14-login") return seatGate(buyEv(), function () { if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); });
     if (act === "co-pay") { return startPayment(); }
