@@ -33,12 +33,12 @@ header{display:grid;align-items:center;text-align:center;min-height:55px}
 #scene canvas,#tags,#still{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #still{object-fit:contain}
 #scene{cursor:grab}#scene:active{cursor:grabbing}
-#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;font-weight:650;text-shadow:0 1px 4px #030304,0 0 5px #030304}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;font-weight:650;text-shadow:0 1px 4px #030304,0 0 5px #030304}
 #tags .zone{display:flex;align-items:center;gap:1px;padding:3px 6px 3px 10px;color:#141210;border-radius:22px;font-size:16px;text-shadow:none;box-shadow:0 2px 6px #03030480;border:1px solid #ffffff99}
  .zone svg{width:16px;height:16px;stroke-width:2.3}
 #tags .place:nth-child(5){display:flex;flex-direction:column-reverse;--lead:9px}
 #tags .place:after{content:"";display:block;width:1px;height:var(--lead,16px);background:#efe9df;margin:auto;box-shadow:0 0 3px #171614}
-#topline,#hint{position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px;font-size:15px;font-weight:550}
+#topline,#hint{position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:550}
 #topline{top:12px;left:12px;border-radius:24px;padding:7px 11px;background:#030304ae;}
 #hint{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 4px #000;color:#efe9df}
 #reset{position:absolute;right:10px;top:8px;background:#0d0c0bab;border-radius:50%;border:1px solid #ffffff42}
@@ -46,22 +46,78 @@ header{display:grid;align-items:center;text-align:center;min-height:55px}
 #keys button,#parts button{flex:1;min-width:44px;border-radius:14px}
 #keys button{padding:10px 0 9px;background:#171614;border:1px solid var(--edge)}
 #keys b{color:var(--gold);font-size:17px;display:flex;gap:7px;align-items:center;justify-content:center}
-#keys span{display:block;margin-top:4px;font-size:15px;font-weight:500;color:var(--soft)}
+#keys span{display:block;margin-top:4px;font-size:16px;font-weight:500;color:var(--soft)}
 #keys b:before{content:"";background:var(--swatch);width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
 #keys [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#292218}
 #parts{background:#171614;border-radius:14px;padding:4px;gap:4px}
 #parts button{border-radius:11px;color:var(--soft)}
 #parts [aria-pressed=true]{background:#fdf9f4;color:#141210}
-#notice{display:flex;justify-content:center;gap:6px;font-size:15px;color:var(--soft);font-weight:500}
+#notice{display:flex;justify-content:center;gap:6px;font-size:16px;color:var(--soft);font-weight:500}
 #notice svg{width:18px}html[lang=en] #notice{text-align:center}
 #prompt{font-size:18px;margin:4px 0 -2px}
-#extra{font-size:15px;text-align:center;color:var(--soft)}
+#extra{font-size:16px;text-align:center;color:var(--soft)}
 dialog{background:#171614;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);width:min(92%,440px);padding:20px;border-radius:20px;border:none}
 dialog::backdrop{background:#000000a8}
 dialog p{margin:9px 0 17px;color:var(--ink)}dialog h3{font-size:17px}
 @media(max-height:760px){#preview{gap:8px;padding-bottom:9px}#keys button{padding:6px 0}#keys span{margin-top:1px}#preview header{margin-bottom:-6px}#hint{bottom:8px}#prompt{margin:0}}
 @media(max-height:520px){#extra{display:none}}
 @media(max-width:365px){:root{--pad:9px}}
+/* Keep the preview readable with larger system text or a short viewport. */
+body{overflow-y:auto;scroll-padding-block:70px 12px}
+#preview{height:auto;min-height:100%;padding-inline:max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right))}
+#preview header{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);gap:5px;margin:0 -5px -5px;position:sticky;top:0;background:#030304;z-index:2}
+#scene{min-height:228px;flex:1 0 228px}
+#scene.still{touch-action:pan-y;cursor:auto}
+#help{margin-right:2px}
+#topline{max-width:calc(100% - 78px);padding:6px 10px}
+#scene.still #topline{max-width:calc(100% - 24px)}
+#hint{width:max-content;max-width:calc(100% - 18px);white-space:normal;text-align:center;line-height:1.25}
+#keys button,#parts button,#title,#notice,dialog{overflow-wrap:anywhere}
+#keys b:before{flex:none}
+#keys span{line-height:1.35}
+#notice{align-items:flex-start;line-height:1.45}
+#notice svg{margin-top:1px}
+#select{flex:none}
+dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
+#measure{position:absolute;top:0;left:0;visibility:hidden;font:16px/1 -apple-system,sans-serif;pointer-events:none}
+#preview.large header{grid-template-columns:1fr 1fr;gap:0;margin-bottom:0}
+#preview.large #title{grid-row:2;grid-column:1/-1;text-align:left;padding:4px 5px}
+#preview.large #keys{display:grid;grid-template-columns:100%;gap:6px}
+#preview.large #keys button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;flex-wrap:wrap}
+#preview.large #keys span{margin:0}
+#preview.large #parts button{padding-block:5px}
+#preview.large #scene{min-height:275px}
+#preview.large #tags .place{display:none}
+#preview.large #hint{position:absolute;bottom:7px}
+#preview.large #notice{line-height:1.35}
+#preview.huge #parts{flex-direction:column}
+#preview.huge #tags .zone{display:none}
+#preview.huge header{position:relative}
+#preview.huge #topline{max-width:calc(100% - 72px)}
+#preview.huge #hint{display:none}
+@media(max-width:365px){#preview{gap:7px}#keys,#keys b{gap:4px}#keys b:before{width:10px;height:10px}#keys button{padding:6px 1px}#parts{gap:1px}}
+@media(max-height:535px) and (min-width:500px){
+ :root{--pad:12px}
+ #preview{max-width:1030px;display:grid;grid-template-columns:minmax(0,1fr) max(46%,278px);grid-template-rows:auto;align-content:start;align-items:start;column-gap:12px;row-gap:6px}
+ #preview header{grid-column:1/-1;margin:0;min-height:44px}
+ #scene,#preview.large #scene{grid-column:1;grid-row:2/9;min-height:0;height:max(200px,calc(100vh - 60px));position:sticky;top:50px}
+ #preview.large header{position:relative}
+ #preview.large #scene{top:6px;height:max(208px,calc(100vh - 16px))}
+ #preview.large #title{text-align:center}
+ #preview>:not(#scene,header){grid-column:2}
+ #notice,#extra{display:flex;text-align:left;justify-content:flex-start}
+ #extra{display:block}
+ #keys,#keys b{gap:4px}
+ #keys button,#parts{padding:3px 0}
+ #keys b:before{width:9px;height:9px}
+ #keys b{font-size:16px}
+ #hint{bottom:6px}
+ #topline{top:7px;left:7px}
+ #select{grid-row:5;min-height:46px;padding:9px}
+ #extra{grid-row:6}
+ #notice{grid-row:7}
+ #preview:not(.large) #tags .place{display:none}
+}
 </style>
 </head>
 <body>
@@ -83,7 +139,7 @@ dialog p{margin:9px 0 17px;color:var(--ink)}dialog h3{font-size:17px}
 <div id="keys" role="group" aria-label="預覽票區"></div>
 <p id="extra"></p>
 <p id="notice"><svg><use href="#info"/></svg>示意圖、不選位、同一區先到先站。</p>
-<button id="select" class="primary" hidden></button>
+<button id="select" class="primary" aria-live="polite" hidden></button>
 </main>
 <dialog id="dialog"><h2></h2><section></section><button class="primary" id="done">知道了</button></dialog>
 <script>
@@ -97,11 +153,44 @@ const zones=[
  {key:'vip',name:L('前區','Front'),depth:350,count:110,price:2880,time:'17:00',benefit:L('散場擊掌','High five'),color:'#d8d2c7',tint:'#fdf9f4'},
  {key:'ga',name:L('後區','Back'),depth:500,count:150,price:1480,time:'17:10',benefit:L('後區站立','Standing'),color:'#77726a',tint:'#c2bcb1'}
 ];
-// off：0 可以選、1 已售完、2 已經有這張、3 這個帳號買滿 5 張
-(Array.isArray(Q.z)?Q.z:[]).forEach(x=>{
- const t=zones.find(z=>z.key===x.k);if(!t)return;
- if(x.p>0)t.price=+x.p;t.tbd=+x.u||0;if(x.c>0)t.count=Math.min(400,Math.round(x.c));
- if(x.n)t.name=String(x.n);if(x.t)t.time=String(x.t);if(x.b)t.benefit=String(x.b);t.off=+x.o||0
+// The renderer estimates the crowd. Only the parent checkout can offer a price or a tier.
+function applyZones(list){
+ zones.forEach(t=>{
+  const matches=Array.isArray(list)?list.filter(x=>x&&x.k===t.key):[];
+  const x=matches.length===1&&matches[0],price=x&&Number(x.p);
+  const known=x&&Number.isSafeInteger(price)&&price>0&&x.n;
+  const disabled=!known||x.o!==0;
+  t.price=known?price:0;t.tbd=!known||!!Number(x.u)||!(Number.isSafeInteger(+x.c)&&+x.c>0);
+  if(!t.tbd)t.count=Math.min(400,+x.c);
+  t.limit=t.tbd?L('張數待定','Quantity to be announced'):L('限量 '+x.c+' 張',x.c+' tickets');
+  if(known){t.name=String(x.n);t.time=String(x.t||'');t.benefit=String(x.b||'')}
+  t.off=!!disabled;
+  t.reason=known?(x.r||[null,L('已售完','Sold out'),L('你已經有這張票了','You already have this'),L('已經買滿 5 張了','You have reached 5 tickets')][x.o]):'';
+  t.short=known?x.d||t.reason:'';
+  if(disabled&&!t.reason)t.reason=L('請返回選票查看最新票況','Go back to check availability');
+  t.label=t.off?t.short||L('暫不可選','Unavailable'):money(t.price);
+ });
+}
+applyZones(Q.z);
+function zoneInfo(t){
+ if(!t)return L('全場站立，分區範圍暫估','All standing. Zone sizes are estimates.');
+ if(!t.price)return L('本區只供預覽','Preview only');
+ const when=t.key==='vvip'?L(t.time+' 前報到','Check in by '+t.time):L(t.time+' 進場','Doors at '+t.time);
+ return [t.time&&when,t.benefit,t.limit].filter(Boolean).join(' · ');
+}
+function refreshAction(t){
+ $('extra').textContent=zoneInfo(t);
+ $('select').textContent=!t?'':t.off?t.reason:EN?'Choose '+t.name:'選擇'+(/^\w/.test(t.name)?' ':'')+t.name;
+ $('select').disabled=!!(t&&t.off);
+}
+window.addEventListener('message',e=>{
+ if(e.source!==parent||parent===window||e.origin!==location.origin||!e.data||e.data.v3d!=='stock'||!Array.isArray(e.data.z))return;
+ applyZones(e.data.z);
+ zones.forEach((t,i)=>{
+  const key=$('keys').children[i];
+  key.firstChild.textContent=t.name;key.lastChild.textContent=t.label;
+ });
+ refreshAction(zones[zone]);
 });
 const fractions=[.12,.5,.88],rail=1.9,backWall=rail+17.36;
 let edge=rail,zone=-1,part=1,visible=false,staticMode=false,closing=false;
@@ -109,9 +198,8 @@ const rule=L('全場站立、不選位，同一區先到先站。1V1 席站在�
 const info=L('視線高度為 155 公分，距離從舞台前緣算起。分區範圍暫估，前方觀眾的身高與站位會影響視線。','Eye level is 155 cm. Distance is measured from the stage edge. Zone sizes are estimates, and people in front of you will affect your view.');
 zones.forEach((t,i)=>{
  t.start=edge;t.end=edge+=t.depth/100;t.mid=(t.start+t.end)/2;
- t.limit=t.tbd?L('張數待定','Quantity to be announced'):L('限量 '+t.count+' 張',t.count+' tickets');
  const b=document.createElement('button'),n=document.createElement('b'),p=document.createElement('span');
- b.style.setProperty('--swatch',t.color);n.textContent=t.name;p.textContent=t.off===1?L('已售完','Sold out'):money(t.price);b.append(n,p);$('keys').append(b);
+ b.style.setProperty('--swatch',t.color);n.textContent=t.name;p.textContent=t.label;b.append(n,p);$('keys').append(b);
  b.onclick=()=>go(i,1);
  $('parts').children[i].onclick=()=>go(zone,i);
 });
@@ -128,6 +216,16 @@ if(EN){
  $('parts').setAttribute('aria-label','Where in the zone');$('keys').setAttribute('aria-label','Zones');
  ['Near','Middle','Far'].forEach((x,i)=>$('parts').children[i].textContent=x)
 }
+const sizeProbe=document.createElement('span');
+sizeProbe.id='measure';sizeProbe.textContent='Aa';sizeProbe.setAttribute('aria-hidden','true');
+document.body.appendChild(sizeProbe);
+function fitText(){
+ const h=sizeProbe.getBoundingClientRect().height,box=$('preview');
+ box.classList.toggle('large',h>18);
+ box.classList.toggle('huge',h>26);
+}
+fitText();
+new ResizeObserver(fitText).observe(sizeProbe);
 const {sin,cos,tan,PI,hypot,min,max,abs,sqrt}=Math,clamp=(a,l,h)=>min(h,max(l,a));
 let seed=214;
 function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -560,9 +658,9 @@ function labels(){
   if(i<3&&i){
    let [a,b]=coords[i-1],d=hypot(x-a,y-b);
    const h=abs(y-b),w=abs(x-a);
-   if(h<36&&w<79){
-    if(w<40)y=b+Math.sign(y-b||1)*36;
-    else x=a+Math.sign(x-a||1)*79;
+   const sep=max(36,el.offsetHeight+3),gap=max(79,el.offsetWidth+5);if(h<sep&&w<gap){
+    if(w<40)y=b+Math.sign(y-b||1)*sep;
+    else x=a+Math.sign(x-a||1)*gap;
     coords[i]=[x,y]
    }
   }
@@ -616,7 +714,7 @@ function resize(){
 
 }
 function go(i,j=1,instant=false){
- zone=i;part=j;
+ zone=i;part=j;scene.classList.toggle('still',staticMode);
  const all=i===-1,t=zones[i];
  $('parts').hidden=$('select').hidden=all;$('prompt').hidden=!all;
  $('reset').hidden=staticMode;
@@ -624,8 +722,7 @@ function go(i,j=1,instant=false){
  $('cancel').lastElementChild.textContent=all?L('選票','Tickets'):L('全場','Venue');
  $('topline').textContent=all?(staticMode?L('靜態示意','Still view'):'MOONDOG'):L('離舞台約 ','About ')+(Math.round((t.start+fractions[j]*t.depth/100)*10)/10)+L(' 公尺',' m from the stage');
  $('hint').textContent=staticMode?(all?L('按下方票種查看視角','Tap a zone below'):L('靜態示意','Still view')):all?L('單指旋轉 · 雙指縮放','Drag to turn · Pinch to zoom'):L('單指拖曳，看四周','Drag to look around');
- $('extra').textContent=all?L('全場站立，分區範圍暫估','All standing. Zone sizes are estimates.'):t.time+L(' 進場 · ',' doors · ')+t.benefit+' · '+t.limit;
- $('select').textContent=all?'':t.off===1?L('已售完','Sold out'):t.off===2?L('你已經有這張票了','You already have this'):t.off===3?L('已經買滿 5 張了','You have reached 5 tickets'):EN?'Choose '+t.name:'選擇'+(/^\w/.test(t.name)?' ':'')+t.name;$('select').disabled=!all&&!!t.off;
+ refreshAction(t);
  pressed('keys',i);pressed('parts',j);
  if(staticMode){still();return}
  resize();
@@ -655,7 +752,7 @@ cameraCanvas.addEventListener('webglcontextlost',e=>{if(closing)return;e.prevent
 // 跟選票頁說話：只有「好了、選哪一種、關掉」三種
 const tell=m=>{try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}};
 function leave(commit){
- stop();pointers.clear();tell(commit?{v3d:'pick',key:zones[zone].key}:{v3d:'close'})
+ if(commit&&(zone<0||zones[zone].off))return;stop();pointers.clear();tell(commit?{v3d:'pick',key:zones[zone].key,price:zones[zone].price}:{v3d:'close'})
 }
 $('select').onclick=()=>leave(true);
 $('cancel').onclick=()=>zone<0?leave(false):go(-1);

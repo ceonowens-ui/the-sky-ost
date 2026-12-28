@@ -5744,6 +5744,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       '<footer>' + (S.coNote ? '<p class="cx9-backnote o14-nt" role="status">' + esc(S.coNote.replace("「前往付款」", "「保留並填卡」")) + '</p>' : '') + '<div class="tk-msg" id="tk-bmsg" role="alert"></div><div data-o="d" aria-live="polite" aria-atomic="true">' + o14DockHTML(ev, T, b) + '</div></footer></div>';
   }
   function o14Sync(quiet) {
+    if (v3dEl) n14VenueSync(false);
     var L = layerEl("checkout"), b = S.buy, ev = b && buyEvent(b.evId), T = o14Tier(); if (!L || !ev || !L.querySelector(".o14") || o14Busy()) return false;
     var put = function (k, h) { var e = L.querySelector('[data-o="' + k + '"]'); if (!e || e.__h === h) return; var a = document.activeElement, f = a && e.contains(a) ? [a.getAttribute("data-act"), a.getAttribute("data-tier"), a.getAttribute("data-d")] : null; e.__h = h; e.innerHTML = h;
       if (f && f[0]) { var n = Array.prototype.filter.call(e.querySelectorAll('[data-act="' + f[0] + '"]'), function (x) { return x.getAttribute("data-tier") === f[1] && x.getAttribute("data-d") === f[2] && !x.disabled; })[0]; if (n) try { n.focus({ preventScroll: true }); } catch (e2) {} } };
@@ -5810,16 +5811,37 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   });
   /* ---------- 12/23（CÉON「放進測試站」）：3D 看場地（Codex 設計）。venue3d-0214.html 按了才載入，疊在選票頁上面；只看場地，不碰保留和付款 ---------- */
   var v3dEl = null;
+  /* Only ticket attributes make the trip to the same-origin venue.
+     Preserve the exact reason an option is unavailable, including active holds. */
+  function n14Venue(ev) {
+    return { en: sxEN() ? 1 : 0, z: (ev && ev.tiers || []).map(function (t) {
+      var supply = n14Supply(ev, t);
+      return { k: t.key, n: o14L(t.name, { vvip:"1V1", vip:"Front", ga:"Back" }[t.key] || t.name),
+        p: Number(t.price), c: t.cap, u: C14.tbd[t.key] ? 1 : 0, t: c14Doors(t.key), b: o14Sub(t.key),
+        o: supply.cap > 0 ? 0 : 1, r: supply.reason, d: supply.short };
+    }) };
+  }
+  function n14VenueSync(force) {
+    if (!v3dEl || !v3dEl.classList.contains("on")) return;
+    var b = S.buy, ev = b && b === v3dEl.__buyer && buyEvent(b.evId);
+    var q = n14Venue(ev), key = JSON.stringify(q);
+    if (!force && v3dEl.__key === key) return;
+    try {
+      v3dEl.querySelector("iframe").contentWindow.postMessage({ v3d:"stock", z:q.z }, location.origin);
+      v3dEl.__key = key;
+    } catch (e) {}
+  }
   function v3dOpen() {
     var b = S.buy, ev = b && (buyEvent(b.evId) || buyEv()); if (v3dEl || !ev || !o14On() || o14Busy()) return;
-    var q = { en: sxEN() ? 1 : 0, z: (ev.tiers || []).map(function (t) { return { k: t.key, n: o14L(t.name, { vvip: "1V1", vip: "Front", ga: "Back" }[t.key] || t.name), p: t.price, c: t.cap, u: C14.tbd[t.key] ? 1 : 0, t: c14Doors(t.key), b: o14Sub(t.key), o: tierLeft(t) === 0 ? 1 : o14Full(ev) ? 3 : c14Own(ev, t) ? 2 : o14Cap(ev, t) ? 0 : 1 }; }) };
+    var q = n14Venue(ev);
     var e = v3dEl = document.createElement("div"); e.className = "v3d"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", o14L("3D 看場地", "3D venue"));
     e.innerHTML = '<div class="v3d-w"><p role="status">' + o14L("載入中…", "Loading…") + '</p><button type="button">' + o14L("回到選票", "Back to tickets") + '</button></div><iframe title="' + o14L("3D 看場地", "3D venue") + '"></iframe>';
     var f = e.querySelector("iframe"), bad = function () { if (v3dEl === e && !e.classList.contains("on")) e.querySelector("p").textContent = o14L("3D 場地現在打不開，不影響買票。", "The 3D view can’t open right now. You can still buy tickets."); };
     e.querySelector("button").addEventListener("click", function () { v3dClose(); });
     e.addEventListener("keydown", function (v) { if (v.key === "Escape") { v.stopPropagation(); v3dClose(); } });
     f.addEventListener("load", bad); setTimeout(bad, 10000);
-    f.src = "venue3d-0214.html?v=b642t#" + encodeURIComponent(JSON.stringify(q));
+    e.__buyer = b; e.__key = JSON.stringify(q);
+    f.src = "venue3d-0214.html?v=10c#" + encodeURIComponent(JSON.stringify(q));
     document.body.appendChild(e); hap(6);
     hPush({ v3d: 1 });   /* 自己佔一筆瀏覽紀錄（層數不變）→ 手機的「上一頁」只關 3D，選票頁還在 */
   }
@@ -5829,8 +5851,16 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   }
   window.addEventListener("message", function (e) {
     var f = v3dEl && v3dEl.querySelector("iframe"), m = e.data && e.data.v3d; if (!f || !m || e.origin !== location.origin || e.source !== f.contentWindow) return;
-    if (m === "ready") { v3dEl.classList.add("on"); try { f.focus({ preventScroll: true }); } catch (x) {} return; }
-    if (m === "pick") { var ev = buyEvent((S.buy || {}).evId) || buyEv(), t = ev && (ev.tiers || []).filter(function (x) { return x.key === e.data.key; })[0]; if (t && o14Cap(ev, t)) o14Tap(t.key); }
+    if (m === "ready") { v3dEl.classList.add("on"); n14VenueSync(false); try { f.focus({ preventScroll: true }); } catch (x) {} return; }
+    if (m === "pick") {
+      var b = S.buy, ev = b && b === v3dEl.__buyer && buyEvent(b.evId);
+      if (!ev || !o14On()) { v3dClose(); return; }
+      var t = (ev.tiers || []).find(function (x) { return x.key === e.data.key; });
+      if (!t || !o14Cap(ev,t) || o14Busy() || e.data.price !== Number(t.price)) {
+        n14VenueSync(true); return;
+      }
+      o14Tap(t.key);
+    }
     if (m === "pick" || m === "close") v3dClose();
   });
   function o14Light() { var x = sheetEl && sheetEl.querySelector(".tk-box"); if (x) { x.classList.add("o14-box"); x.scrollTop = 0; } }
