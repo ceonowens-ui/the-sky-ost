@@ -1509,13 +1509,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var g = j && j.ecpg;
     if (!g || g.server !== "Stage" || ECPG.sdk && ECPG.source !== "Stage")
       return o14L("已停止付款。這裡只開放綠界測試環境。", "Stopped. Only ECPay’s test environment is allowed here.");
+    if (!n14Count(g.holdLeft) || Number(g.holdLeft) > 900000)
+      return o14L("無法確認保留時間，尚未送出付款。請更新票況後再試。", "Could not verify the hold time. No payment sent. Refresh availability to try again.");
     if (!snap || j.ok !== true || j.error || g.error || j.paid != null && j.paid !== false ||
         g.paid != null && g.paid !== false || g.payFailed || j.payFailed || g.ok != null && g.ok !== true ||
         j.email != null && n14Identity(j.email) !== n14Identity(myEmail()) ||
         g.email != null && n14Identity(g.email) !== n14Identity(myEmail()) ||
         !n14Fields(j, snap, g.no) || !n14ReceiptOK(g, snap) || !n14CurrentSession() ||
         snap.session !== S.session || typeof g.no !== "string" || !g.no.trim() ||
-        typeof g.token !== "string" || !g.token.trim() || g.holdLeft != null && !n14Count(g.holdLeft))
+        typeof g.token !== "string" || !g.token.trim())
       return o14L("訂單資料和選票內容無法核對。尚未送出付款，請重新確認。", "Could not verify this order. No payment sent. Check your tickets.");
     return "";
   }
