@@ -433,6 +433,12 @@ body.one .warn #ovSub:before,body.one .warn.hold #ovSub:before{content:none}
 #overlay:has(.ovPk.show) .stamp{width:64px;height:64px}
 #pkOv .pass:not(:has(.pbox.show)) .pkitems:not(:empty){border-top:0;margin-top:0;padding-top:0}
 #pkOv .pass:not(:has(.pbox.show)) .pkitems:before,#pkOv .pass:not(:has(.pbox.show)) .pkitems:after{display:none}
+.backBar{display:none;align-items:center;gap:12px;margin-top:14px;padding:12px 12px 12px 16px;border:2px solid #6d6554;border-radius:18px}
+.backBar.show{display:flex}body.st .backBar{display:none}
+.backBar div{flex:1;min-width:0;font-size:19px;line-height:1.4;overflow-wrap:anywhere}
+.backBar b{display:block;font-size:22px;line-height:1.35}
+.backBar .btn{width:auto;flex:none;margin:0;min-height:56px;padding:0 16px;font-size:19px;font-weight:800}
+#pkOv.back .askOnly,#pkOv.info.back .stamp{display:none}
 .newOv{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bottom));z-index:70;max-width:456px;margin:auto;display:none;background:#f0dcae;color:#1a1300;border-radius:24px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .newOv.show{display:block}
 .newOv h3{margin:0;font-size:22px;line-height:1.35}
@@ -512,6 +518,7 @@ body.one .warn #ovSub:before,body.one .warn.hold #ovSub:before{content:none}
       </div>
     </div>
     <div class="lens"><div id="reader"></div></div>
+    <div class="backBar" id="backBar"><div><b id="backWho"></b><span id="backWhat"></span></div><button class="btn line" onclick="pkBackLast()">按錯了，改回</button></div>
     <div class="camerr" id="camErr"><div class="msgbox show" id="camMsg"></div><button class="btn line" onclick="startCamera(true)">重開相機</button></div>
     <button class="btn line solo" id="btnManual" style="margin-top:14px" onclick="mode==='pk'?pkOpen():openManual()">手動查票</button>
     <div class="grid2 oneonly" style="margin-top:14px"><button class="btn line" onclick="openManual()">手動查票</button><button class="btn line" onclick="pkOpen()">手動查周邊</button></div>
@@ -586,7 +593,7 @@ body.one .warn #ovSub:before,body.one .warn.hold #ovSub:before{content:none}
   <p class="pknote" id="pkNote"></p>
   <div class="actions">
    <button class="btn primary ovbtn" id="pkGo" onclick="pkGo()">確認領取</button>
-   <button class="btn ovbtn ovbtn2" id="pkNo" onclick="pkHide()">先不要</button>
+   <button class="btn ovbtn ovbtn2" id="pkNo" onclick="pkNoGo()">先不要</button>
   </div>
  </div>
 </div>
@@ -686,7 +693,7 @@ function setNet(s) {
 const noNet = () => !navigator.onLine && netState !== "ok";   /* 12/24：App 裡開的網頁有時明明有網路卻回報沒有 → 後台問得到就算有網路 */
 async function probe(ms = 4000) {
   if (DEMO) { modesOn(true, true, true, true); setNet("ok"); return "ok"; }
-  try { const j = await api("/ticket/ping", { cache: "no-store" }, ms); if (j && j.ok) modesOn(!!j.scanPick, !!j.scanFloor, !!j.scanOne, !!j.pickSell); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
+  try { const j = await api("/ticket/ping", { cache: "no-store" }, ms); if (j && j.ok) undoOn = !!j.pickUndo; modesOn(!!j.scanPick, !!j.scanFloor, !!j.scanOne, !!j.pickSell); setNet(j && j.ok ? "ok" : "down"); } catch (e) { setNet("down"); }
   return netState;
 }
 window.addEventListener("online", () => { probe().then(() => syncQueue()); }); window.addEventListener("offline", () => setNet("down"));
@@ -701,7 +708,7 @@ function init() {
   localIn = Number(localStorage.getItem(LS.cnt)) || 0; $("cIn").textContent = localIn;   /* B565T：本機放行數重新整理後接著算 */
   if (TKAPI === "test") { const b = document.createElement("div"); b.textContent = "測試掃票機 · 隔離測試後台"; b.style.cssText = "position:sticky;top:0;z-index:60;background:#2b2110;color:#f0dcae;font:600 14px/1.4 -apple-system,sans-serif;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;text-align:center";   /* B563T：13px → 14px */ document.body.prepend(b); document.title = "【測試】" + document.title; }
   if (DEMO) { $("demoTag").textContent = " · DEMO"; $("demoCard").style.display = "block"; $("key").value = $("key").value || "demo"; const ob = document.querySelector(".ovbrand"); if (ob) ob.textContent = "DEMO 練習 · 不是真的驗票"; }   /* B473T：練習模式的結果畫面要看得出來是練習 */
-  $("event").addEventListener("change", () => { curEvent = $("event").value; localStorage.setItem(LS.ev, curEvent || ""); runCheck(); });
+  $("event").addEventListener("change", () => { curEvent = $("event").value; localStorage.setItem(LS.ev, curEvent || ""); backSet(null); runCheck(); });
   renderPend(); renderQueue(); renderDups(); probe();
   setInterval(() => { if (!document.hidden) probe(); }, 10000);
   if (staffBy() && (DEMO || localStorage.getItem(LS.key))) { go("check"); runCheck(); }   /* 12/24：登入成功過一次，之後打開直接到主頁 */
@@ -1197,7 +1204,7 @@ function setMode(m) {
   if (mode === "st") { floorPaint(); floorLoad(); } else { hallClose(); floorClose(); if (noCam && $("screen-scan").classList.contains("active")) { noCam = false; startCamera(); } setTimeout(camWatch, 300); }
 }
 function pkShow(kind, title, sub, items, note, btn, btn2, who) {
-  clearTimeout(pkTimer); ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
+  pkUn = pkNoFn = null; clearTimeout(pkTimer); ovOpen = true; $("pkOv").className = "overlay pk show " + kind;
   const ic = $("pkIcon"); ic.style.display = kind === "ask" ? "none" : ""; ic.innerHTML = kind === "good" ? "✓" : kind === "stop" ? WARN_SVG : kind === "info" ? "?" : "✕";
   $("pkTitle").textContent = title; $("pkSub").textContent = sub || ""; $("pkWhoBox").classList.toggle("show", !!who); if (who) nameTo($("pkName"), who.name);
   $("pkCells").innerHTML = who ? [["手機末 4 碼", who.p4, NO_PHONE], ["座位", who.seat, NO_SEAT]].filter((x, i) => !i || !one || x[1]).map((x) => "<div><span>" + x[0] + "</span><b" + (x[1] ? "" : ' class="none"') + ">" + esc(x[1] || x[2]) + "</b></div>").join("") : ""; $("pkCode").textContent = who && who.code ? "領取碼 " + who.code : ""; $("pkItems").innerHTML = (items || []).map((x) => "<b>" + esc(x) + "</b>").join(""); $("pkNote").textContent = note || "";
@@ -1211,7 +1218,26 @@ const PKW = "chance-scan-pkwait" + LSX;
 function pkWait() { try { return JSON.parse(localStorage.getItem(PKW) || "{}") || {}; } catch (e) { return {}; } }
 function pkWaitSet(list, ops) { const w = pkWait(); for (const o of list) { if (ops) w[o.tradeNo] = ops[o.tradeNo]; else delete w[o.tradeNo]; } try { localStorage.setItem(PKW, JSON.stringify(w)); } catch (e) {} }
 let pkTimer = 0;
-function pkHide() { clearTimeout(pkTimer); $("pkOv").className = "overlay pk"; ovOpen = false; pkPick = null; lastAt = Date.now(); }
+function pkHide() { clearTimeout(pkTimer); $("pkOv").className = "overlay pk"; ovOpen = false; pkPick = pkUn = pkNoFn = null; lastAt = Date.now(); }
+/* 12/28（CÉON「加」）：按錯「已給」可以自己改回還沒領。只有給出去的那支手機、10 分鐘內；現金登記的有收錢，不從這裡改 */
+let undoOn = DEMO, pkUn = null, pkNoFn = null, backLast = null, backT = 0;
+const canBack = (o) => undoOn && !!o.mine && !!o.pickedAt && !/^CASH/.test(o.tradeNo) && Date.now() - Date.parse(o.pickedAt) < 6e5;
+function pkNoGo() { return pkNoFn ? pkNoFn() : pkHide(); }
+function backSet(x) { clearTimeout(backT); backLast = x; $("backBar").classList.toggle("show", !!x); if (!x) return; $("backWho").textContent = "剛給 " + (x.who.name || NO_NAME); $("backWhat").textContent = pkItems(x.list).map((t) => t.replace(/（[^）]*）/g, "").replace(/\s+×/, " ×")).join("、"); backT = setTimeout(() => backSet(null), 6e5); }
+function pkBackLast() { if (backLast && !ovOpen && !busy) pkBackAsk(backLast.list, backLast.who); }
+function pkBackAsk(list, who) {
+  pkShow("ask", "改回還沒領？", "東西還在你手上才改", pkItems(list), "", "改回還沒領", "不用改", who); $("pkOv").classList.add("back"); pkPick = null; pkUn = { list, who };
+}
+async function pkBackGo() {
+  const x = pkUn, b = $("pkGo"); b.disabled = $("pkNo").disabled = true; b.textContent = "改回中…";
+  let j = null; try { j = DEMO ? demoPkBack(x) : await api("/ticket/pickup/undo", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, orders: x.list.map((o) => ({ no: o.tradeNo, at: o.pickedAt })), dev: devId(), by: staffBy() }) }, 8000); } catch (e) {}
+  if (pkUn !== x) return;
+  if (j && (j.error === "forbidden" || j.__http === 403)) return pkFail(j);
+  if (!j || !j.ok || !j.results) { b.disabled = $("pkNo").disabled = false; b.textContent = "再按一次改回"; $("pkNote").textContent = "沒有收到回覆，還不知道有沒有改好。請再按一次。"; probe(); return beep(220, .35); }
+  const bad = j.results.filter((r) => !r.ok); backSet(null); lastCode = ""; clearCameraLatch(); newLoad();
+  if (!bad.length) { pkShow("info", "已改回還沒領", "要給的時候再掃一次", pkItems(x.list), "", "", "", x.who); return $("pkOv").classList.add("back"); }
+  return pkShow("stop", "沒有改回", bad.some((r) => r.reason === "late") ? "已經超過 10 分鐘" : "這筆後來又有變動", pkItems(x.list.filter((o) => bad.some((r) => r.tradeNo === o.tradeNo))), "請主管從後台改。", "知道了", "", x.who);
+}
 const pkDown = () => { lastCode = ""; pkShow("stop", "網路中斷", "先不要交付", [], "網路恢復後再掃一次。很急的話，用紙本名單核對。", "知道了"); };
 const pkItems = (a) => { const n = new Map(); a.forEach((o) => (o.items || []).forEach((x) => { const m = /^(.*) ×(\d+)$/.exec(x), k = m ? m[1] : x; n.set(k, (n.get(k) || 0) + (m ? Number(m[2]) : 1)); })); return [...n].map(([k, v]) => k + " ×" + v); };   /* 同樣的東西合成一行，不用自己加 */
 const PK_WHY = { merch_bad: ["周邊 QR 不正確", "請對方打開 App 重新出示"], merch_none: ["這場沒有這筆周邊", "請按「手動查周邊」用姓名查"], invalid_sig: ["舊碼或已轉讓", "請對方打開 App 出示最新 QR"], not_found: ["查無此票", "不是系統發的票"], bad_format: ["票碼不正確", "不是系統發的票"], wrong_event: ["不是這個場次", "請確認上面選的活動"], void: ["這張票已作廢", "周邊請按「手動查周邊」查"], refunded: ["這張票已退票", "周邊請按「手動查周邊」查"] };
@@ -1241,12 +1267,13 @@ function pkAnswer(j) {
     pkPick = { list: open, ops, who };
     return pkShow("ask", "", "", pkItems(open), [open.some(again) ? "剛才那次沒有收到回覆，東西還沒給對方的話，請按「確認領取」" : "", done.length ? "之前領過：" + pkItems(done).join("、") + "（" + when(done) + "）" : "", ship.length ? "另外有寄送的，不用現場給：" + pkItems(ship).join("、") : ""].filter(Boolean).join("。"), "確認領取", "先不要", who(open));
   }
-  if (done.length) return pkShow("bad", "已經領過", "不要再給一次", pkItems(done), when(done), "", "", who(done));
+  if (done.length) { const b = done.filter(canBack); pkShow("bad", "已經領過", "不要再給一次", pkItems(done), when(done), "", b.length ? "按錯了" : "", who(done)); if (b.length) pkNoFn = () => pkBackAsk(b, who(b)); return; }
   if (ship.length) return pkShow("info", "這是寄送的", "不用現場給", pkItems(ship), "", "", "", who(ship));
   if (back.length) return pkShow("info", "周邊已退款", "不用給", pkItems(back), "", "", "", who(back));
   return pkShow("info", "沒有買周邊", "", [], j.moved ? "這張票是朋友轉讓來的，周邊在原本買的人名下。請按「手動查周邊」，用買的人的姓名或領取碼查。" : "如果是朋友幫忙買的，請按「手動查周邊」，用買的人的姓名或領取碼查。", "", "", who());
 }
 async function pkGo() {
+  if (pkUn) return pkBackGo();
   const x = pkPick; if (!x) return pkHide();
   const b = $("pkGo"); b.disabled = $("pkNo").disabled = true; b.textContent = "記錄中…"; if (!DEMO) pkWaitSet(x.list, x.ops);
   let j = null; try { j = DEMO ? demoPkDone(x) : await api("/ticket/pickup/done", { method: "POST", body: JSON.stringify({ staffKey: key(), eventId: curEvent, orders: x.list.map((o) => ({ no: o.tradeNo, op: x.ops[o.tradeNo] })), dev: devId(), by: staffBy() }) }, 8000); } catch (e) {}
@@ -1256,7 +1283,7 @@ async function pkGo() {
   pkWaitSet(x.list);
   const res = (o) => j.results.find((r) => r.tradeNo === o.tradeNo) || {}, got = x.list.filter((o) => res(o).ok && !res(o).already), had = x.list.filter((o) => res(o).already), no = x.list.filter((o) => !res(o).ok);
   const why = [had.length ? "剛剛已經領過：" + pkItems(had).join("、") + "（" + tw(res(had[0]).pickedAt) + (res(had[0]).pickedBy ? "・" + res(had[0]).pickedBy + " 交付" : "") + "）" : "", no.length ? "不能領取：" + pkItems(no).join("、") + "，請找主管協助" : ""].filter(Boolean).join("。");
-  if (got.length) { pkShow("good", x.gave ? "已記錄" : "可以交付", "", pkItems(got), why, "", "", x.who(got)); if (x.gave && !why) pkTimer = setTimeout(pkHide, 1500); newLoad(); return; }
+  if (got.length) { const g = got.map((o) => ({ ...o, pickedAt: res(o).pickedAt })), w = x.who(got), un = undoOn && !x.gave; if (undoOn) backSet({ list: g, who: w }); pkShow("good", x.gave ? "已記錄" : "可以交付", "", pkItems(got), why, "", un ? "按錯了" : "", w); if (un) pkNoFn = () => pkBackAsk(g, w); if (x.gave && !why) pkTimer = setTimeout(pkHide, 1500); newLoad(); return; }
   return pkShow("bad", had.length ? "已經領過" : "不能領取", had.length ? "不要再給一次" : "請找主管協助", pkItems(had.length ? had : no), why, "", "", x.who(had.length ? had : no));
 }
 /* 手動查周邊：領取碼、姓名、手機末 4 碼 */
@@ -1429,6 +1456,7 @@ function demoPk(p) { const i = DEMO_T.findIndex((x) => x.id === p.id), t = DEMO_
 const demoMqr = (i) => "CM1." + DEMO_M[i].tradeNo + ".0123456789abcdef0123";
 function demoPkM(text) { const m = DEMO_M.find((x) => x.tradeNo === text.split(".")[1]); return m ? { ok: true, merch: true, orders: [{ ...m }] } : { ok: false, reason: "merch_none" }; }
 function demoPkDone(x) { return { ok: true, results: x.list.map((o) => { const m = DEMO_M.find((y) => y.tradeNo === o.tradeNo); if (m.pickedAt) return { tradeNo: o.tradeNo, ok: true, already: true, pickedAt: m.pickedAt, pickedBy: m.pickedBy }; m.pickedAt = new Date().toISOString(); m.pickedBy = staffBy(); m.mine = true; return { tradeNo: o.tradeNo, ok: true, pickedAt: m.pickedAt }; }) }; }
+function demoPkBack(x) { return { ok: true, results: x.list.map((o) => { const m = DEMO_M.find((y) => y.tradeNo === o.tradeNo); m.pickedAt = null; m.mine = false; return { tradeNo: o.tradeNo, ok: true }; }) }; }
 function demoPkFind(q) { const Q = q.toUpperCase(); return { ok: true, orders: DEMO_M.filter((m) => m.code === Q || m.p4 === q || m.name.toUpperCase().includes(Q)).map((m) => ({ ...m })) }; }
 
 /* ===== Demo QR 顯示（給另一支手機掃） ===== */
