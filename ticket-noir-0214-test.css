@@ -682,3 +682,76 @@ body .tk-toast { background:#151411!important; color:var(--n14-ink)!important; b
  #tk-layers .aw-top { gap:6px; }
  #tk-layers .aw-top .aw-h1 { font-size:24px; }
 }
+
+/* The active fields, error notices and retry actions follow the same palette. */
+#tk-layers :is(#tk-em, #tk-otp, .o14 input), .o14-box :is(#tk-em2, #tk-otp2) {
+  color-scheme: dark;
+  accent-color: var(--n14-gold);
+  caret-color: var(--n14-gold);
+  border-color: #817967!important;
+  background-color: #10100f!important;
+  border-radius: 12px!important;
+  color: var(--n14-ink)!important;
+  min-height: 50px;
+  font-size: 17px!important;
+  scroll-margin-block: 70px;
+}
+#tk-layers :is(#tk-em, #tk-otp, .o14 input):focus,
+.o14-box :is(#tk-em2, #tk-otp2):focus {
+  outline: 2px solid var(--n14-gold)!important;
+  outline-offset: 2px;
+  box-shadow: none!important;
+}
+#tk-layers :is(#tk-em, #tk-otp, .o14 input)::placeholder,
+.o14-box :is(#tk-em2, #tk-otp2)::placeholder {
+  opacity: 1;
+  color: #b7b3ab!important;
+}
+#tk-layers :is(#tk-em, #tk-otp, .o14 input, .tk-btn),
+.o14-box :is(#tk-em2, #tk-otp2) { -webkit-tap-highlight-color: transparent; }
+#tk-layers :is(#tk-em, #tk-otp, .o14 input):-webkit-autofill,
+.o14-box :is(#tk-em2, #tk-otp2):-webkit-autofill {
+  -webkit-text-fill-color: var(--n14-ink)!important;
+  box-shadow: inset 0 0 0 50px #10100f!important;
+}
+#tk-layers :is(#tk-lmsg, .o14 .tk-ferr, .o14 #tk-bmsg),
+.o14-box #tk-lmsg2 {
+  overflow-wrap: anywhere;
+  color: var(--n14-gold)!important;
+  font-size: 16px!important;
+  line-height: 1.5!important;
+}
+#tk-layers #tk-lmsg.ok, .o14-box #tk-lmsg2.ok { color: var(--n14-muted)!important; }
+#tk-layers :is(#tk-send,#tk-login-btn) {
+  min-height: 52px;
+  color: #15120d!important;
+  background: var(--n14-gold)!important;
+  border-radius: 13px!important;
+  border: none!important;
+  font-size: 17px!important;
+  font-weight: 650!important;
+}
+#tk-layers #tk-re, .o14-box #tk-re2 {
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#tk-layers #tk-re button, .o14-box #tk-re2 button {
+  min-height: 46px;
+  color: var(--n14-ink)!important;
+  font-size: 16px!important;
+  padding-inline: 2px!important;
+  flex: 1 1 auto;
+}
+#tk-layers #tk-re button:disabled, .o14-box #tk-re2 button:disabled {
+  opacity: 1!important;
+  color: var(--n14-muted)!important;
+}
+.o14-box:has(#tk-em2), #tk-layers :is(.o14-sc, .tk-layer:has(#tk-em)) {
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 14px;
+}
+.o14-box:has(#tk-em2[readonly]) .tk-hint:first-of-type { display: none; }
+#tk-layers :is(.o14,.c14h,.tk-layer:has(#tk-em)) ::selection, .o14-box ::selection {
+  background: var(--n14-gold); color: #15120d;
+}

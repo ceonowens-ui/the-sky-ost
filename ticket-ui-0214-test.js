@@ -681,7 +681,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function otpErrTx(j) { return j && j.error === "rate_ip" && j.message ? String(j.message) : j && j.error === "otp_unavailable" ? "系統忙線中，請稍後再試。" : ""; }
   /* B638T：驗證碼寄出後，記住 Email 和時間（不記驗證碼）。視窗關掉、去看信、頁面重新載入，5 分鐘內再打開都直接到「填驗證碼」；
      票夾的登入欄（a）和小視窗的登入欄（b：購票、開賣前、取票、收朋友的票）共用這一套 */
-  var OTP_I = { a: { em: "#tk-em", w: "#tk-otpwrap", c: "#tk-otp", m: "#tk-lmsg", s: "#tk-send", g: "#tk-login-btn", r: "#tk-re" }, b: { em: "#tk-em2", w: "#tk-otp2wrap", c: "#tk-otp2", m: "#tk-lmsg2", s: "#tk-send2", g: "#tk-login2", r: "#tk-re2" } }, otpT = 0, otpBusy = 0;
+  var OTP_I = { a: { em: "#tk-em", w: "#tk-otpwrap", c: "#tk-otp", m: "#tk-lmsg", s: "#tk-send", g: "#tk-login-btn", r: "#tk-re" }, b: { em: "#tk-em2", w: "#tk-otp2wrap", c: "#tk-otp2", m: "#tk-lmsg2", s: "#tk-send2", g: "#tk-login2", r: "#tk-re2" } }, otpT = 0;
   function otpGet() { try { var o = JSON.parse(lsGet("tk:otp") || "null"), d = o ? Date.now() - o.at : -1; return o && o.em && d >= 0 && d < 3e5 ? o : null; } catch (e) { return null; } }
   function otpSet(em, at, dead) { lsSet("tk:otp", em ? JSON.stringify({ em: em, at: at || Date.now(), dead: dead ? 1 : 0 }) : null); }
   function otpOpen() { var o = otpGet(); return o && !o.dead ? o : null; }
@@ -689,47 +689,110 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function otpReHTML(id, on) { return '<div class="tk-otpre" id="' + id + '"' + (on ? '' : ' hidden') + '><button type="button" data-otp="re">' + o14L("重新寄送", "Send again") + '</button><button type="button" data-otp="em">' + o14L("換 Email", "Change email") + '</button></div>'; }
   function otpStep(I, on, tx) {   /* on＝填驗證碼那一步：Email 先鎖住，要改按「換 Email」 */
     var em = $(I.em), c = $(I.c); if (!em || !c) return;
+    em.__challenge = null; c.readOnly = false; c.removeAttribute("aria-invalid"); $(I.g).disabled = false; $(I.s).disabled = false;
     $(I.w).style.display = on ? "block" : "none"; $(I.s).style.display = on ? "none" : "block"; $(I.g).style.display = on ? "block" : "none"; em.readOnly = !!on; c.value = "";
     var r = $(I.r); if (r) r.hidden = !on; msg(I.m, tx, on); otpTick(); try { (on ? c : em).focus(); } catch (e) {}
   }
   function otpTick() {   /* 一分鐘只能寄一次：還沒到就倒數 */
     clearTimeout(otpT); var o = otpGet(), s = o ? Math.max(0, Math.ceil((o.at + 6e4 - Date.now()) / 1000)) : 0, any = false;
-    ["a", "b"].forEach(function (k) { var r = $(OTP_I[k].r), b = r && !r.hidden ? r.querySelector('[data-otp="re"]') : null; if (!b) return; any = true; var x = s ? o14L("重新寄送（" + s + " 秒）", "Send again (" + s + "s)") : o14L("重新寄送", "Send again"); b.disabled = s > 0; if (b.textContent !== x) b.textContent = x; });
+    ["a", "b"].forEach(function (k) { var r = $(OTP_I[k].r), b = r && !r.hidden ? r.querySelector('[data-otp="re"]') : null; if (!b) return; any = true; var x = s ? o14L("重新寄送（" + s + " 秒）", "Send again (" + s + "s)") : o14L("重新寄送", "Send again"); b.disabled = s > 0 || !!(($(OTP_I[k].em) || {}).__challenge); if (b.textContent !== x) b.textContent = x; });
     if (any && s) otpT = setTimeout(otpTick, 1000);
   }
-  function otpSend(I, force) {
-    var el = $(I.em); if (!el || Date.now() - otpBusy < 12000) return;
-    var em = (el.value || "").trim().toLowerCase().replace(/\s+/g, "");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return msg(I.m, em ? o14L("Email 格式不對，請再看一次", "That email does not look right. Please check it") : o14L("請先填 Email", "Please enter your email"));
-    var sug = force ? "" : emSuggest(em);
-    if (sug) { var bx = $(I.m); if (bx) { bx.className = "tk-msg"; bx.innerHTML = o14L("是不是 ", "Did you mean ") + '<b>' + esc(sug) + '</b>' + o14L("？", "?") + '<span class="tk-emfix"><button type="button" class="tk-btn s" data-otp="fix" data-em="' + esc(sug) + '">' + o14L("改成這個", "Use this") + '</button><button type="button" class="tk-btn g s" data-otp="keep">' + o14L("沒錯，用我打的", "No, keep mine") + '</button></span>'; } return; }
-    var b = $(I.s), done = function () { otpBusy = 0; var x = $(I.s); if (x) x.disabled = false; };
-    lsSet(K.email, em); otpBusy = Date.now(); if (b) b.disabled = true; msg(I.m, o14L("寄送中…", "Sending…"), true);
-    api("/ticket/otp", { email: em, lang: sxEN() ? "en" : "zh" }).then(function (j) {
-      done(); var o = otpGet(), same = !!o && o.em === em;
-      if (j.ok && j.sent !== false) { otpSet(em); return otpStep(I, true, otpSentTx(em)); }
-      if (j.error === "rate") {   /* 剛剛寄過：信裡那組還能用，直接給他填；那組已經作廢才要等 */
-        if (same && o.dead) return msg(I.m, o14L("一分鐘內只能寄一次，等一下再按", "Only one email per minute. Please wait a moment"));
-        if (!same) otpSet(em); return otpStep(I, true, o14L("剛剛已經寄過了，請填信裡最新的驗證碼。沒看到請找垃圾信件", "We just sent you a code. Please use the newest one. Can’t find it? Check spam."));
+  /* Only the form that asked for this response may use it. The same sheet
+     can be closed, changed or replaced while the user checks their email. */
+  function n14Challenge(I, em, path, data, receive) {
+    var el = $(I.em), code = $(I.c), submit = $(I.g), send = $(I.s);
+    if (!el || !code || !send || !submit || el.__challenge) return;
+    var checking = path === "/ticket/login", wasLocked = el.readOnly, invalidCode = code.readOnly;
+    var task = {}, owner = S.session, stored = lsGet(K.sess), version = n14Reads.account;
+    var rev = sheetRevision, inSheet = !!(sheetEl && sheetEl.contains(el));
+    el.__challenge = task;
+    el.readOnly = true;
+    code.readOnly = true;
+    send.disabled = submit.disabled = true;
+    el.removeAttribute("aria-invalid");
+    code.removeAttribute("aria-invalid");
+    otpTick();
+    msg(I.m, checking ? o14L("驗證中…", "Checking…") : o14L("寄送中…", "Sending…"), true);
+    function current() {
+      if (el !== $(I.em) || code !== $(I.c) || el.__challenge !== task) return false;
+      el.__challenge = null;
+      el.readOnly = wasLocked;
+      code.readOnly = invalidCode;
+      send.disabled = false;
+      submit.disabled = invalidCode;
+      otpTick();
+      if (inSheet && (rev !== sheetRevision || !sheetEl.classList.contains("show"))) return false;
+      if (version !== n14Reads.account || S.session !== owner || stored !== lsGet(K.sess)) {
+        msg(I.m, o14L("帳號已變更，請重新開啟", "Account changed. Reopen to continue."));
+        return false;
       }
-      msg(I.m, otpErrTx(j) || o14L("寄不出去，請再試一次", "We could not send it. Please try again"));
-    }).catch(function () { done(); msg(I.m, o14L("連不上網路，請再試一次", "No connection. Please try again")); });
+      return em === el.value.trim().toLowerCase() && (!checking || data.otp === code.value.trim());
+    }
+    n14Read(path, data).then(function (j) {
+      if (current()) receive(j || {});
+    }, function () {
+      if (!current()) return;
+      msg(I.m, o14L("連線中斷，請再試一次", "Connection interrupted. Please try again."));
+    });
+  }
+  function otpSend(I, force) {
+    var el = $(I.em); if (!el || el.__challenge) return;
+    var em = el.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) || el.validity && el.validity.typeMismatch) {
+      el.setAttribute("aria-invalid", "true");
+      msg(I.m, em ? o14L("Email 格式不對，請再看一次", "Please check the email address.") : o14L("請先填 Email", "Please enter your email."));
+      el.focus(); return;
+    }
+    el.removeAttribute("aria-invalid");
+        var sug = force ? "" : emSuggest(em);
+    if (sug) { var bx = $(I.m); if (bx) { bx.className = "tk-msg"; bx.innerHTML = o14L("是不是 ", "Did you mean ") + '<b>' + esc(sug) + '</b>' + o14L("？", "?") + '<span class="tk-emfix"><button type="button" class="tk-btn s" data-otp="fix" data-em="' + esc(sug) + '">' + o14L("改成這個", "Use this") + '</button><button type="button" class="tk-btn g s" data-otp="keep">' + o14L("沒錯，用我打的", "No, keep mine") + '</button></span>'; } return; }
+    el.value = em;
+    lsSet(K.email, em);
+    n14Challenge(I, em, "/ticket/otp", { email: em, lang: sxEN() ? "en" : "zh" }, function (j) {
+      var o = otpGet(), same = !!o && o.em === em;
+      if (j.ok === true && j.sent !== false) { otpSet(em); return otpStep(I, true, otpSentTx(em)); }
+      if (j.error === "rate") {
+        if (same && o.dead) return msg(I.m, o14L("一分鐘內只能寄一次，請稍後再試", "Only one email per minute. Please wait."));
+        if (!same) otpSet(em);
+        return otpStep(I, true, o14L("剛剛已寄過，請填最新的驗證碼。沒看到請找垃圾信件", "Use the newest code we sent. Can’t find it? Check spam."));
+      }
+      if (o && o.dead) { $(I.c).readOnly = true; $(I.g).disabled = true; }
+      msg(I.m, otpErrTx(j) || o14L("寄不出去，請再試一次", "We could not send it. Please try again."));
+    });
   }
   function otpLogin(I, ok) {
-    var el = $(I.em), c = $(I.c); if (!el || !c || Date.now() - otpBusy < 12000) return;
-    var em = (el.value || "").trim().toLowerCase(), otp = (c.value || "").replace(/\D/g, "");
-    if (otp.length !== 6) return msg(I.m, o14L("請填信裡的 6 位數驗證碼", "Enter the 6 digits from the email"));
-    var g = $(I.g), done = function () { otpBusy = 0; var x = $(I.g); if (x) x.disabled = false; };
-    otpBusy = Date.now(); if (g) g.disabled = true; msg(I.m, o14L("驗證中…", "Checking…"), true);
-    api("/ticket/login", { email: em, otp: otp }).then(function (j) {
-      done();
-      if (!j.ok) {   /* 打錯：清掉重填；過期或錯太多次：那組作廢，要重新寄 */
-        var dead = j.error === "otp_expired", x = $(I.c); if (dead) { otpSet(em, (otpGet() || {}).at || Date.now() - 6e4, true); otpTick(); }
-        msg(I.m, otpErrTx(j) || (dead ? o14L("這組驗證碼不能用了，請按「重新寄送」", "That code no longer works. Please tap Send again") : o14L("驗證碼不對，請再看一次信裡的 6 位數", "That code is not right. Please check the 6 digits in the email")));
-        if (x) { x.value = ""; try { x.focus(); } catch (e) {} } return;
+    var el = $(I.em), c = $(I.c);
+    if (!el || !c || el.__challenge || c.readOnly || $(I.w).style.display === "none") return;
+    var em = el.value.trim().toLowerCase(), otp = c.value.trim();
+    if (!/^\d{6}$/.test(otp)) {
+      c.setAttribute("aria-invalid", "true");
+      msg(I.m, o14L("請填信裡的 6 位數驗證碼", "Enter the 6 digits from the email."));
+      c.focus(); return;
+    }
+    n14Challenge(I, em, "/ticket/login", { email: em, otp: otp }, function (j) {
+      if (j.ok !== true || typeof j.session !== "string" || !j.session.trim() ||
+          !em || typeof j.email !== "string" || j.email.trim().toLowerCase() !== em) {
+        c.value = "";
+        if (j.error === "otp_expired") {
+          otpSet(em, (otpGet() || {}).at || Date.now() - 6e4, true);
+          c.readOnly = true;
+          $(I.g).disabled = true;
+          otpTick();
+          msg(I.m, o14L("驗證碼已失效，請按「重新寄送」", "Code expired. Tap Send again."));
+          return;
+        }
+        c.setAttribute("aria-invalid", "true");
+        msg(I.m, otpErrTx(j) || (j.ok === false ?
+          o14L("驗證碼不對，請填信裡最新的 6 位數", "Please check the latest 6-digit code.") :
+          o14L("登入資料不完整，請重新驗證", "Sign-in not confirmed. Verify again.")));
+        c.focus(); return;
       }
-      otpSet(null); setSession(j.session, j.email); hap(20); ok(j);
-    }).catch(function () { done(); msg(I.m, o14L("連不上網路，請再試一次", "No connection. Please try again")); });
+      otpSet(null);
+      setSession(j.session, j.email);
+      hap(20);
+      ok(j);
+    });
   }
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest ? e.target.closest("[data-otp]") : null; if (!b || b.disabled) return;
@@ -2291,7 +2354,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
 
   /* ---------- 轉讓（別人給我）?transfer=TOKEN ---------- */
   function loginPartHTML(label, hint) {
-    return '<div class="tk-hint" style="margin-top:14px">' + (hint || "先用 email 登入（沒買過專輯也可以）：") + '</div><input class="tk-in" id="tk-em2" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(lsGet(K.email) || "") + '"><div id="tk-otp2wrap" style="display:none"><input class="tk-in" id="tk-otp2" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg2" role="status"></div><button class="tk-btn p" id="tk-send2" data-sact="otp2">寄驗證碼給我</button><button class="tk-btn p" id="tk-login2" data-sact="login2" style="display:none">' + esc(label || "登入") + '</button>' + otpReHTML("tk-re2");
+    return '<div class="tk-hint" style="margin-top:14px">' + (hint || "先用 email 登入（沒買過專輯也可以）：") + '</div><input class="tk-in" id="tk-em2" aria-label="Email" aria-describedby="tk-lmsg2" autocapitalize="none" spellcheck="false" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(lsGet(K.email) || "") + '"><div id="tk-otp2wrap" style="display:none"><input class="tk-in" id="tk-otp2" aria-label="' + o14L("6 位數驗證碼", "6-digit code") + '" aria-describedby="tk-lmsg2" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg" id="tk-lmsg2" role="status"></div><button class="tk-btn p" id="tk-send2" data-sact="otp2">寄驗證碼給我</button><button class="tk-btn p" id="tk-login2" data-sact="login2" style="display:none">' + esc(label || "登入") + '</button>' + otpReHTML("tk-re2");
   }
   // token（掃連結）或 code（6 碼）都走這裡
   function handleIncoming(token, code) {
@@ -3184,7 +3247,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
   /* ---------- 票夾：一場活動一張卡 ---------- */
   function loginForm() {   /* 重畫時照手機記的那一步畫：驗證碼寄過了就直接給填 */
     var o = otpOpen(); setTimeout(otpTick, 0);
-    return '<form><input class="tk-in" id="tk-em" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(o ? o.em : lsGet(K.email) || "") + '"' + (o ? ' readonly' : '') + '><div id="tk-otpwrap" style="display:' + (o ? 'block' : 'none') + '"><input class="tk-in" id="tk-otp" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg' + (o ? ' ok' : '') + '" id="tk-lmsg" role="status">' + (o ? esc(otpSentTx(o.em)) : '') + '</div><button class="tk-btn p" id="tk-send" data-act="otp"' + (o ? ' style="display:none"' : '') + '>寄驗證碼給我</button><button class="tk-btn p" id="tk-login-btn" data-act="login" style="display:' + (o ? 'block' : 'none') + '">登入</button>' + otpReHTML("tk-re", !!o) + '</form>';
+    return '<form><input class="tk-in" id="tk-em" aria-label="Email" aria-describedby="tk-lmsg" autocapitalize="none" spellcheck="false" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" placeholder="你的 email" value="' + esc(o ? o.em : lsGet(K.email) || "") + '"' + (o ? ' readonly' : '') + '><div id="tk-otpwrap" style="display:' + (o ? 'block' : 'none') + '"><input class="tk-in" id="tk-otp" aria-label="' + o14L("6 位數驗證碼", "6-digit code") + '" aria-describedby="tk-lmsg" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" enterkeyhint="go" maxlength="6" placeholder="6 位數驗證碼"></div><div class="tk-msg' + (o ? ' ok' : '') + '" id="tk-lmsg" role="status">' + (o ? esc(otpSentTx(o.em)) : '') + '</div><button class="tk-btn p" id="tk-send" data-act="otp"' + (o ? ' style="display:none"' : '') + '>寄驗證碼給我</button><button class="tk-btn p" id="tk-login-btn" data-act="login" style="display:' + (o ? 'block' : 'none') + '">登入</button>' + otpReHTML("tk-re", !!o) + '</form>';
   }
   function loginCard(merch) { var html = '<details class="tk-login-fold" id="tk-login"><summary class="tk-login-sum"><span>已買過票？<b>用 email 找回你的票</b></span><i>›</i></summary><div class="tk-login-body"><p class="tk-login-hint">買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。</p>' + loginForm() + '</div></details>'; return merch ? html.replace('class="tk-login-fold"', 'class="tk-login-fold" open').replace('已買過票？', '查看周邊訂單').replace('用 email 找回你的票', '使用購買時的 Email').replace('買過專輯會自動登入；沒有的話輸入 email，我們寄一組驗證碼給你（收朋友轉讓的票也用這個）。', '輸入購買時的 Email，收取驗證碼後查看訂單。') : html; }
   function footFor(ev) {
@@ -4930,6 +4993,28 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var ph = String(b.phone || saved && (lsGet("tk:phone") || meGet().phone) || "").trim();
     return { nk: nk, ph: ph, full: !!S.session && !b.whoOpen && !nickCheck(nk).err && !phoneCheck(ph).err };
   }
+  function n14GoToDetails() {
+    var L = layerEl("checkout"), name = L && L.querySelector("#tk-bnick"), phone = L && L.querySelector("#tk-bph");
+    if (!name || !phone) return;
+    if (n14Details()) {
+      var receipt = L.querySelector(".o14 [data-o=b]");
+      if (receipt) receipt.scrollIntoView({ block: "center" });
+      return;
+    }
+    coWhoOpen();
+    var field = nickCheck(name.value).err ? name : phone;
+    if (field.value.trim()) coCheck(field.id, true);
+    o14Jump(field);
+  }
+  function n14ResumeCheckout() {
+    if (!S.session || !o14On() || S.layers[S.layers.length - 1] !== "checkout") return;
+    renderLayer("checkout");
+    var order = S.buy, account = n14Reads.account;
+    requestAnimationFrame(function () {
+      if (S.buy !== order || account !== n14Reads.account || S.layers[S.layers.length - 1] !== "checkout") return;
+      n14GoToDetails();
+    });
+  }
   function o14Who() {   /* 購票人：沒登入先登入；填好的收成一張卡，要改再打開 */
     if (!S.session) return '<button type="button" class="o14-sec" data-act="o14-login">' + o14L("用 Email 驗證碼登入", "Sign in with an email code") + '</button>';
     var m = o14Me(), nk = m.nk, ph = m.ph, full = m.full;
@@ -6011,12 +6096,12 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
       if (!oT || !oE || !tierBuyable(oE, oT) || o14Cap(oE, oT) < Number(order.tq || 1) ||
           order.n14Offer !== n14Quote(oT, order)) { o14Sync(true); return; }
       if (!S.session) return seatGate(oE, function () {
-        if (S.buy === order && S.layers.indexOf("checkout") >= 0) renderLayer("checkout");
+        if (S.buy === order) n14ResumeCheckout();
       });
       if (!layerEl("checkout") || !layerEl("checkout").querySelector(".o14 [data-act=co-pay]") ||
           !$("#tk-bnick") || !$("#tk-bph") || !n14Details()) {
         if (!$("#tk-bnick") || !$("#tk-bph")) renderLayer("checkout");
-        else nickOk();
+        else n14GoToDetails();
         return;
       }
       if (!order.tSeen || !order.tOk) { coBlur(); return coAgreeAsk(); }
@@ -7134,7 +7219,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
       released.n14ReleaseNote = ""; o14Sync(true); evReload(); return;
     }
     if (act === "r14-ver") return r14Ver(b.getAttribute("data-v"));
-    if (act === "o14-login") return seatGate(buyEv(), function () { if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); });
+    if (act === "o14-login") return seatGate(buyEv(), function () { n14ResumeCheckout(); });
     if (act === "co-pay") { return startPayment(); }
     if (act === "co-terms") return coTermsTap();
     if (act === "co-rules") return coRules();
