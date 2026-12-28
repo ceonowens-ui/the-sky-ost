@@ -2103,6 +2103,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     var back = (location.pathname || "/").replace(/^\//, "").slice(0, 40);   // 回到目前這頁（不帶個資）
     S.payBusy = att;   /* B563T */
+    if (test14) clearTimeout(ovT);
     var un = !pp && is14(b.evId) ? unGet(email) : null;   /* B638T：上一筆按過「確認付款」、還沒看到結果 → 請後台先查那一筆，已經付好就帶去看票，不會付兩次 */
     var gate = test14 ? n14SingleCheckout() : null;
     var request = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ productKey: key, pickToken: pp ? undefined : PICK_TOK, session: pp ? undefined : S.session || undefined, seats: pp ? undefined : b.seats, qty: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]), email: email, back: back, name: (!pp && b.nick) ? b.nick : "", phone: (!pp && b.phone) ? b.phone : "" , lang: sxEN() ? "en" : "", inv: pp ? undefined : (S.inv || invGetSaved()), embed: pp ? undefined : 1, agree: !pp && is14(b.evId) && b.tOk ? { v: R14.v, lang: sxEN() ? "en" : "zh" } : undefined, prev: un ? un.no : (function () { try { return sessionStorage.getItem("tk:sent") || !pp && is14(b.evId) && (lastOrder(b.evId) || {}).no || undefined; } catch (e) { return undefined; } })(), unseen: un ? 1 : undefined, origin: location.origin }) };
@@ -3656,7 +3657,7 @@ function coverClockKey() {
   function hPush(o) { o.tk = S.layers.length; o.i = ++hiN; try { history.pushState(o, ""); } catch (e) { hiN--; } }
   function ovTop() { return document.getElementById("p14-q") || document.getElementById("r14") || document.getElementById("p14-ov") || document.querySelector("#ecpg-sheet.in") || (sheetEl && sheetEl.classList.contains("show") ? sheetEl : null); }
   function ovPush() { clearTimeout(ovT); var h = history.state || {}; if ((S.layers.length || document.getElementById("r14")) && !(h.ov && h.tk === S.layers.length)) hPush({ ov: 1 }); }   /* 朋友從連結收票時，底下還沒有任何一頁：看購票須知按上一頁也只關須知，不會離開 App */
-  function ovTidy() { clearTimeout(ovT); ovT = setTimeout(function () { var h = history.state || {}; if (h.ov && h.tk === S.layers.length && (S.layers.length || !document.getElementById("r14")) && (!ovTop() || !S.layers.length) && Date.now() - (S.navBack || 0) > 2000) { S.selfBack = Date.now(); history.back(); } }, 450); }
+  function ovTidy() { clearTimeout(ovT); ovT = setTimeout(function () { if (S.payBusy && o14On()) return; var h = history.state || {}; if (h.ov && h.tk === S.layers.length && (S.layers.length || !document.getElementById("r14")) && (!ovTop() || !S.layers.length) && Date.now() - (S.navBack || 0) > 2000) { S.selfBack = Date.now(); history.back(); } }, 450); }
   function ovBack(o) {
     if (o.id === "p14-q") p14QuitOff(); else if (o.id === "r14") r14Shut(); else if (o.id === "p14-ov") { if (o.querySelector("[data-p]")) p14Off(); } else if (o.id === "ecpg-sheet") o.querySelector(".ecpg-x").click();
     else if (!(S.confirming && o.querySelector(".p14,.tk-spin"))) { closeSheet(); if (document.getElementById("tk-paycover")) payCover(false); }   // 正在確認付款結果：留在原地，幾秒內就有結果
