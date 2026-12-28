@@ -3989,7 +3989,7 @@ function coverClockKey() {
   /* B430T（CÉON 11/05）：票券只有一頁：大張票、QR 在票上、左右滑換票；點 QR 放大；轉讓等放在票下方 */
   function awPager(t) {
     if (!isShown(t)) return "";
-    var L = awShow(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L.length; if (is14(t.eventId) && n < 2) return ""; var txt = is14(t.eventId) && sxEN() ? (i + 1) + " / " + n : awL("第 " + (i + 1) + " / " + n + " 張", "Ticket " + (i + 1) + " of " + n) + (t.seatId ? " · " + esc(seatTag(t)) : is14(t.eventId) ? "" : t.seat ? " · No." + esc(t.seat) : "");
+    var L = awShow(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L.length; if (is14(t.eventId) && n < 2) return ""; var txt = is14(t.eventId) ? awL('<i class="n14-unit">第 </i>' + (i + 1) + " / " + n + '<i class="n14-unit"> 張</i>', (i + 1) + " / " + n) : awL("第 " + (i + 1) + " / " + n + " 張", "Ticket " + (i + 1) + " of " + n) + (t.seatId ? " · " + esc(seatTag(t)) : is14(t.eventId) ? "" : t.seat ? " · No." + esc(t.seat) : "");
     return '<div class="aw-pg">' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="-1" aria-label="' + awL("上一張", "Previous ticket") + '"' + (i <= 0 ? " disabled" : "") + '>‹</button>' : '') + '<span aria-live="polite">' + txt + '</span>' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="1" aria-label="' + awL("下一張", "Next ticket") + '"' + (i >= n - 1 ? " disabled" : "") + '>›</button>' : '') + '</div>';
   }
   function awOthers(t) {
@@ -6119,7 +6119,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     return '<article class="tk-pass c14-tk n14-pass t-' + esc(k) + ' is-' + (inUse ? "in" : st.c) + '">' +
       '<div class="ph" style="background-image:url(' + esc(asset(C14.tier[k] || C14.hero)) + ')"><p><span>CHANCE</span>' + o14L('<span class="n14-ten">出道十年</span>首場演唱會', '<span class="n14-ten">10th Anniversary</span>First Solo Concert') + '</p>' +
       '<b' + (sxEN() ? ' class="en"' : '') + '>' + esc(tier) + '</b></div>' +
-      '<div class="bd"><div class="n14-day"><span>' + esc(row) + '</span><span>' + esc(d.time) + o14L(" 開演", " Show") + '</span></div><div class="n14-hall">' + esc(n14Place(ev)) + '</div></div>' +
+      '<div class="bd"><span class="n14-caption" hidden>' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE 10th Anniversary · First Solo Concert") + '</span><div class="n14-day"><span>' + esc(row) + '</span><span>' + esc(d.time) + o14L(" 開演", " Show") + '</span></div><div class="n14-hall">' + esc(n14Place(ev)) + '</div></div>' +
       '<div class="st">' + (status && show ? '<strong class="n14-doors">' + esc(status) + '</strong>' : '') + box +
       '<div class="n14-serial">' + o14L("票號 ", "No. ") + '<bdi>' + esc(t.id) + '</bdi></div></div></article>';
   }
