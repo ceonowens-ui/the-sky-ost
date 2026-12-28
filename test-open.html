@@ -400,6 +400,20 @@ html.n14-basic #tk-layers .aw-pass .n14-pass .st :is(.n14-doors, .n14-qr-hint) {
 html.n14-basic #tk-layers .aw-pass .n14-pass .n14-serial {max-width:100%;overflow-wrap:anywhere;}
 html.n14-basic #tk-layers .tk-layer.aw-t:has(.n14-pass) {padding-top:calc(64px + env(safe-area-inset-top,0px))!important;}
 #tk-layers .tk-layer[data-n14-covered] {visibility:hidden;pointer-events:none!important;}
+/* On keyboard entry the page itself is focused before the first control.
+   Keep the cue visible even when the external concert stylesheet is offline. */
+#tk-layers .tk-layer[data-n14-layer]:focus-visible,
+#r14:focus-visible, #ecpg-sheet.ecpg-14:focus-visible,
+#p14-ov:focus-visible, #p14-q:focus-visible, .tk-qrs.c14-q:focus-visible,
+#skyAgree.n14-welcome:focus-visible, .tk-sheet.show:has(.o14-box):focus-visible {
+  outline:2px solid var(--n14-gold,#ebcd93)!important;
+  outline-offset:-2px;
+}
+#tk-layers .tk-layer[data-n14-layer] :focus-visible,
+#screen-merch .sv14 :focus-visible, #r14 :focus-visible,
+#skyAgree.n14-welcome :focus-visible, .tk-sheet.show .o14-box :focus-visible {
+  outline-color:var(--n14-gold,#ebcd93)!important;
+}
 </style>
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
@@ -16757,7 +16771,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       var head = el.querySelector(".ag-t"), note = el.querySelector(".ag-docs");
       if (concertEntry && first && !GIFT) {
         head.classList.add("n14-invitation");
-        head.innerHTML = "<span>CHANCE</span> " + T("出道十年 首場演唱會", "10th Anniversary Concert");
+        head.innerHTML = "<span>CHANCE</span> " + T("出道十年 首場演唱會", "10th Anniversary<br>First Solo Concert");
         el.querySelector(".ag-s").textContent = T("先看票種，結帳時再用 Email 登入。", "Browse tickets. Sign in by email at checkout.");
         el.querySelector(".ag-later").textContent = T("先看演唱會", "Browse concert");
         var sections = note.querySelectorAll("section"), shortcuts = document.createElement("nav");
