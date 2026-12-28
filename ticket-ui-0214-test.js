@@ -3177,11 +3177,11 @@ function shopKeys(e) {
   function n14PlacePoster(root) {
     var slot = root.querySelector("[data-n14-poster]");
     if (!slot) return;
-    var src = asset(C14.photo), hero = window.__n14Hero;
-    if (!(hero instanceof HTMLImageElement) || (hero.__n14Source || hero.getAttribute("src")) !== src) {
+    var src = new URL(asset(C14.photo), document.baseURI).href, hero = window.__n14Hero;
+    if (!(hero instanceof HTMLImageElement) || (hero.__n14Source || hero.src) !== src) {
       var warm = window.__shopPrewarm;
       var already = warm && Array.isArray(warm.keep) && warm.keep.find(function (item) {
-        return item instanceof HTMLImageElement && item.getAttribute("src") === src;
+        return item instanceof HTMLImageElement && item.src === src;
       });
       hero = window.__n14Hero = already || new Image();
       hero.alt = "";
@@ -3554,7 +3554,26 @@ function coverClockKey() {
   /* B550T（CÉON 11/13 錄影：卡包沒付回來、往回滑後整片黑）：頁面滑出去的 0.44 秒內舊的那一片還在，這時又開同名的頁，
      畫面會畫到「正在滑出去的舊頁」上，新頁是空的＝全黑。→ 找頁面時先找「不是正在滑出去的」；開新頁前把同名的舊頁先拿掉。買票、周邊、卡包、寫信都走這裡 */
   function layerEl(name) { return document.querySelector('.tk-layer[data-layer="' + name + '"]:not(.out)') || document.querySelector('.tk-layer[data-layer="' + name + '"]'); }
-  function layerReveal(el) { if (!el || !el.classList.contains("hold")) return; el.classList.remove("hold"); var u = el._under; el._under = null; requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); if (u) u.classList.add("under"); }); }); }   // B500T
+  /* The wide-screen app shell centers each view independently. An earlier page
+     must never stick out beside a payment result or receive a second tap. */
+  function n14Enter(el, below) {
+    if (!el.isConnected || el.classList.contains("out")) return;
+    el.classList.add("in");
+    if (!below || !below.isConnected || below.classList.contains("out")) return;
+    below.classList.add("under");
+    if (el.hasAttribute("data-n14-layer") || below.hasAttribute("data-n14-layer")) {
+      if (!below.hasAttribute("data-n14-covered")) below.__n14Inert = !!below.inert;
+      below.setAttribute("data-n14-covered", "");
+      below.inert = true;
+    }
+  }
+  function n14Uncover(el) {
+    if (!el.hasAttribute("data-n14-covered")) return;
+    el.removeAttribute("data-n14-covered");
+    el.inert = !!el.__n14Inert;
+    el.style.visibility = "";
+  }
+  function layerReveal(el) { if (!el || !el.classList.contains("hold")) return; el.classList.remove("hold"); var u = el._under; el._under = null; requestAnimationFrame(function () { requestAnimationFrame(function () { n14Enter(el, u); }); }); }   // B500T
   function coReveal() { layerReveal(layerEl("checkout")); }
   function openLayer(name, opts) {
     if (name === "bought" || name === "done") { S.o14 = null; lsSet("tk:o14", null); }
@@ -3575,7 +3594,7 @@ function coverClockKey() {
     renderLayer(name);
     document.body.classList.add("tk-open");
     if (opts.hold) { el.classList.add("hold"); el._under = underEl; setTimeout(function () { layerReveal(el); }, 5000); }   // B500T：先進座位圖的話，結帳頁先藏著，座位圖蓋上去才出現（不會先閃結帳頁）；5 秒保底
-    else requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); if (underEl) underEl.classList.add("under"); }); });
+    else requestAnimationFrame(function () { requestAnimationFrame(function () { n14Enter(el, underEl); }); });
     if (name === "wallet") { try { loadScan().catch(function () {}); } catch (e) {} }   // 進票夾先把相機元件載好，按「相機」時才來得及在手勢內開相機
     if (name === "wallet" || name === "pass" || name === "buy") loadMine(true).then(function () { renderLayer(name); });
     if (name === "buy") evReload();   /* B563T：打開購票頁就重抓活動（開賣了沒） */
@@ -3645,7 +3664,7 @@ function coverClockKey() {
   function popLayer(instant) {
     var name = S.layers.pop(); if (!name) return; paidMark();
     var newTop = S.layers.length ? layerEl(S.layers[S.layers.length - 1]) : null;   // B466T：下面那頁回到原位
-    if (newTop) { if (instant) { newTop.style.transition = "none"; requestAnimationFrame(function () { newTop.style.transition = ""; }); } newTop.classList.remove("under"); }
+    if (newTop) { if (instant) { newTop.style.transition = "none"; requestAnimationFrame(function () { newTop.style.transition = ""; }); } newTop.classList.remove("under"); n14Uncover(newTop); }
     if (name === "cxc") { CX.att = (CX.att || 0) + 1; CX.busy = false; CX.st = ""; CX.retry = false; CX.note = ""; }   /* B279T：離開確認訂單＝這次付款嘗試作廢 */
     if (name === "ppstaff") ppsStop();
     if (name === "bought") sumStop();
@@ -3693,14 +3712,14 @@ function coverClockKey() {
       if (g.still) return;
       var d = Math.max(0, dx), f = Math.min(1, d / g.w);
       g.el.style.transform = "translate3d(" + d + "px,0,0)";
-      if (g.under) { g.under.style.transform = "translate3d(" + (-25 * (1 - f)) + "%,0,0)"; g.under.style.filter = "brightness(" + (0.65 + 0.35 * f) + ")"; }
+      if (g.under) { if (g.under.hasAttribute("data-n14-covered")) g.under.style.visibility = "visible"; g.under.style.transform = "translate3d(" + (-25 * (1 - f)) + "%,0,0)"; g.under.style.filter = "brightness(" + (0.65 + 0.35 * f) + ")"; }
     }, { passive: true });
     function end(e, cancel) {
       var s = g; g = null; if (!s || !s.on) return;
       var p = e.changedTouches && e.changedTouches[0], x = p ? p.clientX : s.x0, d = Math.max(0, x - s.x0), a = s.pts[0], v = (x - a.x) / Math.max(1, Date.now() - a.t);
       var go = !cancel && (d > s.w / 3 || (v > 0.45 && d > 24));
       if (s.still) { if (go) { hap(8); back(); } return; }
-      s.el.style.transition = EASE; if (s.under) s.under.style.transition = EASE;
+      s.el.style.transition = EASE; if (s.under) s.under.style.transition = EASE; if (s.under && s.under.hasAttribute("data-n14-covered")) s.under.style.visibility = "";
       if (go && coBackSeatsOK()) {   // B482T：結帳頁滑回＝回到選座位：這頁彈回原位，座位圖從上面打開
         s.el.style.transform = ""; if (s.under) { s.under.style.transform = ""; s.under.style.filter = ""; }
         setTimeout(function () { s.el.style.transition = ""; if (s.under) s.under.style.transition = ""; }, 380);
