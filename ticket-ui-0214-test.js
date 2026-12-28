@@ -2399,12 +2399,17 @@ function render() {
   }
   function n14Home(ev, vt) {
     var d = n14Date(ev), st = laState(ev), price = n14Price(ev), ready = !st.soldOut && !st.notOpen && price;
+    if (ready) {
+      var offered = (ev.tiers || []).filter(function (t) { return o14Cap(ev, t) > 0 && tierBuyable(ev, t); });
+      if (offered.length) price = n14Price({ tiers: offered });
+      else ready = false;
+    }
     var mine = vt.filter(function (t) { return t.eventId === ev.id; });
     var cta = st.soldOut ? o14L("已售完 · 查看場次", "Sold out · Event info") : ready ? o14L("選票購買", "Get tickets") : o14L("查看票種", "View tickets");
     var when = [d.year, d.date].filter(Boolean).join(".") + "　" + d.day + "　" + d.time;
     var label = o14L("出道十年　首場演唱會", "First Solo Concert");
     return '<div class="sv3 sv14"><div class="sv3-wrap">' +
-      '<section id="sv3-tickets" class="n14-hero">' +
+      '<section id="sv3-tickets" class="n14-hero' + (mine.length ? ' n14-owned' : '') + (st.notOpen && !st.soldOut ? ' n14-pre' : '') + '">' +
       '<div class="n14-head"><span>CHANCE</span>' + acctBtnHTML("n14-acct", sxEN()) + '</div>' +
       '<button type="button" class="sv3-block n14-main" data-act="open-buy" data-ev="' + esc(ev.id) + '">' +
       '<span class="n14-portrait" aria-hidden="true" style="background-image:url(' + esc(asset(C14.photo)) + ')"></span>' +

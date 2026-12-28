@@ -6,8 +6,8 @@
   --n14-muted: #ccc7bd;
   --n14-gold: #ebcd93;
   --n14-line: #48443c;
-  --n14-serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
-  --n14-roman: "Bodoni Moda", "Didot", "Times New Roman", serif;
+  --n14-serif: SkySerifTC, "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --n14-roman: SkyBodoni, "Bodoni Moda", "Didot", "Times New Roman", serif;
   --n14-sans: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
 }
 .n14-sr {
@@ -68,7 +68,7 @@ html:has(#tk-test-banner) #screen-merch .sv14 .n14-head { padding-top: calc(48px
 #screen-merch .sv14 .n14-info { display: flex; flex-direction: column; align-items: stretch; }
 #screen-merch .sv14 #sv3-tickets .sv3-block-h {
   display: block; color: var(--n14-ink); text-shadow: none; text-wrap: balance;
-  font: 500 clamp(24px, 7.7vw, 38px)/1.35 var(--n14-serif)!important; letter-spacing: .01em; margin: 0 0 13px;
+  font: 400 clamp(24px, 7.7vw, 38px)/1.35 var(--n14-serif)!important; letter-spacing: .01em; margin: 0 0 13px;
 }
 #screen-merch .sv14 .n14-when {
   font: 500 clamp(17px, 4.7vw, 22px)/1.5 var(--n14-sans); letter-spacing: .012em;
@@ -94,7 +94,7 @@ html:has(#tk-test-banner) #screen-merch .sv14 .n14-head { padding-top: calc(48px
   align-items: center; justify-content: center; gap: 8px; font-size: 17px; color: var(--n14-gold);
 }
 #screen-merch .sv14 .n14-wallet > span { font: 26px/1 var(--n14-sans); }
-#screen-merch .sv14 .sv3-divide { height: 1px; background: var(--n14-line); margin: 30px 0; }
+
 #screen-merch .sv14 .sv3-mine-tk .ph { background-size: cover; background-position: 54% center; }
 #screen-merch .sv14 .sv3-mine-tk .k { display: none; }
 #screen-merch .sv14 .sv3-mine-tk :is(.m, .go, small), #screen-merch .sv14 .sv3-mine-empty { font-size: 16px; }
@@ -117,7 +117,7 @@ html:has(#tk-test-banner) #screen-merch .sv14 .n14-head { padding-top: calc(48px
 #tk-layers .n14-detail .c14-ft { padding: 0 var(--gut) calc(16px + env(safe-area-inset-bottom,0px)); }
 #tk-layers .n14-detail .c14-tx { margin: 0 0 16px; padding: 12px 0 14px; border-width: 1px 0 0; border-color: var(--n14-line); }
 #tk-layers .n14-detail .r { align-items: center; }
-#tk-layers .n14-detail h1 { font: 500 clamp(21px,5.5vw,27px)/1.25 var(--n14-serif); text-align: right; }
+#tk-layers .n14-detail h1 { font: 400 clamp(21px,5.5vw,24px)/1.25 var(--n14-serif); text-align: right; }
 #tk-layers .n14-detail .d { font: 400 clamp(43px,12.5vw,57px)/1 var(--n14-roman); color: var(--n14-gold); letter-spacing: 0; }
 #tk-layers .n14-detail p { color: var(--n14-muted); font: 400 16px/1.5 var(--n14-sans); margin-top: 3px; text-wrap: pretty; }
 #tk-layers .n14-detail .n14-clock { color: var(--n14-ink); margin-top: 12px; }
@@ -162,7 +162,7 @@ body:has(#screen-merch.active .sv14, .c14h, .o14, .c14-tk, .ecpg-14) #tk-test-re
   border-left: 1px solid #77674d!important; font-size: 16px!important;
   min-height: 44px!important; padding: 0 10px!important;
 }
-#screen-merch .sv14 .sv3-divide { background: none!important; height: 0; border: 0; margin: 30px 0 0; }
+#screen-merch .sv14 .sv3-divide { background: none!important; height: 0; border: 0; margin: 0; }
 @media (max-width:389px) {
   #tk-layers .n14-detail .c14-top { top: calc(var(--st) + 3px); left: 6px; right: 6px; }
   #tk-layers .n14-detail .c14-top button { padding-inline: 7px; }
@@ -174,9 +174,7 @@ body:has(#screen-merch.active .sv14, .c14h, .o14, .c14-tk, .ecpg-14) #tk-test-re
   #tk-layers .n14-detail .n14-clock i { display: none; }
   #tk-layers .n14-detail .n14-clock span { display: block; }
 }
-@media (min-height:680px) and (orientation:portrait) {
-  #screen-merch .sv14 #sv3-tickets { min-height: min(850px,calc(100svh - 148px - env(safe-area-inset-bottom,0px))); }
-}
+
 @media (max-height:640px) {
   #screen-merch .sv14 .n14-portrait { height: 43vh; height: 43svh; }
   #screen-merch .sv14 #sv3-tickets .sv3-block-h { margin-bottom: 6px; }
@@ -486,4 +484,94 @@ body .p14 :is(.go,.w), body #p14-q .go { min-height: 48px; }
 @media (max-height:520px) {
   body #ecpg-sheet.ecpg-14 { border-radius: 0; max-height: 100dvh; padding-inline: max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right)); }
   body #ecpg-sheet.ecpg-14 .ecpg-pay:not(.pm-busy) { position: relative; }
+}
+
+/* Use the SHOP scrollport, including when the app sits in a phone frame on a tablet. */
+@supports (container-type:size) {
+  #screen-merch:has(.sv14) { container-type:size; container-name:concert-shop; }
+  #screen-merch .sv14 { --gut:clamp(16px,5.6cqi,32px); }
+}
+body:has(#screen-merch.active .sv14) :is(#b605-new,#__updDone) { visibility:hidden!important; pointer-events:none!important; }
+/* Keep the second section below the floating navigation while at scroll zero.
+   Deduct the real safe areas, owned-ticket shortcut and presale timer from artwork first. */
+#screen-merch .sv14 #sv3-tickets {
+  --extra: 0px; --timer: 0px; --safe: calc(env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px));
+  min-height: min(100svh,1020px); min-height:min(100cqh,1020px);
+}
+#screen-merch .sv14 #sv3-tickets.n14-owned { --extra: 60px; }
+#screen-merch .sv14 #sv3-tickets.n14-pre { --timer: 74px; }
+#screen-merch .sv14 .n14-portrait {
+  height: clamp(166px, calc(100svh - 326px - var(--safe) - var(--extra) - var(--timer)), 616px);
+  height: clamp(max(215px,61cqi), calc(100cqh - 316px - var(--safe) - var(--extra) - var(--timer)), 604px);
+  background-size: 108% auto; background-position: 46% 40%; background-color: #030303;
+}
+#screen-merch .sv14 .n14-portrait::after { background: linear-gradient(180deg,var(--n14-black), transparent 15%,transparent 63%,var(--n14-black)); }
+#screen-merch .sv14 .n14-wallet {
+  margin-top: 10px; border: 1px solid #7a6a50; background: #0e0d0c; border-radius: 14px;
+  color: var(--n14-gold); padding: 8px 18px; justify-content: space-between;
+  font-weight: 500; line-height: 1.5;
+}
+#screen-merch .sv14 .n14-wallet > span { font-size: 26px; }
+#screen-merch .sv14 :is(.sv3-block-h,.sv3-mine-hd h2,.sv3-bdm h2) { font-family:var(--n14-serif)!important; font-weight:400!important; }
+#screen-merch .sv14 :is(.sv3-bdm-it span,.sv3-bdm-it small,.sv3-bdm-sub span,.sv3-mine-empty,.sv3-mine-all,.sv3-mine-open,.sv3-mine span) {
+  font-size: 16px!important; line-height:1.5;
+}
+#screen-merch .sv14 .sv3-bdm-it { color: var(--n14-ink); background-color: #141413; border-color: #454038; }
+#screen-merch .sv14 .sv3-bdm-it img { filter: grayscale(1); }
+#screen-merch .sv14 .sv3-bdm-it :is(b,span) { text-wrap: pretty; }
+#screen-merch .sv14 .sv3-bdm-it :is(small,em) { color: var(--n14-gold); }
+#screen-merch .sv14 .sv3-bdm-it > small { white-space: normal; }
+#screen-merch .sv14 #sv3-tickets .sv3-cdb, #tk-layers .n14-detail .c14-cd {
+  display:flex; gap:2px; padding:4px 0; margin:6px 0 0;
+  background:none; color:var(--n14-gold); font-size:16px; width:100%; border:0;
+}
+#screen-merch .sv14 #sv3-tickets .sv3-cdb .cdb-r, #tk-layers .n14-detail .c14-cd .cdb-r {
+  display:flex; width:100%; gap:4px 12px; justify-content:center; flex-wrap:wrap;
+}
+#screen-merch .sv14 #sv3-tickets .sv3-cdb .cdb-x, #tk-layers .n14-detail .c14-cd .cdb-x {
+  display:inline-flex; gap:3px; align-items:baseline; flex-flow:row; flex:0 1 auto;
+  width:auto; height:auto; background:none; border:none; margin:0; padding:0;
+}
+:is(#screen-merch .sv14 #sv3-tickets .sv3-cdb,#tk-layers .n14-detail .c14-cd) :is(i,.cdb-l) {
+  font: 400 16px/1.4 var(--n14-sans)!important;
+}
+:is(#screen-merch .sv14 #sv3-tickets .sv3-cdb,#tk-layers .n14-detail .c14-cd) .cdb-x b {
+  font: 600 19px/1.45 var(--n14-sans)!important; font-variant-numeric:tabular-nums;
+}
+body:has(#screen-merch.active .sv14) #nav {
+  background:rgba(13,13,12,.95)!important; border-color:var(--n14-line)!important;
+}
+body:has(#screen-merch.active .sv14) #nav .navbtn:not(.active) { color:#c9c5bb!important; opacity:1; }
+body:has(#screen-merch.active .sv14) #nav .navbtn .navlbl {
+  font:500 16px/1.13 var(--n14-sans)!important; letter-spacing:.035em!important; color:inherit!important;
+  white-space:nowrap; text-align:center; height:auto;
+}
+body:has(#screen-merch.active .sv14) #nav .navbtn.active { color:#ebcd93!important; }
+@media (max-width:374px) {
+  body:has(#screen-merch.active .sv14) #nav .navbtn .navlbl { letter-spacing:0!important; }
+  #screen-merch .sv14 #sv3-tickets .sv3-cdb .cdb-r, #tk-layers .n14-detail .c14-cd .cdb-r { column-gap: 6px; }
+}
+#screen-merch .sv14 #sv3-tickets .sv3-block-h { font-size: clamp(24px,7.65cqi,36px)!important; }
+#screen-merch .sv14 .n14-when { font-size: clamp(17px,4.7cqi,21px); }
+#screen-merch .sv14 .n14-head > span { font-size: clamp(26px,7.3cqi,36px); }
+@container concert-shop (max-width:374px) {
+  #screen-merch .sv14 .n14-head > span { font-size:25px; }
+  #screen-merch .sv14 #sv3-tickets .n14-portrait { background-size:102% auto; background-position:48% 42%; }
+}
+@media (max-height:590px) and (orientation:landscape) and (min-width:560px) {
+  #screen-merch .sv14 .sv3-wrap { max-width: 940px; }
+  #screen-merch .sv14 .n14-main { display:grid;grid-template-columns:35% minmax(0,1fr);align-items:center;column-gap:3%; }
+  #screen-merch .sv14 .n14-portrait { margin:-8px -6px -8px calc(-1 * var(--gut));height:clamp(155px,53svh,267px);background-size:cover; }
+  #screen-merch .sv14 #sv3-tickets .sv3-block-h { font-size:clamp(20px,4.75cqi,26px)!important; }
+  #screen-merch .sv14 .n14-when { font-size:16px; letter-spacing:0; word-spacing:0; }
+  #screen-merch .sv14 #sv3-tickets .n14-action { font-size:16px; padding:8px 10px; margin-top:10px; }
+  #screen-merch .sv14 #sv3-tickets .n14-action svg { display:none; }
+  #screen-merch .sv14 .n14-head > span { font-size:21px; }
+  #screen-merch .sv14 .n14-venue { font-size:16px; }
+  #screen-merch .sv14 .n14-wallet { margin-left:auto;max-width:55%; }
+  #screen-merch .sv14 .n14-head, html:has(#tk-test-banner) #screen-merch .sv14 .n14-head { padding-top:calc(env(safe-area-inset-top) + 7px); }
+}
+@media (max-height:630px) and (orientation:portrait) {
+  #screen-merch .sv14 #sv3-tickets .n14-portrait { margin-top:-38px; }
+  #screen-merch .sv14 .n14-wallet { min-height:44px; margin-top:6px; padding:5px 14px; }
 }
