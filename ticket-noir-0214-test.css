@@ -491,7 +491,7 @@ body .p14 :is(.go,.w), body #p14-q .go { min-height: 48px; }
   #screen-merch:has(.sv14) { container-type:size; container-name:concert-shop; }
   #screen-merch .sv14 { --gut:clamp(16px,5.6cqi,32px); }
 }
-body:has(#screen-merch.active .sv14) :is(#b605-new,#__updDone) { visibility:hidden!important; pointer-events:none!important; }
+body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) :is(#b605-new,#__updDone) { visibility:hidden!important; pointer-events:none!important; }
 /* Keep the second section below the floating navigation while at scroll zero.
    Deduct the real safe areas, owned-ticket shortcut and presale timer from artwork first. */
 #screen-merch .sv14 #sv3-tickets {
@@ -538,17 +538,17 @@ body:has(#screen-merch.active .sv14) :is(#b605-new,#__updDone) { visibility:hidd
 :is(#screen-merch .sv14 #sv3-tickets .sv3-cdb,#tk-layers .n14-detail .c14-cd) .cdb-x b {
   font: 600 19px/1.45 var(--n14-sans)!important; font-variant-numeric:tabular-nums;
 }
-body:has(#screen-merch.active .sv14) #nav {
+body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav {
   background:rgba(13,13,12,.95)!important; border-color:var(--n14-line)!important;
 }
-body:has(#screen-merch.active .sv14) #nav .navbtn:not(.active) { color:#c9c5bb!important; opacity:1; }
-body:has(#screen-merch.active .sv14) #nav .navbtn .navlbl {
+body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn:not(.active) { color:#c9c5bb!important; opacity:1; }
+body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn .navlbl {
   font:500 16px/1.13 var(--n14-sans)!important; letter-spacing:.035em!important; color:inherit!important;
   white-space:nowrap; text-align:center; height:auto;
 }
-body:has(#screen-merch.active .sv14) #nav .navbtn.active { color:#ebcd93!important; }
+body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn.active { color:#ebcd93!important; }
 @media (max-width:374px) {
-  body:has(#screen-merch.active .sv14) #nav .navbtn .navlbl { letter-spacing:0!important; }
+  body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn .navlbl { letter-spacing:0!important; }
   #screen-merch .sv14 #sv3-tickets .sv3-cdb .cdb-r, #tk-layers .n14-detail .c14-cd .cdb-r { column-gap: 6px; }
 }
 #screen-merch .sv14 #sv3-tickets .sv3-block-h { font-size: clamp(24px,7.65cqi,36px)!important; }
@@ -587,3 +587,32 @@ body:has(#screen-merch.active .sv14) #nav .navbtn.active { color:#ebcd93!importa
 #screen-merch .sv14 .n14-main[data-act=n14-refresh] .n14-venue,
 #tk-layers .o14 [data-o=d]:has([data-act=n14-refresh]) .ht { color:var(--n14-gold); letter-spacing:0; }
 #screen-merch .sv14 .n14-main[aria-busy=true] { opacity:1; }
+
+/* The typographic plate sits underneath the opaque portrait. Text and QR access
+   do not depend on any remote image. No extra retry loop or new tracking. */
+#tk-layers .n14-detail .c14-pic { position:relative; }
+:is(#screen-merch .sv14 .n14-portrait, #tk-layers .n14-detail .c14-pic) > :is(.n14-image,.n14-plate) {
+  display: block; position: absolute; inset: 0; pointer-events:none;
+}
+:is(#screen-merch .sv14 .n14-portrait, #tk-layers .n14-detail .c14-pic) .n14-image {
+  background-position: inherit; background-size: inherit; background-repeat: no-repeat;
+}
+:is(#screen-merch .sv14, #tk-layers .n14-detail) .n14-plate {
+  container-type:size; color:var(--n14-gold);
+  background:radial-gradient(ellipse at center,#241c0f 0%,#100e0b 30%,#060605 60%);
+}
+:is(#screen-merch .sv14, #tk-layers .n14-detail) .n14-plate > span {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font:400 92px/1 var(--n14-roman); font-size:min(44cqi,45cqh); letter-spacing:-.065em;
+  font-variant-numeric: lining-nums; white-space:nowrap; text-align:center;
+}
+:is(#screen-merch .sv14, #tk-layers .n14-detail) .n14-plate sup {
+  font:italic 400 .29em/1 var(--n14-roman); vertical-align:top;position:relative;top:.33em;letter-spacing:0;
+}
+#tk-layers .n14-detail .n14-plate > span > span {
+  display:block;font:400 .215em/1.6 var(--n14-roman);letter-spacing:.1em;color:var(--n14-ink);
+}
+#tk-layers .n14-pass .ph { background-color:#141310; }
+#tk-layers .n14-pass.t-vvip .ph { background-color:#17130c; }
+#tk-layers .n14-pass.t-vip .ph { background-color:#1b1b1b; }
+#tk-layers .n14-pass.t-ga .ph { background-color:#272727; }
