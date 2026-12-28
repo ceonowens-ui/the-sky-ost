@@ -530,11 +530,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return !!owner && owner === S.session && version === n14Reads.account;
   }
   function n14ResetBuyer() {
+    n14Reads.review = null;
     n14Reads.account++; n14Reads.merchFailed = false;
     S.lastFetch = 0;
     S.heldOk = S.p14Ok = S.o14 = null;
     if (o14On()) {
-      S.buy.tSeen = S.buy.tOk = false;
+      S.buy.tSeen = S.buy.tOk = false; S.buy.n14ReadOnce = null;
       S.buy.n14OptOut = true;
       S.buy.nick = S.buy.phone = "";
       S.buy.n14Edited = {};
@@ -874,7 +875,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         c.focus(); return;
       }
       otpSet(null);
+      var buying = !S.session && o14On() && S.buy;
+      var seen = buying && n14SameRules(buying.n14ReadOnce, buyEvent(buying.evId));
       setSession(j.session, j.email);
+      if (seen && S.buy === buying) { buying.tSeen = true; buying.tOk = false; buying.n14ReadOnce = null; }
       hap(20);
       ok(j);
     });
@@ -4479,8 +4483,19 @@ function coverClockKey() {
   function refundBy(ev) { var d = ev && ev.startAt ? new Date(Date.parse(ev.startAt) - 10 * 864e5 + 8 * 3600e3) : null; return d && !isNaN(d) ? (d.getUTCMonth() + 1) + "/" + d.getUTCDate() : ""; }
   function refundFrom(ev) { var d = ev && ev.startAt ? new Date(Date.parse(ev.startAt) - 9 * 864e5 + 8 * 3600e3) : null; return d && !isNaN(d) ? (d.getUTCMonth() + 1) + "/" + d.getUTCDate() : ""; }   // B590：這天起不能退
   function termsFor(ev) { var d = refundBy(ev); return d ? C.terms.replace("演出日前 10 日前", "演出日前 10 日（" + d + "）前") : C.terms; }
+  function n14SameRules(note, ev) {
+    return !!(note && ev && note.event === ev.id && note.version === R14.v && note.en === sxEN() &&
+      note.identity === n14Reads.account && performance.now() < note.until && !document.hidden);
+  }
+  function n14ViewRules(ev) {
+    var note = { event: ev.id, version: R14.v, en: sxEN(), identity: n14Reads.account, until: performance.now() + 300000 };
+    n14Reads.review = null;
+    var page = r14Open(R14, false, function () {
+      if (page && page.__read && n14SameRules(note, ev)) n14Reads.review = note;
+    });
+  }
   function buyTermsSheet() {
-    var ev = buyEvent((S.buy || {}).evId) || buyEv(); if (!ev) return; if (is14(ev)) return r14Open(R14);
+    var ev = buyEvent((S.buy || {}).evId) || buyEv(); if (!ev) return; if (is14(ev)) return n14ViewRules(ev);
     sheet('<div class="tkb-terms"><div class="tk-eyebrow">Terms</div><h3>購票須知</h3>' + termsBodyHTML(ev) + '</div><button class="tk-btn p" data-sact="close">知道了</button>');
     var bx = sheetEl && sheetEl.querySelector(".tk-box"); if (bx) bx.classList.add("tkb-shbox");
   }
@@ -5404,6 +5419,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     S.buy.tq = Number.isSafeInteger(Number(o.tq)) && o.tq > 0 ? Number(o.tq) : 1;
     var same = S.o14 === o && T && T.key === o.tier && o.n14Offer === n14Quote(T, S.buy);
     S.buy.tSeen = !!(same && o.tSeen); S.buy.tOk = !!(same && o.tSeen && o.tOk);
+    if (n14SameRules(n14Reads.review, ev)) {
+      S.buy.tSeen = true;
+      if (!S.session) S.buy.n14ReadOnce = n14Reads.review;
+    }
+    n14Reads.review = null;
     S.buy.n14OptOut = !!o.n14OptOut; S.coNote = "";
     var b = S.buy, lo = lastOrder(ev.id), start = Date.now();
     var check = lo && S.p14Ok !== lo.no && Number(lo.end) - start > 20e3 && !n14Pending(ev.id) && n14Buyer(lo);
@@ -5982,12 +6002,13 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
       var d = v.target, sc = e.querySelector(".sc"); if (!d.open || !sc) return; var a = d.getBoundingClientRect(), s = sc.getBoundingClientRect(), y = Math.min(a.bottom - s.bottom + 12, a.top - s.top - 4);
       if (y > 0) try { sc.scrollBy({ top: y, behavior: "smooth" }); } catch (x) { sc.scrollTop += y; }
     }, true);
+    return e;
   }
   function r14Page(title, body, foot, done) {   /* 整頁視窗：購票須知、比較票種共用 */
     r14Css(); r14Shut(); var from = document.activeElement, e = document.createElement("div"), t0 = Date.now();
     e.className = "r14"; e.id = "r14"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-labelledby", "r14-h");
     e.innerHTML = '<header><h2 id="r14-h">' + esc(title) + '</h2><button type="button" class="x" data-r14 aria-label="' + o14L("關閉", "Close") + '">✕</button></header><div class="sc" tabindex="-1">' + body + '</div><footer>' + foot + '</footer>';
-    e.addEventListener("click", function (v) { if (v.target.closest("[data-r14]") && Date.now() - t0 > 400) r14Shut(); }); e.__done = done;   /* 連點兩下打開時，第二下剛好在「我看完了」上面：0.4 秒內不關 */
+    e.addEventListener("click", function (v) { if (v.target.closest("[data-r14]") && Date.now() - t0 > 400) { e.__read = !!v.target.closest("button.go[data-r14]"); r14Shut(); } }); e.__done = done;   /* 連點兩下打開時，第二下剛好在「我看完了」上面：0.4 秒內不關 */
     e.addEventListener("keydown", function (v) {
       if (v.key === "Escape") { v.stopPropagation(); return r14Shut(); }
       if (v.key !== "Tab") return; var f = e.querySelectorAll("button,summary"), a = f[0], z = f[f.length - 1];
