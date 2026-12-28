@@ -355,21 +355,31 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return null;
   }
   function ensureSession() {
-    if (!(C.demo && S.session)) { S.session = lsGet(K.sess); S.email = lsGet(K.email) || ""; }   // demo 自動登入的 session 不要被覆蓋掉
+    if (!(C.demo && S.session)) {
+      var session = lsGet(K.sess), email = lsGet(K.email) || "";
+      if (S.session && (S.session !== session || S.email && email && S.email !== email)) {
+        n14ResetBuyer();
+        S.tickets = []; S.out = []; S.photopass = []; S.morders = [];
+      }
+      S.session = session; S.email = email;
+    }
     if (S.session) { whoSoon(); return Promise.resolve(true); }
     var u = unlockCreds();
     if (!u) return Promise.resolve(false);
-    return api("/ticket/login", { email: u.email, code: u.code }).then(function (j) {
-      if (!j.ok) return false;
+    var account = n14Reads.account;
+    return n14Read("/ticket/login", { email: u.email, code: u.code }).then(function (j) {
+      if (account !== n14Reads.account || !j || !j.ok || !j.session) return false;
       setSession(j.session, j.email); return true;
     }).catch(function () { return false; });
   }
   function setSession(s, email) {
+    if (s !== S.session || email !== S.email) n14ResetBuyer();
     if (email !== S.email) { S.tickets = []; S.out = []; S.photopass = []; S.morders = []; }   /* B563T：換一個帳號登入 → 上一個帳號的票不留在畫面上 */
     mineDrop(); S.expired = false; S.stale = false; lsSet("tk:expired", null);   /* B563T：重新登入後，手機裡存的票重新抓；「登入已過期」的提醒收掉 */
     S.session = s; S.email = email; lsSet(K.sess, s); lsSet(K.email, email); lsSet("tk:loggedout", null); whoSoon();
   }
   function clearSession() {
+    n14ResetBuyer();
     S.out = []; S.photopass = []; S.morders = []; S.transfer = null; S.expired = false; S.stale = false; mineDrop(); lsSet("tk:expired", null); lsSet("tk:tr", null);   /* B563T：登出、登入過期 → 手機裡存的票和轉讓連結一起清掉 */
     S.coDraft = null; S.session = null; S.tickets = []; lsSet(K.sess, null); lsSet("tk:phone", null); lsSet("tk:me", null); lsSet("tk:nick", null); WHO.sv = null; if (S.buy) S.buy.nick = S.buy.phone = "";   // B347T：登出也清掉記住的手機；B387T：也清掉記住的姓名、地址
   }
@@ -408,19 +418,149 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       try { render(); } catch (e) {}
     }).catch(function () {});
   }
-  function loadEvents() { var t0 = Date.now(); return api("/ticket/events").then(function (j) { if (!j || !Array.isArray(j.events)) throw new Error("events"); S.evFail = false; clkSync(Number(j.now), t0); S.events = j.events.filter(is14).map(noTestTag); try { if (S.events.some(seatEv)) seatLoad(function () {}, true); } catch (e) {} ltPriceSync(); if (!C.demo) try { localStorage.setItem("tk:evs0214:" + C.api, JSON.stringify({ t: Date.now(), ev: S.events })); } catch (e) {} try { qSync(); } catch (e) {} }).catch(function () { S.evFail = true; clearTimeout(evAgainT); evAgainT = setTimeout(function () { if (S.evFail && evShown()) evReload(); }, 3000); }); }
   var evAgainT = 0;
-  function evCache() { if (C.demo) return; try { var o = JSON.parse(localStorage.getItem("tk:evs0214:" + C.api) || "null"); if (o && Array.isArray(o.ev) && o.ev.length && Date.now() - o.t < 7 * 864e5) S.events = o.ev; } catch (e) {} }   // B454T：上次看到的活動先顯示，後台回來再更新，不用每次等
+  /* A buyer can open the shop, switch apps and return while an earlier request
+     is still in flight. Apply the newest completed request for each resource.
+     Only a confirmed response may authorize a purchase. Cached passes stay readable. */
+  var n14Reads = { serial: 0, events: 0, mine: 0, merch: 0, account: 0, failed: 0 };
+  function n14Read(path, body) {
+    if (C.demo) return api(path, body);
+    var opts = { method: body ? "POST" : "GET", cache: "no-store" };
+    if (body) {
+      opts.headers = { "Content-Type": "text/plain;charset=UTF-8" };
+      opts.body = JSON.stringify(body);
+    }
+    return n14Request(path, opts, 8000).then(JSON.parse);
+  }
+  function n14Account(owner, version) {
+    return !!owner && owner === S.session && version === n14Reads.account;
+  }
+  function n14ResetBuyer() {
+    n14Reads.account++;
+    S.lastFetch = 0;
+    S.heldOk = S.p14Ok = S.o14 = null;
+    if (o14On()) {
+      S.buy.tSeen = S.buy.tOk = false;
+      S.buy.n14OptOut = true;
+      S.buy.nick = S.buy.phone = "";
+      var l = layerEl("checkout");
+      if (l) {
+        if (l.contains(document.activeElement)) document.activeElement.blur();
+        ["#tk-bnick", "#tk-bph"].forEach(function (id) { var f = l.querySelector(id); if (f) f.value = ""; });
+      }
+    }
+  }
+  function n14List(xs) {
+    return Array.isArray(xs) && xs.every(function (x) { return !!x && typeof x === "object" && !Array.isArray(x); });
+  }
+  function n14EventOK(ev) {
+    if (!is14(ev) || startMs(ev) == null || !n14List(ev.tiers) || !ev.tiers.length) return false;
+    var seen = Object.create(null);
+    return ev.tiers.every(function (t) {
+      if (["vvip", "vip", "ga"].indexOf(t.key) < 0 || seen[t.key]) return false;
+      seen[t.key] = true;
+      return typeof t.onSale === "boolean" && typeof t.productKey === "string" && !!t.productKey;
+    });
+  }
+  function n14EvState() {
+    return S.evFail ? "failed" : S.evHidden ? "hidden" : S.evSeen ? "" : "loading";
+  }
+  function n14EvSig() { return n14EvState() + JSON.stringify(S.events); }
+  function n14BuyBlock() {
+    if (C.demo) return "";
+    var issue = n14EvState();
+    if (issue === "failed") return o14L("暫時無法更新票況", "Availability could not be updated.");
+    if (issue === "hidden") return o14L("這場演唱會目前未開放購票", "Ticket sales are unavailable for this show.");
+    if (issue) return o14L("正在確認最新票況…", "Checking availability…");
+    if (S.session && S.stale) return o14L("無法確認已購張數，請重新整理", "Could not check your tickets. Please refresh.");
+    if (S.session && !S.lastFetch) return o14L("正在確認已購張數…", "Checking your tickets…");
+    return "";
+  }
+  function n14LoadAgain() {
+    clearTimeout(evAgainT);
+    var next = Math.min(30, 4 * Math.pow(2, Math.min(n14Reads.failed++, 3)));
+    evAgainT = setTimeout(function () { if (S.evFail && evShown()) evReload(); }, next * 1000);
+  }
+  function loadEvents() {
+    var t0 = Date.now(), seq = ++n14Reads.serial;
+    return n14Read("/ticket/events").then(function (j) {
+      if (seq < n14Reads.events) return;
+      if (!j || j.ok === false || !n14List(j.events)) throw new Error("events");
+      var list = j.events.filter(is14);
+      if (list.length > 1 || !list.every(n14EventOK)) throw new Error("event_shape");
+      n14Reads.events = seq;
+      S.evSeen = true;
+      S.evFail = false;
+      S.evHidden = !list.length;
+      clearTimeout(evAgainT);
+      n14Reads.failed = 0;
+      if (!list.length) return;
+      clkSync(Number(j.now), t0);
+      S.events = list.map(noTestTag);
+      if (o14On() && S.buy.tier && !o14Tier()) n14Review(S.buy);
+      if (S.events.some(seatEv)) seatLoad(function () {}, true);
+      ltPriceSync();
+      if (!C.demo) try { localStorage.setItem("tk:evs0214:" + C.api, JSON.stringify({ t: Date.now(), ev: S.events })); } catch (e) {}
+      try { qSync(); } catch (e) {}
+    }).catch(function () {
+      if (seq < n14Reads.events) return;
+      n14Reads.events = seq;
+      S.evFail = true;
+      n14LoadAgain();
+    });
+  }
+  function evCache() {
+    if (C.demo) return;
+    try {
+      var o = JSON.parse(localStorage.getItem("tk:evs0214:" + C.api) || "null");
+      var age = o && Date.now() - Number(o.t);
+      if (o && Array.isArray(o.ev) && o.ev.length === 1 && n14EventOK(o.ev[0]) && age >= 0 && age < 7 * 864e5) S.events = o.ev;
+    } catch (e) {}
+  }
+  function n14Refresh(button) {
+    if (S.n14Refreshing || o14Busy()) return;
+    S.n14Refreshing = true;
+    button.disabled = true;
+    var label = button.querySelector(".n14-action > span:first-child, .n14-next") || button;
+    var old = label.textContent;
+    label.textContent = o14L("正在更新…", "Refreshing…");
+    Promise.all([evReload(), loadMine(true)]).then(finish, finish);
+    function finish() {
+      S.n14Refreshing = false;
+      if (button.isConnected) {
+        button.disabled = false;
+        if (button.getAttribute("data-act") === "n14-refresh" && label.isConnected) label.textContent = old;
+      }
+      render();
+      if (o14On()) o14Sync(true);
+      if (n14BuyBlock()) toast(n14BuyBlock());
+    }
+  }
   /* B565T（CÉON 11/14）：按「更新票券」沒連上（或登入過期）就照實說，不說「票券已更新」 */
   function refreshTx() { var en = sxEN(); return S.stale || !S.session ? (en ? "No connection — tickets not updated." : "連不上網路，票券沒有更新。") : (en ? "Tickets updated" : "票券已更新"); }
   function loadMine(force) {
     if (!S.session) return Promise.resolve();
-    if (!force && Date.now() - S.lastFetch < 2500) return Promise.resolve();
-    return api("/ticket/mine", { session: S.session }).then(function (j) {
-      if (j && j.error === "no_session") { clearSession(); S.expired = true; lsSet("tk:expired", "1"); return; }   /* B563T：登入過期 → 清掉登入，畫面上說「登入已過期」，不是默默變成「還沒有票」 */
-      if (j && j.ok) { S.tickets = (j.tickets || []).map(function (t) { noTestTag(t.event); return t; }); S.out = j.transferredOut || []; S.photopass = j.photopass || []; S.email = j.email || S.email; S.lastFetch = Date.now(); S.stale = false; return mLoadMine().then(mineSave); }
-      S.stale = true;   /* B563T：後台回了別的（忙線、出錯）→ 先用手上的票 */
-    }).catch(function () { S.stale = true; });   /* B563T：連不上 → 留著上次的票，畫面上說明＋重試 */
+    if (!force && !S.stale && Date.now() - S.lastFetch < 2500) return Promise.resolve();
+    var owner = S.session, account = n14Reads.account, seq = ++n14Reads.serial;
+    var current = function () { return n14Account(owner, account) && seq >= n14Reads.mine; };
+    return n14Read("/ticket/mine", { session: owner }).then(function (j) {
+      if (!current()) return;
+      n14Reads.mine = seq;
+      if (j && j.error === "no_session") { clearSession(); S.expired = true; lsSet("tk:expired", "1"); return; }
+      if (!j || !j.ok || !n14List(j.tickets) ||
+          !j.tickets.every(function (t) { return !!t.id && !!t.eventId && typeof t.status === "string"; }) ||
+          j.email && S.email && String(j.email).trim().toLowerCase() !== String(S.email).trim().toLowerCase()) throw new Error("mine");
+      S.tickets = j.tickets.map(function (t) { noTestTag(t.event); return t; });
+      S.out = n14List(j.transferredOut) ? j.transferredOut : [];
+      S.photopass = n14List(j.photopass) ? j.photopass : [];
+      S.email = j.email || S.email;
+      S.lastFetch = Date.now();
+      S.stale = false;
+      mineSave();
+      return mLoadMine().then(function () { if (current()) mineSave(); });
+    }).catch(function () {
+      if (current()) { n14Reads.mine = seq; S.stale = true; }
+    });
   }
   /* B563T（開賣前檢查 11/14）：我的票存一份在這支手機（key 是 tk:mine:<後台>，綁這一次登入＋Email）。
      開 App 先顯示上次的票，後台回來再更新；場地收訊差、連不上時，票和入場 QR 照樣開得出來。換帳號、登出、登入過期都會清掉，不會看到別人的票 */
@@ -433,8 +573,13 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     S.expired = !!lsGet("tk:expired") && !lsGet(K.sess);
     try {
       var o = JSON.parse(localStorage.getItem(mineKey()) || "null"); if (!o) return;
-      if (!mineTail() || o.s !== mineTail() || !Array.isArray(o.tickets)) { mineDrop(); return; }
-      S.tickets = o.tickets; S.out = o.out || []; S.photopass = o.pp || []; S.morders = o.mo || [];
+      if (!mineTail() || o.s !== mineTail() || !n14List(o.tickets) ||
+          !o.tickets.every(function (t) { return !!t.id && !!t.eventId && typeof t.status === "string"; }) ||
+          o.e && lsGet(K.email) && String(o.e).toLowerCase() !== String(lsGet(K.email)).toLowerCase()) { mineDrop(); return; }
+      S.tickets = o.tickets;
+      S.out = n14List(o.out) ? o.out : [];
+      S.photopass = n14List(o.pp) ? o.pp : [];
+      S.morders = n14List(o.mo) ? o.mo : [];
     } catch (e) {}
   }
   function mineSig() { return S.tickets.map(function (t) { return [t.id, t.status, t.ver, t.qr || t.qrUsed || "", t.transferPending ? 1 : 0, t.expired ? 1 : 0].join("~"); }).join("|") + "#" + (S.out || []).length + "#" + (S.morders || []).map(function (o) { return o.tradeNo + (o.pickedAt ? 1 : 0) + o.status; }).join("|") + (S.stale ? "s" : "") + (S.session ? "" : "x"); }   // 票有沒有變（狀態、版本、QR、轉讓中）
@@ -993,7 +1138,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function n14OfferSnapshot(ev, b) {
     var t = o14Tier(), q = Number(b.tq || 1);
-    if (!n14TestApi() || !ev || !t || !S.session || b.n14Releasing || b.n14ReleaseNote || !b.tSeen || !b.tOk || !Number.isSafeInteger(q) ||
+    if (!n14TestApi() || n14BuyBlock() || !ev || !t || !S.session || b.n14Releasing || b.n14ReleaseNote || !b.tSeen || !b.tOk || !Number.isSafeInteger(q) ||
         q < 1 || !tierBuyable(ev, t) || q > o14Cap(ev, t) || b.n14Offer !== n14Quote(t, b)) return null;
     return { amount: coTotal(ev, t, b), qty: q, tier: b.tier, session: S.session };
   }
@@ -2082,7 +2227,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function evKind(ev) { if (is14(ev)) return { cls: "gold", lab: "CONCERT", dot: "" }; var n = String(ev && ev.name || ""); if (/生日/.test(n)) return { cls: "gold", lab: "BIRTHDAY", dot: "" }; if (/聽片|THE SKY/i.test(n)) return { cls: "pu", lab: "THE SKY", dot: "pu" }; return { cls: "gold", lab: "MEET", dot: "" }; }
   function refresh(force) {
     if (S.loading) return; S.loading = true; render();
-    var seen = JSON.stringify(S.events), evs = loadEvents().then(function () { if (JSON.stringify(S.events) !== seen) render(); evWatch(); });   // B454T：活動一回來就顯示，不等登入和我的票
+    var seen = n14EvSig(), evs = loadEvents().then(function () { if (n14EvSig() !== seen) render(); evWatch(); });   // B454T：活動一回來就顯示，不等登入和我的票
     ensureSession().then(function () { return Promise.all([evs, loadMine(force)]); })
       .then(function () { S.loading = false; render(); });
   }
@@ -2096,8 +2241,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function evFlush() { if (evDirty && evShown() && S.layers[S.layers.length - 1] === "checkout") { if (o14Sync(true)) { evDirty = false; if (S.layers.indexOf("buy") >= 0) renderLayer("buy"); } return; } var a = document.activeElement; if (!evDirty || !evShown() || (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))) return; evDirty = false; if (S.layers.length) renderLayer("buy"); else render(); }   // 購票頁開著就只重畫購票頁；SHOP 首頁在關掉上面那頁時本來就會重畫
   function evReload() {
     if (C.demo) return Promise.resolve();
-    var seen = JSON.stringify(S.events);
-    return loadEvents().then(function () { if (JSON.stringify(S.events) !== seen) evDirty = true; evFlush(); evWatch(); });
+    var seen = n14EvSig();
+    return loadEvents().then(function () { if (n14EvSig() !== seen) evDirty = true; evFlush(); evWatch(); });
   }
   function o14Top() { return o14On() && S.layers[S.layers.length - 1] === "checkout" && !document.hidden; }   /* B638T：選票頁開著 → 剩幾張、賣完沒有，約 16 秒更新一次；沒搶到在等的時候 8 秒一次；付款面板開著就不問 */
   function evNeed() { return (evPre() && evShown()) || (evDirty && !document.hidden) || o14Top(); }   // 還沒開賣而且正看著；或有新資料還沒畫上去
@@ -2398,7 +2543,13 @@ function render() {
     return prices.length ? Math.min.apply(null, prices) : 0;
   }
   function n14Home(ev, vt) {
-    var d = n14Date(ev), st = laState(ev), price = n14Price(ev), ready = !st.soldOut && !st.notOpen && price;
+    var issue = n14EvState(), found = !!ev;
+    if (!found) ev = { id: "meet-20270214", tiers: [] };
+    var d = found ? n14Date(ev) : {}, st = found && !issue ? laState(ev) : {};
+    var price = n14Price(ev), ready = found && !issue && !st.soldOut && !st.notOpen && price;
+    var desc = issue === "loading" ? o14L("正在載入場次…", "Loading event…") :
+      issue === "failed" ? o14L("暫時無法更新票況", "Availability is offline.") :
+      issue || !found ? o14L("目前未開放購票", "Sales unavailable.") : "";
     if (ready) {
       var offered = (ev.tiers || []).filter(function (t) { return o14Cap(ev, t) > 0 && tierBuyable(ev, t); });
       if (offered.length) price = n14Price({ tiers: offered });
@@ -2406,15 +2557,17 @@ function render() {
     }
     var mine = vt.filter(function (t) { return t.eventId === ev.id; });
     var cta = st.soldOut ? o14L("已售完 · 查看場次", "Sold out · Event info") : ready ? o14L("選票購買", "Get tickets") : o14L("查看票種", "View tickets");
+    if (desc) cta = issue === "loading" ? desc : o14L("重新整理票況", "Refresh availability");
     var when = [d.year, d.date].filter(Boolean).join(".") + "　" + d.day + "　" + d.time;
     var label = o14L("出道十年　首場演唱會", "First Solo Concert");
     return '<div class="sv3 sv14"><div class="sv3-wrap">' +
       '<section id="sv3-tickets" class="n14-hero' + (mine.length ? ' n14-owned' : '') + (st.notOpen && !st.soldOut ? ' n14-pre' : '') + '">' +
       '<div class="n14-head"><span>CHANCE</span>' + acctBtnHTML("n14-acct", sxEN()) + '</div>' +
-      '<button type="button" class="sv3-block n14-main" data-act="open-buy" data-ev="' + esc(ev.id) + '">' +
+      '<button type="button" class="sv3-block n14-main" data-act="' + (desc ? "n14-refresh" : "open-buy") + '" ' + (issue === "loading" ? 'disabled aria-busy="true" ' : "") + 'data-ev="' + esc(ev.id) + '">' +
       '<span class="n14-portrait" aria-hidden="true" style="background-image:url(' + esc(asset(C14.photo)) + ')"></span>' +
       '<span class="n14-info"><span class="sv3-block-h" role="heading" aria-level="1"><span class="n14-sr">CHANCE </span>' + label + '</span>' +
-      '<span class="n14-when">' + esc(when) + '</span><span class="n14-venue">' + esc(n14Place(ev)) + '</span>' +
+      (found ? '<span class="n14-when">' + esc(when) + '</span>' : '') +
+      '<span class="n14-venue">' + esc(desc && issue !== "loading" ? desc : found ? n14Place(ev) : "") + '</span>' +
       (st.notOpen && !st.soldOut ? cdBoxes("sv3-cdb") : "") +
       '<span class="sv3-go sv3-block-m n14-action' + (ready ? ' on' : '') + '">' +
         '<span>' + cta + '</span>' + (ready ? '<span class="n14-cost">' + (sxEN() ? "From " : "") + '<span class="num">' + nt(price) + '</span>' + (sxEN() ? "" : " 起") + '</span>' : "") +
@@ -2427,7 +2580,7 @@ function render() {
   }
 
 function referenceCoverHTML(vt, ev, cab, dropLine) {
-    if (is14(ev) && ticketsVisible()) return n14Home(ev, vt);
+    if ((!ev || is14(ev)) && ticketsVisible()) return n14Home(ev, vt);
     var proof = /[?&]shopcover=reference(?:&|$)/.test(location.search);
     var stat = S.loading && !S.tickets.length && !S.events.length ? '載入中…' : vt.length ? vt.length + ' 張有效票券' : '還沒有票';
     var eventLine = ev ? md(ev.startAt) + ' · ' + (ev.name || 'CHANCE') : S.loading ? '活動載入中…' : '新活動即將公布';
@@ -4353,14 +4506,16 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     c14Css();
     var st = laState(ev), d = n14Date(ev), pre = st.notOpen && !st.soldOut;
     var next = st.soldOut ? o14L("已售完 · 看票種", "Sold out · View") : pre ? o14L("先選票、填資料", "Plan ahead") : o14L("選擇票種", "Choose tickets");
+    var issue = n14EvState();
+    if (issue) next = o14L("更新票況", "Refresh");
     return '<div class="c14h n14-detail">' +
       '<div class="c14-top"><button type="button" data-act="back"><i aria-hidden="true">‹</i><span>' + o14L("返回", "Back") + '</span></button><button type="button" data-act="open-wallet"><span>' + o14L("我的票", "Tickets") + '</span>' + (n ? ' <b>' + n + '</b>' : '') + '</button></div>' +
       '<div class="c14-pic" role="img" aria-label="' + o14L("CHANCE 十週年演唱會主視覺", "CHANCE 10th anniversary portrait") + '" style="background-image:url(' + esc(asset(C14.hero)) + ')"></div>' +
       '<div class="c14-ft"><div class="c14-tx"><div class="r"><b class="d">' + esc(d.date) + '</b>' +
       '<h1><span class="n14-sr">CHANCE ' + esc(d.year || "") + ' </span>' + o14L('出道十年<br>首場演唱會', 'First Solo<br>Concert') + '</h1></div>' +
-      '<p class="n14-clock"><span>' + esc(d.day) + ' ' + esc(d.time) + '</span><i aria-hidden="true">·</i><span>' + esc(n14Place(ev)) + '</span></p><p>' + esc(c14Kinds(ev)) + '</p></div>' +
+      '<p class="n14-clock"><span>' + esc(d.day) + ' ' + esc(d.time) + '</span><i aria-hidden="true">·</i><span>' + esc(n14Place(ev)) + '</span></p><p>' + esc(issue ? n14BuyBlock() : c14Kinds(ev)) + '</p></div>' +
       (pre ? cdBoxes("c14-cd") : '') + '<div class="c14-bar"><button type="button" class="c14-know" data-act="buy-terms">' + o14L("購票須知", "Rules") + '</button>' +
-      '<button type="button" class="c14-go' + (st.soldOut ? " off" : "") + '" data-act="c14-open">' + next + '</button></div></div></div>';
+      '<button type="button" class="c14-go' + (st.soldOut ? " off" : "") + '" data-act="' + (issue ? "n14-refresh" : "c14-open") + '">' + next + '</button></div></div></div>';
   }
   function c14RulesSheet() {
     c14Css();
@@ -4504,6 +4659,9 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     } else if (b.n14ReleaseNote) {
       note = b.n14ReleaseNote;
       label = o14L("更新票況", "Refresh availability"); act = "n14-release-check";
+    } else if (n14BuyBlock()) {
+      note = n14BuyBlock();
+      act = "n14-refresh"; label = o14L("重新整理票況", "Refresh availability");
     } else if (o14Full(ev)) {
       note = o14L("已達每個帳號 5 張上限", "You have reached the 5-ticket limit");
       act = "open-wallet"; label = o14L("看我的票", "My tickets");
@@ -5550,6 +5708,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (o14On()) {
       if (S.buy.n14Releasing || S.buy.n14ReleaseNote || o14Busy() || S.layers[S.layers.length - 1] !== "checkout" || document.querySelector("#r14, #ecpg-sheet")) return;
       if (n14Pending(S.buy.evId)) return n14CheckSent(S.buy.evId);
+      if (n14BuyBlock()) { o14Sync(true); return; }
       var oT = o14Tier(), oE = buyEvent(S.buy.evId), order = S.buy;
       if (!oT || !oE || !tierBuyable(oE, oT) || o14Cap(oE, oT) < Number(order.tq || 1) ||
           order.n14Offer !== n14Quote(oT, order)) { o14Sync(true); return; }
@@ -5715,7 +5874,12 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   }
   function mLoadMine() {
     if (!S.session) return Promise.resolve();
-    return api("/ticket/merch/mine", { session: S.session }).then(function (j) { if (j && j.ok) S.morders = j.orders || []; }).catch(function () {});
+    var owner = S.session, account = n14Reads.account, seq = ++n14Reads.serial;
+    return n14Read("/ticket/merch/mine", { session: owner }).then(function (j) {
+      if (!n14Account(owner, account) || seq < n14Reads.merch) return;
+      n14Reads.merch = seq;
+      if (j && j.ok && n14List(j.orders)) S.morders = j.orders;
+    }).catch(function () {});
   }
   function mSel(o) { return o && o.mb && o.mh ? "bh" : o && o.mb ? "b" : o && o.mh ? "h" : ""; }
   /* B531T（CÉON 11/13，合作方確認）：1,880 元門票已含 6 號小卡 → 購票結帳頁只留加購「A3 海報組」（現場領、每張票 1 組）；「A3 海報組＋6 號小卡組合」限海外，只在 SHOP 單買、寄送地區不是台灣才能買 */
@@ -6643,6 +6807,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "noop") return;
     if (act === "merch-success-sound") { e.stopPropagation(); merchSuccessSound(); return; }
     if (act === "back") return back();
+    if (act === "n14-refresh") return n14Refresh(b);
     if (act === "profile") return acctOpen();
     if (act === "open-wallet") { S.tab = "up"; return openLayer("wallet"); }
     if (act === "open-now") { e.stopPropagation(); var nm = nextMine(); if (nm) openLayer("pass", { sel: nm.id }); else openLayer("wallet"); return; }   // B412T（CÉON 11/03）：從 SHOP 直接開票券，返回就回 SHOP（底下不再墊一層「我的票」，不用按兩次）
@@ -6807,6 +6972,9 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     } else refresh(false);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.session) loadMine(true).then(function () { render(); }); });
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") evReload(); });   /* B563T：回到 App 就重抓活動（沒登入也抓） */
+    window.addEventListener("online", function () {
+      if (!document.hidden && (S.evFail || S.stale)) refresh(true);
+    });
     /* B354T：從綠界回到 App（主畫面 App 的綠界頁是另一層，關掉後網址沒有 ?tkbought）→ 問一次付款完成了沒 */
     function resumePaying() {
       if (/[?&](tkbought|tkphoto|tkmerch|dcback|dcopen)=/.test(BOOT_QS) || S.paying) return;

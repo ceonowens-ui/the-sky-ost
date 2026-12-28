@@ -575,3 +575,15 @@ body:has(#screen-merch.active .sv14) #nav .navbtn.active { color:#ebcd93!importa
   #screen-merch .sv14 #sv3-tickets .n14-portrait { margin-top:-38px; }
   #screen-merch .sv14 .n14-wallet { min-height:44px; margin-top:6px; padding:5px 14px; }
 }
+
+#screen-merch .sv14 :is(.tk-mnote,.tk-mnote-b), .tk-layer :is(.tk-mnote,.tk-mnote-b) {
+  color: var(--n14-ink); background: var(--n14-panel); font-size: 16px; line-height: 1.5;
+  border-color: var(--n14-line);
+}
+#screen-merch .sv14 .tk-mnote-b, .tk-layer .tk-mnote-b {
+  font-weight:500; min-height:44px; padding:8px 12px;
+  color: var(--n14-gold); border: 1px solid #8c7754;
+}
+#screen-merch .sv14 .n14-main[data-act=n14-refresh] .n14-venue,
+#tk-layers .o14 [data-o=d]:has([data-act=n14-refresh]) .ht { color:var(--n14-gold); letter-spacing:0; }
+#screen-merch .sv14 .n14-main[aria-busy=true] { opacity:1; }
