@@ -2113,9 +2113,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       sub = kv(en ? "Order no." : "訂單編號", String(d.no)) + kv(en ? "Paid with" : "付款方式", pe.m || (en ? "Card" : "信用卡")) + ((nos || pe.seat) ? kv(en ? "Seat" : "座位", nos || pe.seat) : "") + kv(en ? "Amount" : "金額", nt(total)) + (mp ? kv(en ? "Includes merch" : "其中周邊", nt(mp), "s") : "") + kv(en ? "Status" : "狀態", en ? "Paid" : "已付款", "st");
     }   // B469T（CÉON 11/09）：訂單編號跟綠界一樣顯示完整，卡包本來就是完整
     var mailed = hasT ? !!(S.ost && S.ost.paid && S.ost.emailed && S.ost.eventId === d.evId) : !!d.emailed;
-    var h = '<div class="tk-sum-hd"><div class="tk-sum-ck" aria-hidden="true">' + (part ? '<div class="tk-spin"></div>' : '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>') + '</div>' +
+    var h = '<div class="tk-sum-hd' + (is14(d.evId) && hasT ? " n14-receipt" : "") + '"><div class="tk-sum-ck" aria-hidden="true">' + (part ? '<div class="tk-spin"></div>' : '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg>') + '</div>' +
       '<h2 id="tk-sum-h" tabindex="-1">' + (part ? (en ? "Paid — tickets on the way" : "付款成功，票券準備中") : is14(d.evId) && hasT ? o14L("購票成功，共 " + d.have + " 張", d.have > 1 ? "All set: " + d.have + " tickets" : "All set: 1 ticket") : hasT ? (en ? "We’re really going to meet." : "太好了，我們真的要見面了。") : (en ? "Purchase complete" : "購買成功")) + '</h2>' +
-      '<p>' + (part ? (en ? "No need to buy again. Tickets show up here as soon as they’re ready." : "不用重新購買，票一好就會出現在這裡。") : hasT ? (en ? "Your purchase is complete and your ticket is ready." : "購票完成，你的票已經準備好了。") : (en ? "Your purchase is complete" : "已完成 " + esc(evn) + " 的購買")) + '</p>' + (hasT && !part && sumDay(d.evId) ? '<p>' + (en ? "We can’t wait to spend " + sumDay(d.evId) + " with you." : sumDay(d.evId) + "，期待和你一起度過這一天。") + '</p>' : '') + '</div>';
+      (is14(d.evId) && hasT && !part ? '</div>' :
+       '<p>' + (part ? (en ? "No need to buy again. Tickets show up here as soon as they’re ready." : "不用重新購買，票一好就會出現在這裡。") : hasT ? (en ? "Your purchase is complete and your ticket is ready." : "購票完成，你的票已經準備好了。") : (en ? "Your purchase is complete" : "已完成 " + esc(evn) + " 的購買")) + '</p>' + (hasT && !part && sumDay(d.evId) ? '<p>' + (en ? "We can’t wait to spend " + sumDay(d.evId) + " with you." : sumDay(d.evId) + "，期待和你一起度過這一天。") + '</p>' : '') + '</div>');
     if (hasT) h += movedHTML(d.evId);
     var v2h = hasT ? sumV2(d) : ""; h += v2h;
     var foot = '<div class="tk-sum-foot"><button type="button" class="tkb-cta wide" data-act="' + (hasT ? "sum-tickets" : "sum-merch") + '">' + (hasT ? (en ? "View my tickets" : "查看我的票") : (en ? "View merch orders" : "查看周邊訂單")) + ' <i>›</i></button></div>', up14 = is14(d.evId) && !!v2h; if (up14) h += foot;   /* B638T：2/14 按鈕放在票的正下面，不用再往下捲兩頁 */
@@ -2964,6 +2965,10 @@ function myHomeHTML() {
     var evK = function (t) { return AW_ON ? awKey(awEv(t.eventId)) : t.eventId; };   // B429T：同場次跨訂單、跨舊 id 只放一張
     vt.filter(function (t) { var k = evK(t); if (seenEv[k]) return false; seenEv[k] = 1; return true; }).forEach(function (t) {
       var nEv = vt.filter(function (x) { return evK(x) === evK(t); }).length;
+      if (AW_ON && is14(t.eventId)) {
+        h += n14Index({ id: t.eventId, ev: awEv(t.eventId), shop: true });
+        return;
+      }
       var ev = Object.assign({}, eventById(t.eventId) || {}, t.event || {}), qr = isIn(t) || t.qr && qrUnlocked(ev);
       /* B560T（CÉON 11/13，Figma 選 A「票根」）：像一張實體票——左邊海報、右邊活動資訊，虛線撕開處寫張數和「出示 QR」；不在卡上放 QR（多張時會以為掃一次全部進場） */
       var wk = (function () { try { var d0 = new Date(ev.startAt); return isNaN(d0) ? "" : (sxEN() ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["日", "一", "二", "三", "四", "五", "六"])[new Date(d0.getTime() + 8 * 3600e3).getUTCDay()]; } catch (e) { return ""; } })();
@@ -3403,7 +3408,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
         if (waiting && !done && transfer !== live.length) state.push(o14L("QR 準備中", "QR pending"));
         var label = [name, count, done ? "" : hour].concat(state, action).filter(Boolean).join(" · ");
         return '<article class="aw-card n14-stub t-' + esc(k) + '" data-tier="' + esc(k) + '">' +
-          '<button type="button" class="cb-go" data-act="open-pass" data-id="' + esc(first.id) + '" aria-label="' + esc(label) + '">' +
+          '<button type="button" class="cb-go" data-act="' + (g.shop ? "open-mine-pass" : "open-pass") + '" data-id="' + esc(first.id) + '" aria-label="' + esc(label) + '">' +
           '<span class="n14-pic" style="background-image:url(' + esc(asset(img)) + ')"><span>CHANCE</span><b>' + esc(name) + '</b></span>' +
           '<span class="n14-index-meta"><span class="n14-count"><b>' + count + '</b>' +
           (done ? '' : '<span>' + esc(hour) + '</span>') +
@@ -5258,11 +5263,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var ev = buyEvent((S.buy || {}).evId) || buyEv(); if (!ev || !o14On() || o14Busy()) return; o14Css(); r14Css();
     var ts = ev.tiers || [], cell = function (v) { return v === 1 ? '<td><i class="y" role="img" aria-label="' + o14L("有", "Yes") + '">✓</i></td>' : v ? '<td>' + esc(o14L(v[0], v[1])) + '</td>' : '<td><i class="n" role="img" aria-label="' + o14L("沒有", "No") + '">—</i></td>'; };
     var row = function (h, g) { return '<tr><th scope="row">' + esc(h) + '</th>' + ts.map(g).join("") + '</tr>'; };
-    var e = r14Page(o14L("比較票種", "Compare tickets"), '<table class="c14-cmp"><thead><tr><td></td>' + ts.map(function (t) { return '<th scope="col"><b>' + esc(o14Name(t).replace(/ Standing$/, "")) + '</b><span>' + nt(t.price) + '</span></th>'; }).join("") + '</tr></thead><tbody>' +
+    var e = r14Page(o14L("比較票種", "Compare tickets"), '<table class="c14-cmp"><thead><tr><th scope="col" class="n14-unit">' + o14L("票價", "Price") + '<span>NT$</span></th>' + ts.map(function (t) { return '<th scope="col"><b>' + esc(o14Name(t).replace(/ Standing$/, "")) + '</b><span>' + nt(t.price).replace(/^NT\$\s*/, "") + '</span></th>'; }).join("") + '</tr></thead><tbody>' +
       row(o14L("進場", "Doors"), function (t) { return '<td>' + esc(t.key === "vvip" ? o14L("15:40 前到", "before 15:40") : c14Doors(t.key)) + '</td>'; }) +
       row(o14L("站的位置", "Where you stand"), function (t) { return '<td>' + esc(o14Spot(t.key)) + '</td>'; }) +
       C14.tab.map(function (r) { return row(o14L(r[0], r[1]), function (t) { return cell(r[2][t.key]); }); }).join("") +
-      row(o14L("張數", "Tickets"), function (t) { return '<td>' + esc(C14.tbd[t.key] ? o14L("待定", "TBA") : o14L(t.cap + " 張", String(t.cap))) + '</td>'; }) +
+      row(o14L("總名額", "Capacity"), function (t) { return '<td>' + esc(C14.tbd[t.key] ? o14L("待定", "TBA") : o14L(t.cap + " 張", String(t.cap))) + '</td>'; }) +
       '<tr class="pk"><th scope="row">' + o14L("選這一種", "Choose") + '</th>' + ts.map(function (t) { var no = n14Supply(ev, t).short; return '<td><button type="button" data-k="' + esc(t.key) + '" aria-label="' + esc(no || o14L("選", "Choose ") + o14Name(t)) + '"' + (no ? ' disabled' : '') + '>' + (no || o14L("選擇", "Choose")) + '</button></td>'; }).join("") + '</tr></tbody></table>' +
       '<p class="c14-cn">' + o14L("一對一 15:50 開始，可以和成晞拍照、簽名、聊天、握手。每人 60 秒，含換人約 10 秒。", "One-to-one starts at 15:50: photo, autograph, chat or handshake with Chance. 60 seconds each, including about 10 to change over.") + '</p><p class="c14-cn">' + o14L("全場站立，不選位，同一區先到先站。", "All standing, no seats. First come, first served in each area.") + '</p>',
       '<button type="button" class="go" data-r14>' + o14L("回到選票", "Back to tickets") + '</button>');
@@ -7298,7 +7303,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "sum-shop") { goShop(); back(); return; }
     if (act === "sum-rebuy") { var rid = S.sum && S.sum.evId; if (rid) landOn(function () { goShop(); buyConfirm(rid); }); return; }
     if (act === "sum-recheck") { sumWatch(true); return; }
-    if (act === "open-mine-pass") { e.stopPropagation(); var mt = ticketById(id); openLayer("pass", { sel: awUse() && mt ? (awLive(mt.eventId)[0] || mt).id : id }); return; }   // B359T：SHOP「我的票」→ 票券頁 → B413T（CÉON 11/03）：返回直接回 SHOP，底下不墊「我的票」
+    if (act === "open-mine-pass") { e.stopPropagation(); var mt = ticketById(id); openLayer("pass", { sel: awUse() && mt && !is14(mt.eventId) ? (awLive(mt.eventId)[0] || mt).id : id }); return; }   // B359T：SHOP「我的票」→ 票券頁 → B413T（CÉON 11/03）：返回直接回 SHOP，底下不墊「我的票」
     if (act === "open-wallet-merch") { e.stopPropagation(); return openLayer("wallet", { merch: true }); }
     if (act === "tab") { S.tab = b.getAttribute("data-tab"); renderLayer("wallet"); return; }
     if (act === "eremind") { e.stopPropagation(); var ev = eventById(b.getAttribute("data-ev")); preLogin(ev || { id: b.getAttribute("data-ev") }); return; }

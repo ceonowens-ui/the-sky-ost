@@ -635,38 +635,38 @@ body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn.active { c
 #tk-layers .aw .aw-seg button { font:500 17px/1.24 var(--n14-sans); color:var(--n14-muted); min-height:44px; height:auto; padding:8px 4px; border-radius:10px; }
 #tk-layers .aw .aw-seg button.on { color:#100e09; background:var(--n14-gold); font-weight:600; }
 #tk-layers .aw .aw-more { color:var(--n14-muted); min-height:48px; margin:16px auto; padding:10px; font:500 16px/1.4 var(--n14-sans); }
-#tk-layers .n14-index { width:100%; max-width:470px; margin:22px auto 0; font-variant-numeric:tabular-nums; }
-#tk-layers .n14-when p { margin:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; color:var(--n14-muted); font:400 16px/1.4 var(--n14-sans); }
-#tk-layers .n14-when p:first-child { font-size:18px; color:var(--n14-ink); margin-bottom:4px; }
-#tk-layers .n14-when b { font-weight:600; }
-#tk-layers .n14-index .n14-stub { position:relative; background:#121212; border:1px solid #434343; color:#fff; margin:14px 0 0; overflow:hidden; border-radius:17px; box-shadow:none; }
-#tk-layers .n14-index .n14-stub.t-vvip { background:#100e0b; border-color:#655236; }
-#tk-layers .n14-index .n14-stub.t-ga { background:#1c1c1d; }
-#tk-layers .n14-pic { position:relative; width:100%; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:18px; padding:5%; background-color:#0c0b0b; background-size:cover; background-position:100% 27%; min-height:clamp(155px,54vw,248px); }
-#tk-layers .n14-stub.t-vip .n14-pic { background-position:100% 46%; }
-#tk-layers .n14-pic span { font:400 clamp(22px,6vw,29px)/1.25 var(--n14-roman); letter-spacing:.04em; }
-#tk-layers .n14-pic b { max-width:46%; font:400 clamp(27px,7vw,32px)/1.17 var(--n14-serif); text-wrap:balance; }
-#tk-layers .n14-pic > * { position:relative; color:#fff; text-shadow:0 1px 5px #000; }
-#tk-layers .t-vvip .n14-pic b { color:#f4d18c; }
-#tk-layers .n14-index-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; column-gap:8px; row-gap:10px; border-top:1px dashed #58554f; padding:16px 5%; }
-#tk-layers .n14-index-meta .n14-count { display:grid; gap:3px; }
-#tk-layers .n14-index-meta b { font-weight:500; font-size:18px; letter-spacing:.01em; }
-#tk-layers .n14-index-meta .n14-count span, #tk-layers .n14-index-meta strong { color:#e4e0d9; font-weight:400; font-size:16px; }
-#tk-layers .n14-index-meta strong { color:var(--n14-gold); }
-#tk-layers .n14-index-meta .n14-cta { position:static; display:inline-flex; gap:6px; width:auto; align-items:center; justify-content:center; padding:12px 18px; min-height:48px; height:auto; color:#100d07; background:var(--n14-gold); font:600 17px/1.32 var(--n14-sans); border:0; border-radius:999px; }
-#tk-layers .n14-index-meta .n14-cta i { font:400 19px/1 var(--n14-sans); }
-#tk-layers .n14-index-meta .n14-cta.quiet { color:var(--n14-ink); border:1px solid #777; background:transparent; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index { width:100%; max-width:470px; margin:22px auto 0; font-variant-numeric:tabular-nums; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-when p { margin:0; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px; color:var(--n14-muted); font:400 16px/1.4 var(--n14-sans); }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-when p:first-child { font-size:18px; color:var(--n14-ink); margin-bottom:4px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-when b { font-weight:600; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub { position:relative; background:#121212; border:1px solid #434343; color:#fff; margin:14px 0 0; overflow:hidden; border-radius:17px; box-shadow:none; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub.t-vvip { background:#100e0b; border-color:#655236; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub.t-ga { background:#1c1c1d; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-pic { position:relative; width:100%; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; gap:18px; padding:5%; background-color:#0c0b0b; background-size:cover; background-position:100% 27%; min-height:clamp(155px,54vw,248px); }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-stub.t-vip .n14-pic { background-position:100% 46%; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-pic span { font:400 clamp(22px,6vw,29px)/1.25 var(--n14-roman); letter-spacing:.04em; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-pic b { max-width:46%; font:400 clamp(27px,7vw,32px)/1.17 var(--n14-serif); text-wrap:balance; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-pic > * { position:relative; color:#fff; text-shadow:0 1px 5px #000; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .t-vvip .n14-pic b { color:#f4d18c; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; column-gap:8px; row-gap:10px; border-top:1px dashed #58554f; padding:16px 5%; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-count { display:grid; gap:3px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta b { font-weight:500; font-size:18px; letter-spacing:.01em; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-count span, :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta strong { color:#e4e0d9; font-weight:400; font-size:16px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta strong { color:var(--n14-gold); }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-cta { position:static; display:inline-flex; gap:6px; width:auto; align-items:center; justify-content:center; padding:12px 18px; min-height:48px; height:auto; color:#100d07; background:var(--n14-gold); font:600 17px/1.32 var(--n14-sans); border:0; border-radius:999px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-cta i { font:400 19px/1 var(--n14-sans); }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-cta.quiet { color:var(--n14-ink); border:1px solid #777; background:transparent; }
 #tk-layers .aw-top .aw-logo::after { content:none; }
-#tk-layers .n14-stub .cb-go { display:block; position:static; text-align:left; white-space:normal; width:100%; height:auto; color:var(--n14-ink); border:0; padding:0; border-radius:inherit; background:transparent; }
-#tk-layers .n14-stub:focus-within { outline:2px solid var(--n14-gold); outline-offset:2px; }
-#tk-layers .n14-index.many .n14-pic { min-height:clamp(120px,39vw,185px); padding:4% 5%; }
-#tk-layers .n14-index.many .n14-index-meta { padding-block:12px; }
-#tk-layers .n14-index.many .n14-pic b { font-size:26px; }
-#tk-layers .n14-index.many .n14-stub.t-ga .n14-pic { background-position:100% 10%; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-stub .cb-go { display:block; position:static; text-align:left; white-space:normal; width:100%; height:auto; color:var(--n14-ink); border:0; padding:0; border-radius:inherit; background:transparent; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-stub:focus-within { outline:2px solid var(--n14-gold); outline-offset:2px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index.many .n14-pic { min-height:clamp(120px,39vw,185px); padding:4% 5%; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index.many .n14-index-meta { padding-block:12px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index.many .n14-pic b { font-size:26px; }
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index.many .n14-stub.t-ga .n14-pic { background-position:100% 10%; }
 @media(max-width:360px) {
-  #tk-layers .n14-index-meta .n14-cta { padding:12px; font-size:16px; }
-  #tk-layers .n14-pic b { font-size:24px; }
-  #tk-layers .n14-when p:first-child { font-size:16px; }
+  :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index-meta .n14-cta { padding:12px; font-size:16px; }
+  :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-pic b { font-size:24px; }
+  :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-when p:first-child { font-size:16px; }
 }
 body .tk-toast { background:#151411!important; color:var(--n14-ink)!important; border-color:#625536!important; font:500 16px/1.45 var(--n14-sans)!important; }
 #tk-layers .tk-layer[data-layer=wallet] .tk-empty { max-width:480px; margin:15px auto; padding:24px 16px; font:400 17px/1.65 var(--n14-sans); color:var(--n14-muted); border:1px solid var(--n14-line); border-radius:16px; background:var(--n14-panel); }
@@ -755,3 +755,88 @@ body .tk-toast { background:#151411!important; color:var(--n14-ink)!important; b
 #tk-layers :is(.o14,.c14h,.tk-layer:has(#tk-em)) ::selection, .o14-box ::selection {
   background: var(--n14-gold); color: #15120d;
 }
+
+/* Match the in-app wallet, SHOP and the completed order. */
+#screen-merch .sv14 #sv3-mine .n14-index {
+  margin-top: 14px;
+  text-align: left;
+  font: 400 17px/1.45 var(--n14-sans);
+}
+#screen-merch .sv14 #sv3-mine .n14-index .n14-stub {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 15px auto;
+}
+#screen-merch .sv14 #sv3-mine .n14-index button {
+  font: inherit;
+  scroll-margin-block: 80px 122px;
+}
+#screen-merch .sv14 #sv3-mine .n14-index :is(.n14-pic, .n14-index-meta) { box-sizing: border-box; }
+#screen-merch .sv14 #sv3-mine .n14-index .n14-when p { text-align: left; }
+#tk-layers .o14 .hd .lk { min-width: 46px; padding: 0 4px; min-height: 46px; }
+#tk-layers .aw.aw-pass .aw-back.tk-back { min-height: 46px!important; height:46px!important; padding-inline:12px; }
+#tk-layers #tk-login .tk-login-sum, #tk-layers #tk-login .tk-login-sum span,
+#tk-layers #tk-login .tk-login-hint {
+  color: var(--n14-muted)!important;
+  font-size: 16px!important;
+  line-height: 1.55!important;
+}
+#r14 .c14-cmp thead th span {
+  font-size: 16px!important;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+#tk-layers .tk-sum:has(.n14-receipt) {
+  background: var(--n14-black)!important;
+  color: var(--n14-ink);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px)!important;
+}
+html:has(#tk-test-banner) #tk-layers .tk-sum:has(.n14-receipt) {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 58px)!important;
+}
+#tk-layers .tk-sum .n14-receipt {
+  margin: 0 16px 16px;
+  padding: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  text-align: center;
+}
+#tk-layers .n14-receipt :is(.tk-sum-ck,.tk-sum-ck svg) { width: 32px!important; height: 32px!important; margin: 0!important; }
+#tk-layers .n14-receipt .tk-sum-ck { color: var(--n14-gold); }
+#tk-layers .n14-receipt #tk-sum-h { margin: 0; color: var(--n14-gold); font: 500 clamp(20px,5.2vw,24px)/1.4 var(--n14-serif); }
+#tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-row .tx span,.tk-sum-pd-r,.tk-sum-hd p,.tk-sum-sub,.tk-sum-next,.merch-success-sound) {
+  font-size: 16px!important; color: var(--n14-muted);
+}
+#tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-card,.tk-sum-pd) {
+  color: var(--n14-ink);
+  border-color: var(--n14-line);
+  background: var(--n14-panel);
+}
+#tk-layers .tk-sum:has(.n14-receipt) .tk-sum-foot .tkb-cta {
+  color: #15120d;
+  background: var(--n14-gold);
+  min-height: 52px;
+  border-radius: 13px;
+  font-size: 17px;
+}
+@media(max-width:360px) {
+  #r14 .c14-cmp thead th span { font-family: var(--n14-sans); letter-spacing: -.025em; }
+  #r14 .c14-cmp th, #r14 .c14-cmp td { padding-inline: 1px; }
+}
+#r14 .c14-cmp .n14-unit { text-align:left; font:500 16px/1.35 var(--n14-sans); }
+#r14 .c14-cmp .n14-unit span { display:block; }
+#r14 .c14-cmp th[scope="col"]:not(.n14-unit) span { letter-spacing:0; }
+#screen-merch #sv3-mine { scroll-margin-block-start: calc(env(safe-area-inset-top, 0px) + 54px); }
+#tk-layers .n14-receipt #tk-sum-h { letter-spacing: .02em; }
+@media (max-width:365px) {
+  html[lang^=en] #tk-layers .n14-pass .ph p { top: 6%; }
+  html[lang^=en] #tk-layers .n14-pass .ph b.en { bottom: 7%; }
+}
+
+#tk-layers .tk-sum:has(.n14-receipt) .tk-sum-v2 { margin-bottom: 0; }
+#tk-layers .tk-sum:has(.n14-receipt) .tk-sum-foot { margin-top: 0; padding-top: 14px; }
+#tk-layers .tk-sum:has(.n14-receipt) .tk-sum-foot .tkb-cta { margin-block: 0; }
