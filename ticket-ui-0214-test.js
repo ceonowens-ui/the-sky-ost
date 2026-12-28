@@ -552,7 +552,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var t0 = Date.now(), seq = ++n14Reads.serial;
     return n14Read("/ticket/events").then(function (j) {
       if (seq < n14Reads.events) return;
-      if (!j || j.ok === false || !n14List(j.events)) throw new Error("events");
+      if (!j || j.ok != null && j.ok !== true || j.error || !n14List(j.events)) throw new Error("events");
       var list = j.events.filter(is14);
       if (list.length > 1 || !list.every(n14EventOK)) throw new Error("event_shape");
       n14Reads.events = seq;
@@ -614,7 +614,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (!current()) return;
       n14Reads.mine = seq;
       if (j && j.error === "no_session") { clearSession(); n14ClosePrivate(true); S.expired = true; lsSet("tk:expired", "1"); return; }
-      if (!j || j.ok !== true || !n14List(j.tickets) ||
+      if (!j || j.ok !== true || j.error || !n14List(j.tickets) ||
           !j.tickets.every(function (t) { return !!t.id && !!t.eventId && typeof t.status === "string"; }) ||
           j.email && S.email && String(j.email).trim().toLowerCase() !== String(S.email).trim().toLowerCase()) throw new Error("mine");
       var previous = n14TicketView();
@@ -1412,15 +1412,32 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         q < 1 || !tierBuyable(ev, t) || q > o14Cap(ev, t) || b.n14Offer !== n14Quote(t, b)) return null;
     return Object.freeze({ amount: coTotal(ev, t, b), qty: q, tier: b.tier, title: o14Name(t), eventId: ev.id, session: S.session });
   }
-  function n14ReceiptOK(o, snap) {
-    return Number(o.amount) === snap.amount && Number.isSafeInteger(snap.amount) && snap.amount > 0 &&
-      (o.qty == null || Number(o.qty) === snap.qty) && (o.tier == null || o.tier === snap.tier);
+  function n14Count(x) {
+    if (typeof x !== "number" && (typeof x !== "string" || !/^[1-9][0-9]*$/.test(x))) return 0;
+    return Number.isSafeInteger(Number(x)) && Number(x) > 0 ? Number(x) : 0;
   }
-  function n14StageError(g, snap) {
+  function n14Fields(o, ref, no) {
+    return !!(o && typeof o === "object" && !Array.isArray(o) &&
+      (o.no == null || o.no === no) && (o.orderNo == null || o.orderNo === no) && (o.tradeNo == null || o.tradeNo === no) &&
+      (o.eventId == null || o.eventId === ref.eventId) && (o.evId == null || o.evId === ref.eventId) &&
+      (o.amount == null || n14Count(o.amount) === ref.amount) &&
+      (o.tq == null || n14Count(o.tq) === ref.qty) && (o.qty == null || n14Count(o.qty) === ref.qty) &&
+      (o.tier == null || o.tier === ref.tier));
+  }
+  function n14ReceiptOK(o, snap) {
+    return !!(o && n14Count(o.amount) === snap.amount && n14Count(snap.amount) && n14Fields(o, snap, o.no));
+  }
+  function n14StageError(j, snap) {
+    var g = j && j.ecpg;
     if (!g || g.server !== "Stage" || ECPG.sdk && ECPG.source !== "Stage")
       return o14L("已停止付款。這裡只開放綠界測試環境。", "Stopped. Only ECPay’s test environment is allowed here.");
-    if (!snap || !n14ReceiptOK(g, snap) || !n14CurrentSession() || snap.session !== S.session || typeof g.no !== "string" || !g.no.trim() ||
-        typeof g.token !== "string" || !g.token.trim() || g.holdLeft != null && (!Number.isFinite(Number(g.holdLeft)) || Number(g.holdLeft) <= 0))
+    if (!snap || j.ok !== true || j.error || g.error || j.paid != null && j.paid !== false ||
+        g.paid != null && g.paid !== false || g.payFailed || j.payFailed || g.ok != null && g.ok !== true ||
+        j.email != null && n14Identity(j.email) !== n14Identity(myEmail()) ||
+        g.email != null && n14Identity(g.email) !== n14Identity(myEmail()) ||
+        !n14Fields(j, snap, g.no) || !n14ReceiptOK(g, snap) || !n14CurrentSession() ||
+        snap.session !== S.session || typeof g.no !== "string" || !g.no.trim() ||
+        typeof g.token !== "string" || !g.token.trim() || g.holdLeft != null && !n14Count(g.holdLeft))
       return o14L("訂單資料和選票內容無法核對。尚未送出付款，請重新確認。", "Could not verify this order. No payment sent. Check your tickets.");
     return "";
   }
@@ -1811,7 +1828,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var onResult = function (r) {
         if (!current()) return;
         if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount, snap), "replaced"); }
-        if (!r || r.no && r.no !== g.no || r.amount != null && Number(r.amount) !== Number(g.amount)) return checkStatus();
+        if (!n14Fields(r, snap, g.no) || r.paid != null && typeof r.paid !== "boolean" ||
+            r.ok === false && (r.paid || r.threeD) || r.ok === true && (r.error || r.payFailed) ||
+            r.email != null && n14Identity(r.email) !== n14Identity(email) ||
+            r.order != null && (!n14Fields(r.order, snap, g.no) || r.order.paid !== r.paid)) return checkStatus();
         if (r.ok === false && /^(expired|soldout|dup|replaced)$/.test(r.error || "")) {
           n14ClearSent(g.no);
           sending = 0; p14End(r.error); return;
@@ -1966,7 +1986,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         var form = doc.querySelector("form"), stale = !liveNow();
         if (!form) { try { var j = JSON.parse(html); if (j && j.ok && j.ecpg) { if (stale) { staleOut({ querySelector: function () { return { value: j.ecpg.no }; } }); return; }
           if (test14) {
-            var why = n14StageError(j.ecpg, snap);
+            var why = n14StageError(j, snap);
             if (why) { bad(why); return; }
             j.ecpg.amount = snap.amount;
             if (Number.isFinite(Number(j.ecpg.holdLeft))) j.ecpg.holdLeft = Number(j.ecpg.holdLeft);
@@ -1992,7 +2012,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function unBack() {
     var u = myEmail() && unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || !S.session || S.paying || !is14(u.evId) || !window.skyBanner || /^(done|bought|checkout)$/.test(top || "")) return;
     apiT("/ticket/order", { no: u.no, email: u.email }, 7000).then(function (j) {
-      var o = j && j.ok && n14OrderReply(j.order, lastOrder(u.evId)), en = sxEN(), t = S.layers[S.layers.length - 1]; if (!o || !o.paid || (lastOrder(u.evId) || {}).no !== u.no || (unGet() || {}).no !== u.no || /^(done|bought|checkout)$/.test(t || "")) return;
+      var o = j && j.ok === true && !j.error && n14OrderReply(j.order, lastOrder(u.evId)), en = sxEN(), t = S.layers[S.layers.length - 1]; if (!o || !o.paid || (lastOrder(u.evId) || {}).no !== u.no || (unGet() || {}).no !== u.no || /^(done|bought|checkout)$/.test(t || "")) return;
       var bad = o.ticket === "failed" || o.dup || o.late, ok = !bad && o.ticket === "issued";
       window.skyBanner({ id: "tkback", icon: ok ? "ok" : "info", ms: 9000,
         title: bad ? (en ? "About your last payment" : "剛剛那筆付款有結果了") : ok ? (en ? "Your tickets are ready" : "你的票買好了") : (en ? "Payment received" : "付款成功，票準備中"),
@@ -2023,15 +2043,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function n14OrderReply(o, lo) {
     if (!lo || !is14(lo.evId)) return o;
-    if (!o || !n14SameOrder(lo) || o.payFailed != null && typeof o.payFailed !== "boolean" || typeof o.paid !== "boolean" || o.paid && o.payFailed ||
+    if (!o || Array.isArray(o) || o.error || o.ok != null && o.ok !== true || !n14SameOrder(lo) || o.payFailed != null && typeof o.payFailed !== "boolean" || typeof o.paid !== "boolean" || o.paid && o.payFailed ||
         o.email != null && n14Identity(o.email) !== n14Identity(lo.email) ||
         o.no != null && o.no !== lo.no || o.eventId != null && o.eventId !== lo.evId ||
         o.evId != null && o.evId !== lo.evId || o.orderNo != null && o.orderNo !== lo.no ||
         o.tradeNo != null && o.tradeNo !== lo.no ||
         o.ticketIds != null && !Array.isArray(o.ticketIds) ||
         o.tier && lo.tier && o.tier !== lo.tier ||
-        o.qty != null && Number(lo.tq || lo.qty) > 0 && Number(o.qty) !== Number(lo.tq || lo.qty) ||
-        o.amount != null && Number(lo.amt) > 0 && Number(o.amount) !== Number(lo.amt)) return null;
+        o.qty != null && Number(lo.tq || lo.qty) > 0 && n14Count(o.qty) !== Number(lo.tq || lo.qty) ||
+        o.amount != null && Number(lo.amt) > 0 && n14Count(o.amount) !== Number(lo.amt)) return null;
     return Object.assign({ eventId: lo.evId }, o);
   }
   function n14Purchased(lo, status, prior) {
@@ -2116,7 +2136,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function orderStatus(evId, ms) {   // B518T：加逾時（預設 7 秒），後台很慢時回 null
     var o = lastOrder(evId); if (C.demo || !o) return Promise.resolve(null);
     if (is14(evId) && !n14Buyer(o)) return Promise.resolve(null);
-    return apiT("/ticket/order", { no: o.no, email: o.email }, ms).then(function (j) { return j && j.ok && j.order ? n14OrderReply(j.order, o) : null; }).catch(function () { return null; });
+    return apiT("/ticket/order", { no: o.no, email: o.email }, ms).then(function (j) { return j && (is14(evId) ? j.ok === true && !j.error : j.ok) && j.order ? n14OrderReply(j.order, o) : null; }).catch(function () { return null; });
   }
   function payingText(kind, os) {   // 付款已確認（後台說的）才改字；沒確認就不動
     if (!os || !os.paid) return; if (document.querySelector(".tk-layer[data-layer=done] .p14")) return renderLayer("done");
@@ -7211,7 +7231,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function confirmPaid(o, onPaid, sure) {
     if (!sure && o.kind !== "merch" && !o.sent) {   // B465T：先不出畫面，背景問一次；沒付就直接回結帳頁，付了才走原本的確認
       S.confirming = o; var hadCo = S.layers.indexOf("checkout") >= 0;
-      return apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
+      return apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && (is14(o.evId) ? j.ok === true && !j.error : j.ok) && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
         if (S.confirming !== o) return;
         if (os && os.paid) { S.confirming = null; return onPaid(os); }
         if (os && os.payFailed) { S.confirming = null; o.failed = true; return unpaidSheet(o); }
@@ -7224,7 +7244,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     var rev = sheetRevision, t0 = Date.now();
     (function again() { setTimeout(function () {
       if (sheetRevision !== rev || S.confirming !== o) return;
-      apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && j.ok && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
+      apiT("/ticket/order", { no: o.no, email: o.email }).then(function (j) { return j && (is14(o.evId) ? j.ok === true && !j.error : j.ok) && j.order ? is14(o.evId) && o.kind === "ticket" ? n14OrderReply(j.order, o) : j.order : null; }).catch(function () { return null; }).then(function (os) {
         if (sheetRevision !== rev || S.confirming !== o) return;
         if (os && os.paid) { S.confirming = null; return onPaid(os); }
         if (os && os.payFailed) { S.confirming = null; o.failed = true; return unpaidSheet(o); }   // 綠界說失敗：馬上講，不用等 20 秒
