@@ -2928,7 +2928,7 @@ function dataNotice() {
       bought: ["購買結果", "Purchase result"], done: ["付款狀態", "Payment status"]
     };
     var title = titles[kind];
-    if (!title || !el.querySelector(".n14-detail,.o14,.n14-pass,.n14-index,.n14-receipt,.p14")) return;
+    if (!title || !(kind === "wallet" && document.querySelector(".sv14")) && !el.querySelector(".n14-detail,.o14,.n14-pass,.n14-index,.n14-receipt,.p14")) return;
     n14Dialog(el, o14L(title[0], title[1]));
   }
   function n14Dialog(el, label) {
@@ -2966,6 +2966,14 @@ function dataNotice() {
       var parent = S.layers.length ? layerEl(S.layers[S.layers.length - 1]) : document.querySelector("#screen-merch.active");
       if (!parent || from === parent) return;
       if (trigger && trigger.isConnected && parent.contains(trigger) && !trigger.disabled) return n14Focus(trigger);
+      if (trigger && (act === "open-pass" || act === "open-mine-pass")) {
+        var oldTier = trigger.closest(".n14-stub");
+        var same = Array.prototype.find.call(parent.querySelectorAll(".n14-stub .cb-go:not(:disabled)"), function (q) {
+          return q.dataset.act === act && (q.dataset.id === trigger.dataset.id ||
+            oldTier && q.closest(".n14-stub").dataset.tier === oldTier.dataset.tier);
+        });
+        if (same) { n14Focus(same); same.scrollIntoView({ block: "nearest" }); return; }
+      }
       var next = act && /^[a-z0-9-]+$/.test(act) && parent.querySelector('[data-act="' + act + '"]:not(:disabled)');
       n14Focus(next || parent.querySelector(".n14-main") || parent);
     });
@@ -3914,7 +3922,7 @@ function coverClockKey() {
   function passStep(d) {   // B407T：同一場的下一張／上一張
     var t = ticketById(S.sel); if (!t) return;
     var sibs = awUse() || AW_ON && is14(t.eventId) ? (isShown(t) ? awShow(t.eventId) : []) : sibsFor(t.eventId), i = sibs.map(function (x) { return x.id; }).indexOf(t.id), n = sibs[i + d];   // B410T：已轉讓的排在最後。B430T：只在可入場的票之間切換
-    if (!n) return; ++n14PassStep; S.sel = n.id; hap(6); renderLayer("pass");
+    if (!n) return; var restore = document.activeElement && document.activeElement.dataset.act === 'pass-step'; ++n14PassStep; S.sel = n.id; hap(6); renderLayer("pass"); n14PassTop(restore ? d : 0);
   }
   (function () {   // B407T：票券頁左右滑換票（只在同一場有多張時）
     var x0 = null, y0 = null;
@@ -3977,6 +3985,14 @@ function coverClockKey() {
     var pass = layerEl("pass");
     if (pass && !pass.classList.contains("out") && pass.querySelector(".n14-pass")) renderLayer("pass");
     if (qrIsOpen() && qrEl.__concert) qrPaint();
+  }
+  function n14PassTop(arrow) {
+    var l = layerEl("pass");
+    if (!l || !l.querySelector(".n14-pass")) return;
+    l.scrollTop = 0;
+    if (!arrow || qrIsOpen() || S.layers[S.layers.length - 1] !== "pass") return;
+    var target = l.querySelector('.aw-pg button:not(:disabled)[data-d="' + (arrow < 0 ? -1 : 1) + '"]');
+    n14Focus(target || l.querySelector(".aw-pg button:not(:disabled)") || l.querySelector(".aw-back"));
   }
   function v2List(evId) { return (AW_ON ? awShow(evId) : sibsFor(evId)).filter(qrOf); }
   function v2ZoomHTML() {
@@ -4079,7 +4095,7 @@ function coverClockKey() {
       });
       document.body.appendChild(qrEl);
     }
-    qrEl.__concert = is14((ticketById(id) || {}).eventId); qrEl.__turn = (qrEl.__turn || 0) + 1; qrEl.__from = document.activeElement;
+    qrEl.__concert = is14((ticketById(id) || {}).eventId); qrEl.__turn = (qrEl.__turn || 0) + 1; qrEl.__from = document.activeElement; qrEl.__start = S.sel;
     clearTimeout(qrEl._t); qrEl.classList.add("open"); qrPaint(); hap(6);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (qrEl.classList.contains("open")) qrEl.classList.add("in"); }); });
     /* B563T：卡片自己佔一筆瀏覽紀錄（層數照舊記現在這一層）→ 手機的「上一頁」只收卡片，下面的票券頁不會跟著關 */
@@ -4094,7 +4110,9 @@ function coverClockKey() {
     var done = function () {
       qrEl.classList.remove("open"); qrEl.querySelector(".qb").innerHTML = "";
       var l = layerEl(S.layers[S.layers.length - 1]);
-      var trg = qrEl.__from && qrEl.__from.isConnected ? qrEl.__from : l && l.querySelector(".n14-pass .c14-qr");
+      var moved = qrEl.__concert && qrEl.__start !== S.sel && l && l.dataset.layer === "pass";
+      if (moved) n14PassTop();
+      var trg = !moved && qrEl.__from && qrEl.__from.isConnected ? qrEl.__from : l && l.querySelector(".n14-pass .c14-qr");
       if (trg && qrEl.classList.contains("c14-q")) try { trg.focus({ preventScroll: true }); } catch (e) {}
       qrEl.__from = null;
     };
@@ -5441,7 +5459,8 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     }
     coWhoOpen();
     var field = nickCheck(name.value).err ? name : phone;
-    if (field.value.trim()) coCheck(field.id, true);
+    if (name.value.trim() || n14WasEdited("name")) coCheck(name.id, true);
+    if (phone.value.trim() || n14WasEdited("phone")) coCheck(phone.id, true);
     o14Jump(field);
   }
   function n14ResumeCheckout() {
@@ -7772,7 +7791,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "v2-zoom") { e.stopPropagation(); if (id) qrOpen(id); return; }   // B555T：同一頁滑上來，不再開新頁
     if (act === "v2-step") return v2Step(Number(b.getAttribute("data-d") || 0));
     if (act === "sum-step") { if (S.sum) { S.sum.ti = (Number(S.sum.ti) || 0) + Number(b.getAttribute("data-d") || 0); hap(6); renderLayer("bought"); } return; }
-    if (act === "pass-jump") { if (id && id !== S.sel) { ++n14PassStep; S.sel = id; hap(6); renderLayer("pass"); } return; }
+    if (act === "pass-jump") { if (id && id !== S.sel) { ++n14PassStep; S.sel = id; hap(6); renderLayer("pass"); n14PassTop(1); } return; }
     if (act === "sum-tickets") return sumGo("t");
     if (act === "sum-merch") return sumGo("m");
     if (act === "sum-shop") { goShop(); back(); return; }

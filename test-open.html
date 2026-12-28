@@ -250,7 +250,7 @@ html.n14-basic :is(.n14-index,.tk-qrs.c14-q,.aw-pass,.aw-top,.aw-seg) button {
 html.n14-basic .n14-index .cb-go { display:block;text-align:left;width:100%;padding:12px; }
 html.n14-basic .n14-index .aw-card { padding:0;margin:14px 0;height:auto; }
 html.n14-basic .n14-index .n14-pic { background:none!important; }
-html.n14-basic .n14-index .n14-pic>span,html.n14-basic .aw-pass .aw-sk {display:none}
+html.n14-basic .n14-index .n14-pic>span,html.n14-basic #tk-layers .aw-pass .aw-sk {display:none}
 html.n14-basic .n14-index :is(span,b,strong) { display:block;font-size:17px;color:#070707; }
 html.n14-basic .n14-index .n14-cta {margin-top:6px;}
 html.n14-basic .tk-qrs.c14-q .qx {position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;margin:0;}
@@ -262,15 +262,25 @@ html.n14-basic .n14-white canvas {display:block;width:80%;height:auto;image-rend
 html.n14-basic .n14-steps { display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0; }
 html.n14-basic .n14-steps button { font-size:28px;min-width:52px; }
 html.n14-basic .n14-steps button:disabled { background:#252420;color:#bbb; }
-html.n14-basic .aw-pass {padding:58px 0 0;position:relative;}
-html.n14-basic .aw-pass .aw-back {position:absolute;top:2px;left:0;height:44px;padding:0 8px;}
-html.n14-basic .aw-pass .aw-pg { position:absolute;top:2px;right:0;display:flex;align-items:center;margin:0;min-height:44px;width:66%;gap:4px; }
-html.n14-basic .aw-pass .aw-pg span { font-size:16px;flex:1;min-width:0;text-align:center;white-space:normal;color:white; }
-html.n14-basic .aw-pass .n14-pass .ph {height:100px;}
-html.n14-basic .aw-pass .n14-pass .ph p {display:none;}
-html.n14-basic .aw-pass .n14-pass .bd,html.n14-basic .aw-pass .n14-pass .st {padding:8px 10px;font-size:16px;}
-html.n14-basic .aw-pass .n14-pass .c14-qr {display:block;width:fit-content;padding:16px;background:white;margin:auto;}
-html.n14-basic .aw-pass .n14-pass .c14-qr canvas {display:block;width:min(55vw,31svh);height:auto;}
+html.n14-basic #tk-layers .aw-pass {padding:58px 0 0;position:relative;}
+html.n14-basic #tk-layers .aw-pass .aw-back {position:absolute;top:2px;left:0;height:44px;padding:0 8px;}
+html.n14-basic #tk-layers .aw-pass .aw-pg { position:absolute;top:2px;right:0;display:flex;align-items:center;margin:0;min-height:44px;width:66%;gap:4px; }
+html.n14-basic #tk-layers .aw-pass .aw-pg span { font-size:16px;flex:1;min-width:0;text-align:center;white-space:normal;color:white; }
+html.n14-basic #tk-layers .aw-pass .n14-pass .ph {height:90px;min-height:0; background-size:cover;background-position:right 18%;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .ph p {display:none;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .bd,html.n14-basic #tk-layers .aw-pass .n14-pass .st {padding:8px 10px;font-size:16px;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr {display:block;width:fit-content;padding:16px;background:white;margin:auto;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr canvas {display:block;width:min(55vw,31svh);height:auto;}
+html.n14-basic #tk-layers .aw-pass .n14-pass {margin:0 auto!important;}
+html.n14-basic #tk-layers .aw-pass .n14-day {display:flex;flex-wrap:wrap;gap:0 6px;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .ph b {left:12px;bottom:8px;font-size:22px;font-weight:500;}
+@media (max-height:480px) and (orientation:landscape) {
+  html.n14-basic #tk-layers .aw-pass .n14-pass {display:grid;grid-template-columns:1fr 1fr;}
+  html.n14-basic #tk-layers .aw-pass .n14-pass .st {grid-area:1/2/3/3;}
+  html.n14-basic .tk-qrs.c14-q .qb {max-width:740px;}
+  html.n14-basic .n14-zoom {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  html.n14-basic .n14-white {grid-column:1;grid-row:1/4;width:min(100%,75svh);}
+}
 </style>
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
