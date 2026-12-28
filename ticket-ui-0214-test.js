@@ -6142,7 +6142,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   }
 
   /* 付款畫面：只換外觀和提示 */
-  function p14Sum(evTier, q, amt) { return '<div class="p14-sum"><p>' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE: 10 years on") + '</p><div><b>' + esc(evTier + o14L(" × " + q + " 張", " × " + q)) + '</b><strong>' + nt(amt) + '</strong></div></div>'; }
+  function p14Sum(evTier, q, amt) { return '<div class="p14-sum"><p>' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE · First Solo Concert") + '</p><div><b>' + esc(evTier + o14L(" × " + q + " 張", " × " + q)) + '</b><strong>' + nt(amt) + '</strong></div></div>'; }
   function p14Order(b, ev, amt, snap) { if (snap) return p14Sum(snap.title, snap.qty, snap.amount); var T = (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]; return p14Sum(T ? o14Name(T) : "", T ? tQ(b, T) : 1, amt); }
   function n14Release(b, g, email) {
     var same = function () { var lo = lastOrder(b.evId); return n14Buyer(lo) && lo.no === g.no && lo.email === email; };
@@ -7546,7 +7546,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function unpaidLine(o) {   // B381T：這張窗要寫清楚是哪一筆、幾件、多少錢（不放 email 等個資）
     var en = sxEN(), qty = Math.max(1, Number(o.qty) || 1), amt = Number(o.amt) || 0, name = "", ev = buyEvent(o.evId) || eventById(o.evId) || {};
     if (o.kind === "merch") { var mi = mInfo(o.evId), rr = mi && o.code ? mResolve(mi, o.code) : null; name = o.label || (rr && rr.label) || (o.code ? mLbl(o.evId, o.code) : ""); if (!amt && rr) amt = Number(rr.price || 0) * qty; }
-    else { var tier = (ev.tiers || []).filter(function (t) { return t.key === o.tier; })[0] || (ev.tiers || [])[0]; name = is14(o.evId) ? o14L("CHANCE 出道十年 首場演唱會", "CHANCE: 10 years on") + " " + (tier ? o14Name(tier) : o14L("門票", "ticket")) : en ? ((/[\u3400-\u9fff]/.test(ev.name || "") ? (sxTr(String(ev.name || "").replace(/（[^）]*）/g, "")) || "") : (ev.name || "")) .replace(/^(?=.*[\u3400-\u9fff]).*$/, "CHANCE Birthday Party") || "CHANCE") + " " + (tier ? sxTr(tier.name).replace(/^(?=.*[\u3400-\u9fff]).*$/, "ticket") : "ticket") : (ev.name || "CHANCE") + " " + (tier ? tier.name : "門票");   /* B525T：英文版品名不夾中文（中文版不變） */ if (!amt && tier) amt = Number(tier.price || 0) * qty; if (o.mc) name += " ＋ " + mLbl(o.evId, o.mc) + (o.mq > 1 ? " × " + o.mq : ""); }   // B386T：有加購周邊要寫出來，金額用當時的合計
+    else { var tier = (ev.tiers || []).filter(function (t) { return t.key === o.tier; })[0] || (ev.tiers || [])[0]; name = is14(o.evId) ? o14L("CHANCE 出道十年 首場演唱會", "CHANCE · First Solo Concert") + " " + (tier ? o14Name(tier) : o14L("門票", "ticket")) : en ? ((/[\u3400-\u9fff]/.test(ev.name || "") ? (sxTr(String(ev.name || "").replace(/（[^）]*）/g, "")) || "") : (ev.name || "")) .replace(/^(?=.*[\u3400-\u9fff]).*$/, "CHANCE Birthday Party") || "CHANCE") + " " + (tier ? sxTr(tier.name).replace(/^(?=.*[\u3400-\u9fff]).*$/, "ticket") : "ticket") : (ev.name || "CHANCE") + " " + (tier ? tier.name : "門票");   /* B525T：英文版品名不夾中文（中文版不變） */ if (!amt && tier) amt = Number(tier.price || 0) * qty; if (o.mc) name += " ＋ " + mLbl(o.evId, o.mc) + (o.mq > 1 ? " × " + o.mq : ""); }   // B386T：有加購周邊要寫出來，金額用當時的合計
     if (!name) return "";
     return '<div class="tk-unpaid-ord"><b>' + esc(name) + (o.kind === "merch" || !o.mc ? ' × ' + qty : '') + '</b>' + (amt ? '<span>' + nt(amt) + '</span>' : '') + '</div>';
   }

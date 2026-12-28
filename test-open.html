@@ -16690,7 +16690,26 @@ body.sky-agree-on #a2tip{visibility:hidden}
         jumpTo(T("隱私", "Privacy"), sections[2] && sections[2].querySelector("h3"));
         note.insertBefore(shortcuts, note.firstChild);
         // Start at the ticket instructions where the full-rules shortcut stays visible.
-        if (ticketHeading && getComputedStyle(shortcuts).position === "sticky") align(ticketHeading);
+        function initialTerms() {
+          if (!note.isConnected) { released(); return; }
+          if (ticketHeading && getComputedStyle(shortcuts).position === "sticky") align(ticketHeading);
+          else note.scrollTop = 0;
+          currentSection();
+        }
+        var termsSize, listening = ["pointerdown", "touchstart", "wheel", "keydown", "click"];
+        function released() {
+          if (termsSize) termsSize.disconnect();
+          listening.forEach(function (event) { el.removeEventListener(event, released, true); });
+        }
+        initialTerms();
+        if (window.ResizeObserver) {
+          // Keep the initial heading in sight as fonts settle. Give scrolling
+          // and focus back to the user permanently on the first interaction.
+          termsSize = new ResizeObserver(initialTerms);
+          termsSize.observe(shortcuts);
+          if (sections[0]) termsSize.observe(sections[0]);
+          listening.forEach(function (event) { el.addEventListener(event, released, {capture:true, passive:true}); });
+        }
         note.addEventListener("scroll", currentSection, {passive:true});
         currentSection();
       }

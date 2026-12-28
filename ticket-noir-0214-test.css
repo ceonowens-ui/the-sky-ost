@@ -1133,3 +1133,49 @@ html.n14-reader #tk-layers .o14 :is(.ev,.hd,.qt,.ag,.wh) {overflow-wrap:anywhere
   html.n14-reader #tk-layers .n14-detail .c14-ft {max-height:none; width:100%; flex:0 0 auto; padding-top:14px;}
   html.n14-reader #tk-layers .n14-detail .c14-pic {flex:0 0 min(76svh,360px);min-height:160px;}
 }
+
+/* Provider frames keep their own styles. Allow the order and the amount
+   above the frame to use separate lines, including on small phones. */
+body #ecpg-sheet.ecpg-14 .ecpg-x {
+  display:grid; place-items:center; padding:0; line-height:1; align-self:center;
+}
+body #ecpg-sheet.ecpg-14 .ecpg-hd > div { min-width:0; overflow-wrap:anywhere; }
+body #ecpg-sheet.ecpg-14 .p14-sum div { flex-wrap:wrap; gap:4px 12px; }
+body #ecpg-sheet.ecpg-14 .p14-sum b {min-width:0; overflow-wrap:anywhere;}
+body #ecpg-sheet.ecpg-14 .p14-sum strong {margin-left:auto; max-width:100%;}
+html.n14-reader body :is(.ecpg-14,.p14) .p14-sum {padding:10px 12px;}
+html.n14-reader body :is(.ecpg-14,.p14) .p14-sum p {font-size:16px;line-height:1.36;text-wrap:balance;}
+html.n14-reader body :is(.ecpg-14,.p14) .p14-sum div {display:grid;grid-template-columns:minmax(0,1fr);margin-top:6px;}
+html.n14-reader body :is(.ecpg-14,.p14) .p14-sum strong {margin:0;white-space:normal;font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
+html.n14-reader body :is(.ecpg-14,.p14) .p14-sum b {font-size:17px;line-height:1.35;}
+html.n14-reader body #ecpg-sheet.ecpg-14 .ecpg-hd b {font-size:19px;line-height:1.28;}
+html.n14-reader body #ecpg-sheet.ecpg-14 .ecpg-hd {align-items:flex-start;gap:5px;}
+html.n14-reader body #ecpg-sheet.ecpg-14 .ecpg-x {align-self:flex-start;}
+html.n14-reader body #ecpg-sheet.ecpg-14 .ecpg-pay {position:relative; box-shadow:none;}
+html.n14-reader body #ecpg-sheet.ecpg-14 {scroll-padding-block:10px;}
+html.n14-reader body #ecpg-sheet.ecpg-14 :is(.ecpg-safe,.p14-hold,.p14-note,.p14-had) {overflow-wrap:anywhere;white-space:normal;line-height:1.4;}
+html.n14-reader body .p14 .sc h2 {text-wrap:balance;}
+html.n14-reader #tk-layers :is(.tk-sum,.aw-pass) .n14-pass .ph {
+  background-position:top right; background-repeat:no-repeat; background-size:100% auto;
+  padding:calc(63.334% + 10px) 5% 12px; min-height:0; height:auto;
+  justify-content:flex-start; gap:6px; box-sizing:border-box;
+}
+html.n14-reader #tk-layers :is(.tk-sum,.aw-pass) .n14-pass .ph :is(p,b,b.en) {
+  width:100%;max-width:100%;text-shadow:none;position:static;line-height:1.25;
+}
+html.n14-reader #tk-layers .n14-pass .ph p {font-size:16px;}
+html.n14-reader #tk-layers .n14-pass .ph p span:first-child {font-size:20px;letter-spacing:.02em;}
+html.n14-reader #tk-layers .n14-pass .ph :is(b,b.en) {font-size:21px;}
+html.n14-reader #tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-mail,.tk-sum-refund,.tk-sum-acts,.tk-sum-foot,.tk-sum-mail *) {
+  min-width:0; max-width:100%; overflow-wrap:anywhere; white-space:normal;
+}
+html.n14-reader #tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-foot,.tk-sum-acts) {
+  display:flex;flex-flow:column;justify-content:center;max-width:100%;
+}
+html.n14-reader #tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-foot,.tk-sum-acts) button {
+  box-sizing:border-box; min-width:0;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+  line-height:1.35; padding:9px 12px;
+}
+@media(orientation:landscape) and (max-height:520px) {
+  html.n14-reader #tk-layers .aw-pass .n14-pass .ph { align-self:flex-start; }
+}
