@@ -45,6 +45,30 @@
 <link id="apple-touch-icon" rel="apple-touch-icon" href="assets/images/icon-180.png">
 <link rel="manifest" href="manifest-skytest.webmanifest"><!-- B325T：iPhone 主畫面 App 要有 manifest 才能收推播（只有 test.html 有；沒設 start_url，加入主畫面照舊用當下網址） -->
 <style>html{background:#08060C}</style><!-- B478T：整頁最早就是黑底；頁面很大，開場出來之前 Safari 不會先閃白 -->
+<style>
+/* A ticket link must not paint the player while the rest of the app starts.
+   No waiting period is added. Remove the cover when the initial route is known. */
+html.n14-arriving {background-color:#060605}
+html.n14-arriving::before {
+  content:"CHANCE";position:fixed;inset:0;display:grid;place-items:center;z-index:2147483001;
+  background:#060605;color:#f2dfba;letter-spacing:.045em;font:400 clamp(28px,8vw,42px)/1.3 Didot,"Times New Roman",serif;
+}
+</style>
+<script>
+(function () {
+  if (!/[?&]concert=0214(?:&|$)/.test(location.search) ||
+      /[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search)) return;
+  var root = document.documentElement;
+  root.classList.add("n14-arriving");
+  function reveal() { root.classList.remove("n14-arriving"); }
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(reveal, 0); }, { once:true });
+  setTimeout(reveal,8000);
+  var poster=document.createElement("link");
+  poster.rel="preload";poster.as="image";poster.href="shop-assets/concert-0214/shop-portrait-test.jpg";
+  poster.setAttribute("fetchpriority","high");
+  document.head.appendChild(poster);
+})();
+</script>
 <script>/* CARD1（候選）：錢包卡連結 #skycard=<鑰匙>。整頁最早執行：讀進記憶體、立刻從網址拿掉（之後載入的統計程式、分享、加主畫面都看不到）；不寫進任何儲存。
    頁面已經開著、只換了 #（同一分頁再點一次卡）也要接得到：hashchange 時同樣先清網址，再通知 App（skycard 事件）。 */
 (function(){function grab(){try{var h=location.hash||"";if(h.indexOf("skycard=")<0)return null;var m=/(?:^#|&)skycard=(SC1\.[0-9a-f]{32}\.[0-9]{1,6}\.[0-9a-f]{64})(?=&|$)/.exec(h);
@@ -16266,7 +16290,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
    做法：PLAY 首屏穩定（load＋封面圖完成）後的 idle，用與 SHOP <img> 完全相同的相對網址預載＋解碼首屏 2 張主圖，
    並保留 Image 物件引用（留在記憶體快取，SHOP 重建 <img> 時直接命中）。省流量／2G 跳過；不碰音訊、封面、影片、票務 JS。 */
 (function ShopPrewarm() {
-  var URLS = ["shop-assets/concert-0214/shop-portrait-test.jpg", "shop-assets/concert-0214/hero.jpg", "shop-assets/cardpack-v1.webp"];
+  var URLS = ["shop-assets/concert-0214/shop-portrait-test.jpg", "shop-assets/concert-0214/hero.jpg?v=10c", "shop-assets/cardpack-v1.webp"];
   var keep = [], started = false;
   function skip() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;

@@ -5330,7 +5330,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
      ════════════════════════════════════════════════════════════════ */
   var C14 = {
     photo: "shop-assets/concert-0214/shop-portrait-test.jpg",   /* C1 · SHOP */
-    hero: "shop-assets/concert-0214/hero.jpg",         /* 主頁滿版照片（CÉON 12/25：B1 掌心選定版，標題已經在圖上） */
+    hero: "shop-assets/concert-0214/hero.jpg?v=10c",         /* 主頁滿版照片（CÉON 12/25：B1 掌心選定版，標題已經在圖上） */
     home: "shop-assets/concert-0214/home.jpg",         /* 選票頁小圖、門票上的照片 */
     tier: { vvip: "shop-assets/concert-0214/tier-vvip.jpg?v=2", vip: "shop-assets/concert-0214/front-silver-test.jpg", ga: "shop-assets/concert-0214/tier-ga.jpg?v=2" },   /* 買完的票，每種票一張照片（1200×760，人在右、左邊留黑放字）；選票和結帳不放照片 */
     title: ["出道十年", "首場演唱會"],
