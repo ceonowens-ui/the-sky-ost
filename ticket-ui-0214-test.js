@@ -3823,7 +3823,8 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   var C14 = {
     photo: "shop-assets/concert-0214/portrait.jpg",   /* 票面、SHOP 的照片 */
     hero: "shop-assets/concert-0214/hero.jpg",         /* 主頁滿版照片（CÉON 12/25：B1 掌心選定版，標題已經在圖上） */
-    home: "shop-assets/concert-0214/home.jpg",         /* 選票頁小圖、門票上的照片 */
+    home: "shop-assets/concert-0214/thumb.jpg",        /* 選票頁最上面的小圖 */
+    tier: { vvip: "shop-assets/concert-0214/tier-vvip.jpg", vip: "shop-assets/concert-0214/tier-vip.jpg", ga: "shop-assets/concert-0214/tier-ga.jpg" },   /* 三種票的票面照片（CÉON 12/28：先用黑白主視覺，之後換照片）。橫的 1200×760，人在右邊、左邊留黑放字 */
     title: ["出道十年", "首場演唱會"],
     /* 選票：三種票照同一個順序比；沒寫的就是「沒有」。文字｜小字 */
     cmp: [["和成晞一對一 60 秒", { vvip: "和成晞一對一 60 秒｜拍照、簽名、聊天、握手｜60 秒包含換人約 10 秒" }], ["看最後 10 分鐘試音", { vvip: "看最後 10 分鐘試音" }], ["特卡、海報", { vvip: "特卡基本款＋海報", vip: "特卡 2 張" }], ["散場和成晞擊掌", { vvip: "散場和成晞擊掌", vip: "散場和成晞擊掌" }], ["看整場演出", { vvip: "看整場演出", vip: "看整場演出", ga: "看整場演出" }], ["全場大合照", { vvip: "全場大合照", vip: "全場大合照", ga: "全場大合照" }]],
@@ -3895,10 +3896,11 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   function o14Sub(k) { return ({ vvip: o14L("一對一 60\u00a0秒", "1:1, 60\u00a0sec"), vip: o14L("散場擊掌", "High five"), ga: o14L("後區站立", "Standing") })[k] || ""; }
   function o14Spot(k) { return ({ vvip: o14L("舞台前方", "stage front"), vip: o14L("前區站立", "front area"), ga: o14L("後區站立", "back area") })[k] || ""; }
   function o14TiersHTML(ev, b) {
+    t14Css();
     return (ev.tiers || []).map(function (t) {
       var left = tierLeft(t), own = c14Own(ev, t), off = left === 0 || own, on = b.tier === t.key && !off, h = o14Held(ev);
       var note = left === 0 ? o14L("已售完", "Sold out") : o14Full(ev) ? o14L("已經買滿 5 張", "5-ticket limit reached") : own ? (ticketsFor(ev.id).some(function (x) { return x.tier === t.key; }) ? o14L("你已經有這張票了", "You already have this") : o14L("你已經買過了，每個帳號限 1 張", "You already bought one. 1 per account")) : t.free === 0 && !(h && h.tier === t.key) ? o14L("剩下的都有人在付款", "All on hold right now") : left <= 10 ? o14L("剩 " + left + " 張", left + " left") : "";
-      return '<button type="button" class="o14-t" role="radio" aria-checked="' + on + '" data-act="o14-tier" data-tier="' + esc(t.key) + '"' + (off ? ' disabled' : '') + '><i class="rd" aria-hidden="true"></i><span class="tx"><b>' + esc(o14Name(t)) + '</b><span>' + esc(c14Doors(t.key)) + o14L(" 進場 · ", " doors · ") + esc(o14Spot(t.key)) + '</span>' + (note ? '<em>' + esc(note) + '</em>' : '') + '</span><strong>' + nt(t.price) + '</strong><span class="has">' + o14L("包含 ", "Includes ") + (C14.has[t.key] || []).map(function (x) { return '<u>' + esc(o14L(x[0], x[1])) + '</u>'; }).join(o14L("、", ", ")) + '</span></button>';
+      return '<button type="button" class="o14-t t14 t-' + esc(t.key) + (sxEN() ? ' en' : '') + '" role="radio" aria-checked="' + on + '" data-act="o14-tier" data-tier="' + esc(t.key) + '"' + (off ? ' disabled' : '') + '><img src="' + esc(asset(C14.tier[t.key] || C14.hero)) + '" alt=""><span class="tx"><b>' + esc(o14Name(t)) + '<i class="rd" aria-hidden="true"></i></b><strong>' + nt(t.price) + '</strong><span>' + esc(c14Doors(t.key)) + o14L(" 進場 · ", " doors · ") + esc(o14Spot(t.key)) + '</span></span><span class="has">' + (note ? '<em>' + esc(note) + '</em>' : '') + (C14.has[t.key] || []).map(function (x) { return '<u>' + esc(o14L(x[0], x[1])) + '</u>'; }).join("") + '</span></button>';
     }).join("");
   }
   function o14QtyHTML(ev, T, b) {
@@ -4178,12 +4180,12 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     return i < 0 || L.length < 2 ? "" : o14L("第 " + (i + 1) + " 張／共 " + L.length + " 張", "Ticket " + (i + 1) + " of " + L.length);
   }
   function c14Card(t, ev) {
-    c14Css(); r14Css();
+    c14Css(); r14Css(); t14Css();
     var st = v2State(t, ev), ok = st.c === "ok", k = t.tier || "ga", d = tw(ev.startAt);
     if (st.c === "used" && qrOf(t)) ok = "in";
     var box = ok ? (ok === "in" ? '<b class="c14-in">' + esc(inTx(t)) + '</b>' : '') + '<button type="button" class="c14-qr' + (ok === "in" ? ' qr-in' : '') + '" data-act="v2-zoom" data-id="' + esc(t.id) + '" aria-label="' + o14L("放大入場 QR", "Enlarge entry QR") + '"><canvas data-v2="' + esc(t.id) + '" width="480" height="480"></canvas></button><p data-act="v2-zoom" data-id="' + esc(t.id) + '">' + (ok === "in" ? o14L("這張已經用過，不能再入場", "Already used for entry") : o14L("點一下放大，給工作人員掃描", "Tap to enlarge for staff to scan")) + '</p>'
       : '<div class="c14-st ' + st.c + '"><b>' + esc(st.b) + '</b>' + (st.s ? '<span>' + esc(st.s) + '</span>' : '') + '</div>';
-    return '<article class="tk-pass c14-tk is-' + (isIn(t) && qrOf(t) ? "in" : st.c) + '"><div class="ph"><img src="' + esc(asset(C14.home)) + '" alt=""></div><div class="bd"><p class="nm">' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE: 10 years on") + '</p><div class="tn"><b>' + esc(r14Tn(k, t.tierName)) + '</b><span>' + r14No(t) + '</span></div>' + r14KV([
+    return '<article class="tk-pass c14-tk t14 t-' + esc(k) + ' is-' + (isIn(t) && qrOf(t) ? "in" : st.c) + '"><div class="ph"><img src="' + esc(asset(C14.tier[k] || C14.hero)) + '" alt=""><p>' + o14L("CHANCE<br>出道十年<br>首場演唱會", "CHANCE<br>10 years on<br>First concert") + '</p><b>' + esc(r14Tn(k, t.tierName)) + '</b></div><div class="bd">' + (r14No(t) ? '<p class="no">' + r14No(t) + '</p>' : '') + r14KV([
       [o14L("日期", "Date"), d.getUTCFullYear() + "/" + md(ev.startAt) + (sxEN() ? "" : "（" + wk(ev.startAt).slice(-1) + "）")],
       [o14L("進場", "Doors"), k === "vvip" ? o14L("15:40 前到", "Before 15:40") : c14Doors(k)], [o14L("開演", "Show"), hm(ev.startAt)], [o14L("地點", "Venue"), ev.venue || ""], [o14L("票號", "Ticket no."), t.id]
     ]) + '</div><div class="st">' + box + '</div></article>';
@@ -4331,7 +4333,24 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
 @media (min-width:600px){.r14>*,.p14>*{width:100%;max-width:520px;margin:0 auto}}@media (max-height:700px){.p14 .em{width:84px;height:84px}.p14 h2{margin-top:14px;font-size:25px}.p14 .p14-sum{margin-top:16px}.r14 summary{padding:9px 0}}';
     document.head.appendChild(s);
   }
-  function c14Poster() { c14Css(); return '<img src="' + esc(asset(C14.photo)) + '" alt=""><div class="c14-pt"><span>CHANCE</span><b>出道十年 首場演唱會</b></div>'; }
+  function c14Poster() { c14Css(); t14Css(); return '<img class="t14-po" src="' + esc(asset(C14.hero)) + '" alt="CHANCE 出道十年 首場演唱會">'; }
+  /* 三種票的票面：黑白照片＋金、銀、灰三種字色 */
+  function t14Css() {
+    if (document.getElementById("t14-css")) return;
+    var s = document.createElement("style"); s.id = "t14-css";
+    s.textContent = '.t14{--m:#c9ced6;--m1:#fff;--m2:#aab1bc}.t14.t-vvip{--m:#e2c078;--m1:#fff0c9;--m2:#cfa251}.t14.t-ga{--m:#8f949c;--m1:#e4e6e9;--m2:#8f949c}\
+.o14 .ts{gap:10px}.o14 .o14-t.t14{--y:108px;position:relative;display:block;min-height:0;padding:0;border:0;border-radius:18px;background:#080808;color:#fff;overflow:hidden;box-shadow:none;-webkit-mask:radial-gradient(circle 9px at 0 var(--y),#0000 96%,#000),radial-gradient(circle 9px at 100% var(--y),#0000 96%,#000);-webkit-mask-composite:source-in;mask:radial-gradient(circle 9px at 0 var(--y),#0000 96%,#000),radial-gradient(circle 9px at 100% var(--y),#0000 96%,#000);mask-composite:intersect}\
+.o14 .o14-t.t14::after{content:"";position:absolute;inset:0;border:1px solid var(--m);border-radius:18px;opacity:.55;pointer-events:none}.o14 .o14-t.t14[aria-checked=true]::after{border-width:3px;opacity:1}.o14 .o14-t.t14:focus-visible::after{border:3px solid #6ea8ff;opacity:1}\
+.o14-t.t14>img{position:absolute;top:0;right:0;width:100%;height:108px;object-fit:cover;object-position:100% 50%}.o14-t.t14.t-vvip>img{object-position:100% 13%}.o14-t.t14.t-vip>img{object-position:100% 60%}\
+.o14-t.t14 .tx{position:relative;display:block;height:108px;padding:9px 18px 0}.o14-t.t14 .tx b{display:flex;align-items:center;gap:10px;font:700 26px/1.3 "Noto Serif TC","Songti TC",serif;color:var(--m1)}.o14-t.t14 .tx strong{display:block;font-size:21px;line-height:1.35;color:#fff}.o14-t.t14 .tx span{font-size:17px;line-height:1.45;color:#d9d9d9;text-shadow:0 0 6px #000}\
+.o14-t.t14.en .tx b{font-size:20px;line-height:34px;gap:8px;text-shadow:0 0 8px #000}.o14-t.t14 .rd{width:26px;height:26px;border:2px solid var(--m);background:#0009}.o14-t.t14[aria-checked=true] .rd{border-color:var(--m);background:var(--m)}.o14-t.t14[aria-checked=true] .rd::after{border-color:#111}\
+.o14-t.t14 .has{position:relative;display:flex;flex-wrap:wrap;gap:2px 14px;padding:8px 18px 9px;background:#161616;font-size:17px;line-height:1.5;color:#f1f1f1}.o14-t.t14 .has::before{content:"";position:absolute;left:14px;right:14px;top:-1px;border-top:2px dashed #ffffff4d}.o14-t.t14 .has em{flex:0 0 100%;font-style:normal;font-weight:700;color:#ffb4a8}\
+.o14 .o14-t.t14[disabled]{background:#080808;opacity:1}.o14-t.t14[disabled] :is(img,.tx,u){opacity:.45}.o14-t.t14[disabled] .rd{visibility:hidden}\
+#tk-layers .c14-tk.t14{background:#0b0b0c!important;color:#fff!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--m) 60%,#0000)}.c14-tk.t14 .ph{height:210px;background:#080808}.c14-tk.t14 .ph img{object-position:100% 50%}.c14-tk.t14.t-vip .ph img{object-position:100% 70%}.c14-tk.t14 .ph p,.c14-tk.t14 .ph b{position:absolute;z-index:1;left:20px;margin:0}.c14-tk.t14 .ph p{top:20px;font:500 18px/1.5 "Noto Serif TC","Songti TC",serif;color:#eee}.c14-tk.t14 .ph b{bottom:14px;font:700 38px/1.25 "Noto Serif TC","Songti TC",serif;color:var(--m1)}\
+.c14-tk.t14 .bd{position:relative;border-top:2px dashed #ffffff4d!important}.c14-tk.t14 .bd .no{margin:0;padding-bottom:10px;font-size:18px;font-weight:600;color:var(--m1)}.c14-tk.t14 .r14-kv div{border-color:#ffffff2e!important}.c14-tk.t14 .r14-kv :is(dt,div>span:first-child){color:#c4c4c4!important}.c14-tk.t14 .r14-kv :is(dd,b){color:#fff!important}.c14-tk.t14 .c14-qr{background:#fff}.c14-tk.t14 .st p{color:#d6d6d6}\
+.aw-cb .cb-ph.c14-ph:has(.t14-po){aspect-ratio:1/1.08}.aw-cb .cb-ph.c14-ph .t14-po{object-position:50% 20%}.c14-ph:has(.t14-po)::after{display:none}';
+    document.head.appendChild(s);
+  }
   function c14Css() {
     if (document.getElementById("c14-css")) return;
     var s = document.createElement("style"); s.id = "c14-css";
