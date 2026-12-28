@@ -730,7 +730,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         msg(I.m, o14L("帳號已變更，請重新開啟", "Account changed. Reopen to continue."));
         return false;
       }
-      return em === el.value.trim().toLowerCase() && (!checking || data.otp === code.value.trim());
+      return n14RestoreGate(el, em, I.m) && em === el.value.trim().toLowerCase() && (!checking || data.otp === code.value.trim());
     }
     n14Read(path, data).then(function (j) {
       if (current()) receive(j || {});
@@ -750,6 +750,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     el.removeAttribute("aria-invalid");
         var sug = force ? "" : emSuggest(em);
     if (sug) { var bx = $(I.m); if (bx) { bx.className = "tk-msg"; bx.innerHTML = o14L("是不是 ", "Did you mean ") + '<b>' + esc(sug) + '</b>' + o14L("？", "?") + '<span class="tk-emfix"><button type="button" class="tk-btn s" data-otp="fix" data-em="' + esc(sug) + '">' + o14L("改成這個", "Use this") + '</button><button type="button" class="tk-btn g s" data-otp="keep">' + o14L("沒錯，用我打的", "No, keep mine") + '</button></span>'; } return; }
+    if (!n14RestoreGate(el, em, I.m)) return;
     el.value = em;
     lsSet(K.email, em);
     n14Challenge(I, em, "/ticket/otp", { email: em, lang: sxEN() ? "en" : "zh" }, function (j) {
@@ -773,6 +774,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       msg(I.m, o14L("請填信裡的 6 位數驗證碼", "Enter the 6 digits from the email."));
       c.focus(); return;
     }
+    if (!n14RestoreGate(el, em, I.m)) return;
     n14Challenge(I, em, "/ticket/login", { email: em, otp: otp }, function (j) {
       if (j.ok !== true || typeof j.session !== "string" || !j.session.trim() ||
           !em || typeof j.email !== "string" || j.email.trim().toLowerCase() !== em) {
@@ -1051,6 +1053,85 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (window.__skySplashGo) window.__skySplashGo();   // B469T：等待底已經蓋上，開場畫面可以收了
     if (!c) { c = document.createElement("div"); c.id = "tk-paycover"; c.className = "tk-sum-cover tk-paycover"; c.innerHTML = '';   /* B465T（CÉON 11/08）：從綠界回來不出現任何確認畫面，只擋住半秒避免畫面閃 */ document.body.appendChild(c); }
     payCoverT = setTimeout(function () { payCover(false); }, 45000);   // 保險：任何情況都不把人關在等待畫面
+  }
+  /* Bank return with no signed-in session. The return URL alone cannot
+     restore access. Check the order before asking for a single-use claim.
+     Never send an email or repeat a payment on page load. */
+  function n14RestoreActive(lo, version) {
+    var now = lastOrder(lo.evId);
+    return !S.session && !lsGet(K.sess) && version === n14Reads.account && n14SameOrder(lo) &&
+      now && now.ck === lo.ck && now.amt === lo.amt && now.tier === lo.tier && now.tq === lo.tq;
+  }
+  function n14RestoreLogin(lo, kind) {
+    var title = o14L("登入查看這筆訂單", "Sign in to view this order");
+    var note = o14L("請輸入原購票信箱。登入後可確認付款和票券，請勿重複付款。",
+      "Use the original purchase email to check the payment and tickets. Please don’t pay again.");
+    payCover(false);
+    sheet('<h3>' + title + '</h3>' + loginPartHTML(o14L("確認訂單", "Check order"), note) +
+      '<button type="button" class="tk-btn g" data-sact="close">' + o14L("稍後再查", "Check later") + '</button>');
+    o14Css(); o14Light();
+    var input = $("#tk-em2");
+    input.__n14Order = { pin: lo, version: n14Reads.account };
+    input.value = "";
+    bindLogin2(function () {
+      closeSheet();
+      if (!n14SameOrder(lo)) return n14ReturnToWallet();
+      awaitPurchase(lo.evId, kind, lo.t);
+    }, n14Identity(lo.email));
+  }
+  function n14RestoreGate(el, em, message) {
+    var expected = el.__n14Order;
+    if (!expected) return true;
+    if (!n14RestoreActive(expected.pin, expected.version)) {
+      n14ReturnToWallet();
+      return false;
+    }
+    if (n14Identity(expected.pin.email) === em) return true;
+    msg(message, o14L("請使用原購票信箱", "Please use the original purchase email."));
+    el.setAttribute("aria-invalid", "true"); el.focus();
+    return false;
+  }
+  function n14Restore(lo, kind) {
+    var version = n14Reads.account;
+    if (!lo || !n14RestoreActive(lo, version)) return n14ReturnToWallet();
+    if (!lo.ck || typeof lo.ck !== "string") return n14RestoreLogin(lo, kind);
+    payCover(false);
+    sheet('<h3 role="status">' + o14L("正在確認付款", "Checking payment") + '</h3>' +
+      '<div class="tk-hint">' + o14L("請稍候，不用再付一次。", "Please wait. Don’t pay again.") + '</div>' +
+      '<button type="button" class="tk-btn g" data-sact="close">' + o14L("稍後再查", "Check later") + '</button>');
+    o14Css(); o14Light();
+    var rev = sheetRevision;
+    function active() {
+      if (rev !== sheetRevision || !sheetEl || !sheetEl.classList.contains("show")) return false;
+      if (n14RestoreActive(lo, version)) return true;
+      n14ReturnToWallet();
+      return false;
+    }
+    function fallback() { if (active()) n14RestoreLogin(lo, kind); }
+    n14Read("/ticket/order", { no: lo.no, email: lo.email }).then(function (j) {
+      if (!active()) return;
+      var status = j && j.ok === true && n14OrderReply(j.order, lo);
+      if (!status || !status.paid || status.late || status.dup) return fallback();
+      n14Read("/ticket/claim-order", { no: lo.no, email: lo.email, key: lo.ck }).then(function (r) {
+        if (!active()) return;
+        function consistent(details) {
+          if (!details || typeof details !== "object" || Array.isArray(details)) return false;
+          var proof = n14OrderReply(Object.assign({ paid: true }, details), lo);
+          return !!(proof && proof.paid && !proof.dup && !proof.late);
+        }
+        if (!n14ProfileMatches(r, n14Identity(lo.email)) || typeof r.session !== "string" || !r.session.trim() ||
+            !consistent(r) || r.order != null && !consistent(r.order)) return fallback();
+        var saved = lastOrder(lo.evId);
+        delete saved.ck; lsSet("tk:lastorder", JSON.stringify(saved));
+        try {
+          var pending = JSON.parse(lsGet("tk:pending") || "null");
+          if (pending && pending.no === lo.no) lsSet("tk:pending", null);
+        } catch (e) {}
+        setSession(r.session, r.email);
+        closeSheet();
+        awaitPurchase(lo.evId, kind, lo.t);
+      }, fallback);
+    }, fallback);
   }
   function claimByKey(evId, kind, lo, sure) {
     if (!sure && lo && lo.no && lo.email && !C.demo) {   // B465T：先不出畫面，背景問一次；沒付就直接回結帳頁
@@ -1867,7 +1948,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   /* The wallet can change because of a transfer, another tab or a different show.
      An increase in ticket count alone is not evidence for this order. */
   function n14Buyer(lo) {
-    return !!(lo && lo.no && is14(lo.evId) && lo.email &&
+    return !!(lo && typeof lo.no === "string" && lo.no.trim() && is14(lo.evId) && n14Identity(lo.email) &&
       (!S.session || n14CurrentSession() && String(lo.email).trim().toLowerCase() === String(myEmail()).trim().toLowerCase()));
   }
   function n14SameOrder(lo) {
@@ -1877,6 +1958,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function n14OrderReply(o, lo) {
     if (!lo || !is14(lo.evId)) return o;
     if (!o || !n14SameOrder(lo) || o.payFailed != null && typeof o.payFailed !== "boolean" || typeof o.paid !== "boolean" || o.paid && o.payFailed ||
+        o.email != null && n14Identity(o.email) !== n14Identity(lo.email) ||
         o.no != null && o.no !== lo.no || o.eventId != null && o.eventId !== lo.evId ||
         o.evId != null && o.evId !== lo.evId || o.orderNo != null && o.orderNo !== lo.no ||
         o.tradeNo != null && o.tradeNo !== lo.no ||
@@ -1986,6 +2068,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (stamp && stamp.evId === evId && (!stamp.no || stamp.no === (lastOrder(evId) || {}).no)) lsSet("tk:paying", null);
     } else try { localStorage.removeItem("tk:paying"); } catch (e) {}
     if (is14(evId) && kind !== "pp" && !C.demo && !n14Buyer(lastOrder(evId))) return n14ReturnToWallet();
+    if (!S.session && !C.demo && is14(evId) && kind !== "pp") return n14Restore(lastOrder(evId), kind);
     if (!loggedIn()) { var lc = kind !== "pp" ? lastOrder(evId) : null; return lc && lc.ck && !C.demo ? claimByKey(evId, kind, lc) : claimSheet(evId, kind); }   // B405T：付款的這支手機用取票鑰匙直接收票，不用信箱驗證碼
     var lo = kind !== "pp" ? lastOrder(evId) : null;   // B379T：先問後台這筆付了沒；沒付就直接說「還沒收到付款」，不再轉圈等
     if (lo && is14(evId) && !C.demo) return awaitRun(evId, kind, sent || (n14Pending(evId) || {}).t);
@@ -2394,14 +2477,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     msg("#tk-trmsg", ""); meSet({ name: name, phone: phone });
     return { name: name, phone: phone };
   }
-  function bindLogin2(onDone) {   /* B473T：鍵盤的「前往／傳送」可以送出；打滿 6 碼自動登入。選位登入、開賣前登入、取票、收轉讓共用這一個；寄送、登入本體在 otpSend／otpLogin */
+  function bindLogin2(onDone, owner) {   /* B473T：鍵盤的「前往／傳送」可以送出；打滿 6 碼自動登入。選位登入、開賣前登入、取票、收轉讓共用這一個；寄送、登入本體在 otpSend／otpLogin */
     var I = OTP_I.b, send = function () { otpSend(I); }, login = function () { otpLogin(I, function () { if (onDone) onDone(); }); }, o = otpOpen();
     $("#tk-send2").addEventListener("click", send);
     $("#tk-login2").addEventListener("click", login);
     $("#tk-em2").addEventListener("keydown", function (e) { if (e.key !== "Enter" || e.isComposing) return; e.preventDefault(); if ($("#tk-otp2wrap").style.display === "block") $("#tk-otp2").focus(); else send(); });
     $("#tk-otp2").addEventListener("keydown", function (e) { if (e.key !== "Enter") return; e.preventDefault(); login(); });
     $("#tk-otp2").addEventListener("input", function () { if (/^\d{6}$/.test((this.value || "").trim())) login(); });
-    if (o) { $("#tk-em2").value = o.em; otpStep(I, true, otpSentTx(o.em)); }
+    if (o && (!owner || n14Identity(o.em) === owner)) { $("#tk-em2").value = o.em; otpStep(I, true, otpSentTx(o.em)); }
   }
   function acceptIncoming(pt) {
     if (pt && !S.session && !S.accBusy && is14(S.accEv)) return a14Login(pt);

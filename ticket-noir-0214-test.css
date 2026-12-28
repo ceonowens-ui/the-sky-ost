@@ -755,6 +755,13 @@ body .tk-toast { background:#151411!important; color:var(--n14-ink)!important; b
 #tk-layers :is(.o14,.c14h,.tk-layer:has(#tk-em)) ::selection, .o14-box ::selection {
   background: var(--n14-gold); color: #15120d;
 }
+.o14-box .tk-hint, .o14-box .tk-btn.g, .o14-box .tk-otpre button {
+  font-size: 16px!important;
+  line-height: 1.5!important;
+  overflow-wrap: anywhere;
+}
+.o14-box .tk-hint { color:var(--n14-muted)!important; }
+.o14-box:has(#tk-em2[readonly]) .tk-hint:has(+ #tk-em2) { display:none; }
 
 /* Match the in-app wallet, SHOP and the completed order. */
 #screen-merch .sv14 #sv3-mine .n14-index {
