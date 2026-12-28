@@ -2356,11 +2356,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function sheet(html) {
     payAskOff(); sheetRevision++;
     if (!sheetEl) { sheetEl = document.createElement("div"); sheetEl.className = "tk-sheet"; sheetEl.addEventListener("click", function (e) { if (e.target === sheetEl && !sheetEl.querySelector("#tk-re2:not([hidden])")) closeSheet(); }); document.body.appendChild(sheetEl); }
-    sheetEl.innerHTML = '<div class="tk-box">' + html + '</div>'; sheetEl.classList.add("show");
+    n14SheetStart(sheetEl);
+    sheetEl.innerHTML = '<div class="tk-box">' + html + '</div>'; sheetEl.classList.add("show"); n14SheetReady(sheetEl);
     sheetEl.querySelectorAll("[data-sact]").forEach(function (b) { b.addEventListener("click", function () { sheetAct2(b.getAttribute("data-sact"), b); }); });
     ovPush();
   }
-  function closeSheet() { payAskOff(); sheetRevision++; if (sheetEl && sheetEl.classList.contains("show")) { sheetEl.classList.remove("show"); ovTidy(); } stopPoll(); stopScan(); document.documentElement.classList.remove("tk-resume"); }
+  function closeSheet() { payAskOff(); sheetRevision++; if (sheetEl && sheetEl.classList.contains("show")) { sheetEl.classList.remove("show"); n14RestoreFocus(sheetEl); ovTidy(); } stopPoll(); stopScan(); document.documentElement.classList.remove("tk-resume"); }
   function startTransfer(id) {
     api("/ticket/transfer/start", { session: S.session, ticketId: id }).then(function (j) {
       if (!j.ok) return toast(sxTr(j.message || (j.error === "expired" ? "開演後 2 小時不能轉讓了" : "現在不能轉讓")));   /* B563T：英文介面查字典（跟付款那幾個提示同一個寫法） */
@@ -2750,10 +2751,89 @@ function dataNotice() {
   }
 
 
+  /* Screen transitions can redraw a layer in full, including its previous trigger. */
+  function n14Focus(node) {
+    if (!node || !node.isConnected || node.disabled) return;
+    try { node.focus({ preventScroll: true }); } catch (err) {}
+  }
+  function n14Layer(el) {
+    var kind = el.dataset.layer, titles = {
+      buy: ["演唱會資訊", "Concert details"], checkout: ["選票與結帳", "Tickets and checkout"],
+      pass: ["出示票券", "Show ticket"], wallet: ["我的票", "My tickets"],
+      bought: ["購買結果", "Purchase result"], done: ["付款狀態", "Payment status"]
+    };
+    var title = titles[kind];
+    if (!title || !el.querySelector(".n14-detail,.o14,.n14-pass,.n14-index,.n14-receipt,.p14")) return;
+    n14Dialog(el, o14L(title[0], title[1]));
+  }
+  function n14Dialog(el, label) {
+    el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", label); el.tabIndex = -1;
+    // Focus the page, never a text field or a payment action on entry.
+    requestAnimationFrame(function () {
+      var active = document.activeElement;
+      if (!el.isConnected || el.contains(active) || qrIsOpen() || v3dEl) return;
+      if (el === sheetEl ? ovTop() === el : !ovTop() && el === layerEl(S.layers[S.layers.length - 1])) n14Focus(el);
+    });
+  }
+  function n14SheetStart(el) {
+    if (!el.classList.contains("show")) el.__trigger = document.activeElement;
+    if (el.getAttribute("aria-modal") !== "true") return;
+    el.removeAttribute("role"); el.removeAttribute("aria-modal");
+    el.removeAttribute("aria-label"); el.removeAttribute("tabindex");
+  }
+  function n14SheetReady(el) {
+    requestAnimationFrame(function () {
+      if (!el.classList.contains("show")) return;
+      var box = el.querySelector(".o14-box"), title = box && box.querySelector("h3,h4");
+      if (box) n14Dialog(el, title && title.textContent.trim() || o14L("購票資料", "Ticket details"));
+    });
+  }
+  function n14RestoreFocus(from) {
+    if (!from || !from.hasAttribute("aria-modal")) return;
+    var trigger = from.__trigger, act = trigger && trigger.dataset && trigger.dataset.act;
+    from.__trigger = null;
+    requestAnimationFrame(function () {
+      if (ovTop() || qrIsOpen() || v3dEl) return;
+      var parent = S.layers.length ? layerEl(S.layers[S.layers.length - 1]) : document.querySelector("#screen-merch.active");
+      if (!parent || from === parent) return;
+      if (trigger && trigger.isConnected && parent.contains(trigger) && !trigger.disabled) return n14Focus(trigger);
+      var next = act && /^[a-z0-9-]+$/.test(act) && parent.querySelector('[data-act="' + act + '"]:not(:disabled)');
+      n14Focus(next || parent.querySelector(".n14-main") || parent);
+    });
+  }
+  function n14ModalKeys(e, current) {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return true;
+    if (v3dEl) return true;
+    var qr = qrIsOpen() && qrEl && qrEl.__concert, over = qr ? qrEl : ovTop();
+    var scope = over || current;
+    if (!scope || !(scope === sheetEl && scope.querySelector(".o14-box")) && !scope.matches('.c14-q,#r14,#p14-q,#p14-ov,.ecpg-14,[aria-modal="true"].tk-layer')) return false;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (e.repeat) return true;
+      if (qr) qrClose();
+      else if (over) ovBack(over);
+      else if (!S.payBusy && !S.confirming) back();
+      return true;
+    }
+    if (e.key !== "Tab") return false;
+    var items = Array.from(scope.querySelectorAll('button,input,textarea,select,iframe,summary,a[href],[tabindex]')).filter(function (x) {
+      return x.tabIndex >= 0 && !x.disabled && x.getClientRects().length &&
+        !x.closest('[inert],[hidden]') && getComputedStyle(x).visibility !== "hidden";
+    });
+    var first = items[0], last = items[items.length - 1], a = document.activeElement;
+    if (!first || !scope.contains(a) || (e.shiftKey ? a === first || a === scope : a === last)) {
+      e.preventDefault();
+      if (first) (e.shiftKey ? last : first).focus();
+      else n14Focus(scope);
+    }
+    return true;
+  }
 function shopKeys(e) {
     var topSheet = sheetEl && sheetEl.classList.contains('show') ? sheetEl : null;
     var activeLayer = S.layers.length ? layerEl(S.layers[S.layers.length-1]) : null;
     var scope = topSheet || activeLayer;
+    if (n14ModalKeys(e, scope)) return;
     if(e.key==='Escape' && scope){e.preventDefault();if(topSheet)closeSheet();else back();return;}
     if((e.key==='Enter'||e.key===' ') && e.target.matches('[role="button"][data-act]')){e.preventDefault();e.target.click();return;}
     if(e.key==='Tab' && scope){var items=Array.from(scope.querySelectorAll('button:not(:disabled),input,summary,a[href],[tabindex="0"]')).filter(function(x){return x.getClientRects().length&&!x.closest('[inert]');});if(!items.length)return;var first=items[0],last=items[items.length-1];if(e.shiftKey&&(document.activeElement===first||!scope.contains(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!scope.contains(document.activeElement))){e.preventDefault();first.focus();}}
@@ -3118,7 +3198,7 @@ function coverClockKey() {
     S.layers.push(name); paidMark();
     hPush({});
     Array.prototype.forEach.call(document.querySelectorAll('.tk-layer[data-layer="' + name + '"]'), function (g) { g.remove(); });   /* B550T：同名的舊頁（正在滑出去的）先拿掉 */
-    var el = document.createElement("div"); el.className = "tk-layer"; el.setAttribute("data-layer", name);
+    var el = document.createElement("div"); el.className = "tk-layer"; el.setAttribute("data-layer", name); el.__trigger = document.activeElement;
     document.getElementById("tk-layers").appendChild(el);
     renderLayer(name);
     document.body.classList.add("tk-open");
@@ -3189,7 +3269,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     if (name === "mxc" && S.mx) { S.mx.att = (S.mx.att || 0) + 1; S.mx.busy = false; }   /* B375T：離開購買頁＝這次付款嘗試作廢 */
     if (name === "dcl") document.body.classList.remove("dcl-open");   /* B309T */
     if (name === "cxl") document.body.classList.remove("cxl-open");
-    var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); setTimeout(function () { el.remove(); }, 440); } }
+    var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); setTimeout(function () { el.remove(); }, 440); } } n14RestoreFocus(el);
     if (name === "done" && o14Top()) o14Sync(true);
     if (!S.layers.length) { document.body.classList.remove("tk-open"); render(); restoreShopScroll(); }
   }
@@ -3335,6 +3415,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     if (/^(bought|wallet|pass|done)$/.test(name)) unLook();
     if (name === "mcode" || name === "bought") mqDraw(el);
     if (name === "pass") { var t = ticketById(S.sel); v2Draw(el); if (qrOf(t) && (isIn(t) || qrUnlocked(t.event))) drawQR($("#tkqr-" + cssId(t.id), el), qrOf(t), 240, isLive(t) ? "" : QR_IN); var tc = el.querySelector(".tk-tchip.on"); if (tc) { var ts = tc.parentNode; ts.scrollLeft = Math.max(0, tc.offsetLeft - (ts.clientWidth - tc.offsetWidth) / 2); } }
+    n14Layer(el);
   }
 
   /* ---------- 票夾：一場活動一張卡 ---------- */
@@ -5655,7 +5736,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     return '<div class="p14"><header>' + (o.back ? '<button type="button" class="bk" data-act="done-close" aria-label="' + o14L("返回", "Back") + '"><i aria-hidden="true"></i></button>' : '<span></span>') + '<h1>' + esc(o.nav) + '</h1><span></span></header><div class="sc"><div class="em"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P14_IC[o.ic] + '</svg></div><h2 id="tk-payh">' + esc(o.h) + '</h2><p id="tk-payn">' + o.p.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join("") + '</p>' + (o.sum || "") + (o.no ? '<p class="p14-no"><span>' + o14L("訂單編號 ", "Order no. ") + '<b>' + esc(o.no) + '</b></span><span>' + o14L("有問題請寫信到 ", "Questions? Email ") + '<b>heartbeats0693@gmail.com</b></span></p>' : "") + '</div><footer>' + o.f + '</footer></div>';
   }
   function p14Off() { var e = document.getElementById("p14-ov"); if (e) { e.remove(); ovTidy(); } }
-  function p14QuitOff() { var e = document.getElementById("p14-q"); if (e) e.remove(); }
+  function p14QuitOff() { var e = document.getElementById("p14-q"); if (e) { e.remove(); n14Focus(document.querySelector("#ecpg-sheet.in.ecpg-14 .ecpg-x")); } }
   function p14Quit(n, go) {   /* 付款面板按 ✕ 或手機上一頁：先問，按「放掉」名額才放出去 */
     p14QuitOff(); r14Css(); var e = document.createElement("div"); e.id = "p14-q"; e.setAttribute("role", "alertdialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-labelledby", "p14-qh");
     e.innerHTML = '<div><h2 id="p14-qh">' + o14L("要放掉這 " + n + " 張票嗎？", n > 1 ? "Give up these " + n + " tickets?" : "Give up this ticket?") + '</h2><p>' + o14L("放掉後，別人馬上可以買走。還沒有扣款。", "Someone else can buy " + (n > 1 ? "them" : "it") + " right away. You have not been charged.") + '</p><button type="button" class="go" data-q="k">' + o14L("繼續付款", "Keep paying") + '</button><button type="button" class="go l" data-q="x">' + o14L("放掉", "Give up") + '</button></div>';
