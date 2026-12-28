@@ -3043,6 +3043,7 @@ function dataNotice() {
     };
     var title = titles[kind];
     if (!title || !(kind === "wallet" && document.querySelector(".sv14")) && !el.querySelector(".n14-detail,.o14,.n14-pass,.n14-index,.n14-receipt,.p14")) return;
+    el.setAttribute("data-n14-layer", "");
     n14Dialog(el, o14L(title[0], title[1]));
   }
   function n14Dialog(el, label) {
@@ -3578,7 +3579,7 @@ function coverClockKey() {
     if (name === "mxc" && S.mx) { S.mx.att = (S.mx.att || 0) + 1; S.mx.busy = false; }   /* B375T：離開購買頁＝這次付款嘗試作廢 */
     if (name === "dcl") document.body.classList.remove("dcl-open");   /* B309T */
     if (name === "cxl") document.body.classList.remove("cxl-open");
-    var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); setTimeout(function () { el.remove(); }, 440); } } n14RestoreFocus(el);
+    var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); if (el.hasAttribute("data-n14-layer")) el.inert = true; setTimeout(function () { el.remove(); }, el.hasAttribute("data-n14-layer") ? 238 : 440); } } n14RestoreFocus(el);
     if (name === "done" && o14Top()) o14Sync(true);
     if (!S.layers.length) { document.body.classList.remove("tk-open"); render(); restoreShopScroll(); }
   }

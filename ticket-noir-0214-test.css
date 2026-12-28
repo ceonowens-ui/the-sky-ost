@@ -1005,3 +1005,18 @@ body:has(#screen-merch.active .sv14) .tk-sheet .tkm-flow .tk-hint { font:400 16p
   color:#18130d;background:#e6c68c;border:1px solid #e6c68c;border-radius:30px;
   font:inherit;font-size:17px;font-weight:600;cursor:pointer;
 }
+
+/* Animate the concert layers as a unit. Leave the outgoing view non-interactive. */
+#tk-layers .tk-layer[data-n14-layer] {
+  transition-duration:226ms;
+  transition-timing-function:cubic-bezier(.18,.63,.28,1);
+}
+#tk-layers .tk-layer[data-n14-layer].out { transition-duration:188ms; }
+#tk-layers .tk-layer[data-n14-layer].in.under { transform:translate3d(-12%,0,0); }
+@media(prefers-reduced-motion:reduce) {
+  #tk-layers .tk-layer[data-n14-layer], #tk-layers .tk-layer[data-n14-layer].out,
+  #tk-layers .tk-layer[data-n14-layer].in.under, #ecpg-sheet.ecpg-14,
+  .tk-sheet:has(.o14-box) .tk-box, body:has(#screen-merch.active .sv14) .tk-sheet .tk-box,
+  #r14, #p14-ov, #p14-q { transition:none!important; animation:none!important;scroll-behavior:auto!important; }
+  #tk-layers .tk-layer[data-n14-layer].in.under { transform:none; }
+}
