@@ -124,9 +124,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function merchSuccessSound() {
     try {
       var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-      var ctx = new A();
+      var ctx = new A(), closing = false;
+      function closeSound() {
+        if (closing || ctx.state === "closed") return;
+        closing = true;
+        try { var job = ctx.close(); if (job && job.catch) job.catch(function () {}); } catch (e) {}
+      }
       function play() {
-        if (ctx.state !== "running") { try { ctx.close(); } catch (e) {} return; }
+        if (ctx.state !== "running") { closeSound(); return; }
         var now = ctx.currentTime;
         [659.25, 880].forEach(function (hz, i) {
           var o = ctx.createOscillator(), g = ctx.createGain(), t = now + i * .13;
@@ -135,11 +140,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           g.gain.exponentialRampToValueAtTime(.0001, t + .23);
           o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .24);
         });
-        setTimeout(function () { try { ctx.close(); } catch (e) {} }, 650);
+        setTimeout(function () { closeSound(); }, 650);
       }
       if (ctx.state === "suspended") {
-        var p = ctx.resume(), timeout = setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1200);
-        if (p && p.then) p.then(function () { clearTimeout(timeout); play(); }).catch(function () { clearTimeout(timeout); try { ctx.close(); } catch (e) {} });
+        var p = ctx.resume(), timeout = setTimeout(function () { closeSound(); }, 1200);
+        if (p && p.then) p.then(function () { clearTimeout(timeout); play(); }).catch(function () { clearTimeout(timeout); closeSound(); });
       }
       else play();
     } catch (e) {} // Success remains visible even when the device cannot play sound.
@@ -1447,6 +1452,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var screen = document.getElementById("p14-ov");
     if (!screen || !screen.hasAttribute("data-n14-bank")) return;
     clearTimeout(screen.__ready);
+    if (screen.__exit) window.removeEventListener('pagehide', screen.__exit);
     p14Off();
     if (o14On()) o14Sync(true);
   }
@@ -1501,6 +1507,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     };
     screen.__ready = setTimeout(actions, 2600);
     screen.__showActions = actions;
+    if (next) {
+      screen.__blocked = function () {
+        if (!same() || screen.__left || !time || Date.now() >= when + left) return false;
+        clearTimeout(screen.__ready);
+        if (!screen.querySelector("[data-n14-bank-open]")) actions();
+        return true;
+      };
+      screen.__exit = function () { screen.__left = true; };
+      window.addEventListener("pagehide", screen.__exit, { once: true });
+    }
   }
   function n14AlertOnReset() {
     if (!(S.payBusy && o14On() || document.querySelector("#ecpg-sheet.ecpg-14,#p14-ov[data-n14-bank]") ||
@@ -1838,11 +1854,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         }
         if (r.ok === true && r.threeD && !r.paid) {
           var next = n14BankUrl(r.threeD);
-          if (!next) return checkStatus();
+          var remaining = r.holdLeft === undefined ? sh.__holdEnd - Date.now() : n14Count(r.holdLeft);
+          if (!next || !(remaining > 0) || remaining > 900000) return checkStatus();
           var stamp = { no: g.no, kind: b.kind, evId: b.evId, t: Date.now() };
           if (!n14Handoff(stamp)) return checkStatus();
           leaving = true; close(false);
-          n14BankWait(p14Order(b, ev, g.amount, snap), Number(r.holdLeft), next, stamp);
+          n14BankWait(p14Order(b, ev, g.amount, snap), remaining, next, stamp);
           location.href = next;
           return;
         }
@@ -2110,6 +2127,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (ids.length) {
       var receipt = sumTicketData(dn.evId, ids.length, dn.before);
       receipt.n14Ids = ids;
+      receipt.n14OrderNo = pin.no;
+      receipt.n14Tier = pin.tier;
       closeSheet(); sumLand(receipt); return true;
     }
     /* The payment is confirmed, even if the ticket feed is behind.
@@ -2272,7 +2291,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function sumWaitM(d) { return d.kind === "ticket" && !!d.mc && !sumRec(d); }
   function sumNew(d) {   // 這筆買到的票：周邊訂單記了票號就照票號，不然取最新的 N 張
     var mine = ticketsFor(d.evId), rec = sumRec(d), ids = rec && rec.ticketIds;
-    if (d.n14Ids) return mine.filter(function (t) { return d.n14Ids.indexOf(t.id) >= 0; }).sort(seatCmp);
+    if (d.n14Ids) return mine.filter(function (t) {
+      if (d.n14Ids.indexOf(t.id) < 0 || !n14HasCode(t) || t.expired || t.transferPending ||
+          t.status !== "valid" || t.buy && t.buy.given || d.n14Tier && t.tier !== d.n14Tier) return false;
+      return [t.orderNo, t.tradeNo, t.buy && t.buy.orderNo, t.buy && t.buy.tradeNo].every(function (v) { return !v || v === d.n14OrderNo; });
+    }).sort(seatCmp);
     if (ids && ids.length) { var by = mine.filter(function (t) { return ids.indexOf(t.id) >= 0; }); if (by.length) return by.sort(seatCmp); }
     return mine.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) { return String(a.t.issuedAt || "").localeCompare(String(b.t.issuedAt || "")) || a.i - b.i; }).slice(-d.have).map(function (x) { return x.t; }).sort(seatCmp);
   }
@@ -2397,6 +2420,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function sumGo(where) {
     var d = S.sum; if (!d) return;
     var first = where === "t" ? sumNew(d)[0] : null;
+    if (where === "t" && d.n14Ids) {
+      var list = sumNew(d).filter(function (t) { return v2ok(t, v2Ev(t)); });
+      first = list[Math.max(0, Math.min(Number(d.ti) || 0, list.length - 1))];
+    }
     if (where === "m" && S.justBoughtM) S.justBoughtM.at = Date.now(); else if (where === "m" && sumRec(d)) S.justBoughtM = { no: d.no, at: Date.now(), evId: d.evId };
     landOn(function () { if (where === "m") openLayer("wallet", { merch: true }); else if (first) openLayer("pass", { sel: first.id }); else { S.tab = "up"; openLayer("wallet"); } });
   }
@@ -7684,7 +7711,11 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "sum-tickets") return sumGo("t");
     if (act === "sum-merch") return sumGo("m");
     if (act === "sum-shop") { goShop(); back(); return; }
-    if (act === "sum-rebuy") { var rid = S.sum && S.sum.evId; if (rid) landOn(function () { goShop(); buyConfirm(rid); }); return; }
+    if (act === "sum-rebuy") { var rid = S.sum && S.sum.evId; if (rid && S.sum.n14Ids && S.sum.n14OrderNo &&
+          S.sum.n14OrderNo === (lastOrder(rid) || {}).no && S.layers[S.layers.length - 1] === "bought") {
+          n14ClearSent(S.sum.n14OrderNo);
+        }
+        if (rid) landOn(function () { goShop(); buyConfirm(rid); }); return; }
     if (act === "sum-recheck") { sumWatch(true); return; }
     if (act === "open-mine-pass") { e.stopPropagation(); var mt = ticketById(id); openLayer("pass", { sel: awUse() && mt && !is14(mt.eventId) ? (awLive(mt.eventId)[0] || mt).id : id }); return; }   // B359T：SHOP「我的票」→ 票券頁 → B413T（CÉON 11/03）：返回直接回 SHOP，底下不墊「我的票」
     if (act === "open-wallet-merch") { e.stopPropagation(); return openLayer("wallet", { merch: true }); }
@@ -7809,6 +7840,8 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
       var pg = null; try { pg = JSON.parse(localStorage.getItem("tk:paying") || "null"); } catch (e) {}
       if (!pg || !pg.evId) return;
       if (Date.now() - (pg.t || 0) > 30 * 60e3) { try { localStorage.removeItem("tk:paying"); } catch (e) {} return; }
+      var pendingBank = document.querySelector("#p14-ov[data-n14-bank]");
+      if (pendingBank && pendingBank.__blocked && pendingBank.__blocked()) return;
       S.paying = pg; S.payGone = true;
       var lo0 = lastOrder(pg.evId); if (pg.kind !== "pp" && lo0 && !C.demo) payCover(true);   // B433T：先等後台回覆，不先回結帳頁
       if (is14(pg.evId) && pg.kind !== "pp" && !C.demo) {
