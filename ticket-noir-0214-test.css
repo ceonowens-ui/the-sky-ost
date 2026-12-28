@@ -616,3 +616,9 @@ body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn.active { c
 #tk-layers .n14-pass.t-vvip .ph { background-color:#17130c; }
 #tk-layers .n14-pass.t-vip .ph { background-color:#1b1b1b; }
 #tk-layers .n14-pass.t-ga .ph { background-color:#272727; }
+
+/* Keep verification separate from the confirmation view. */
+#p14-ov[data-n14-bank] { background-color:#0b0a09; color:#fbfaf8; }
+#p14-ov[data-n14-bank] footer { display:grid; gap:12px; }
+#p14-ov[data-n14-bank] footer button.go { min-height:52px; font-size:18px; line-height:1.35; padding:12px 16px; margin:0; }
+#p14-ov[data-n14-bank] footer .w { font-size:17px; color:#e9d4ad; }

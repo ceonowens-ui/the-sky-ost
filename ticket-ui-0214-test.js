@@ -396,6 +396,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function meFill(obj, map) { var m = meGet(), n = 0; Object.keys(map).forEach(function (k) { var v = m[map[k]]; if (v) { if (obj[k] !== v) obj[k] = v; n++; } }); return n; }   // map：{ 這頁的欄位: 記住的欄位 }；每一頁打字都會存進來，所以記住的一定是最新的
   function testReset() {   // B359T（只在測試版）：登出票務、清掉付款中的紀錄、換下一個「信箱名＋數字」；票留在測試後台，不刪
     if (TKAPI !== "test") return;
+    if (n14AlertOnReset()) return;
     var cur = lsGet(K.email) || "", m = /^([^+@\s]+)\+(\d+)@([^@\s]+)$/.exec(cur), next = m ? m[1] + "+" + ((+m[2] || 0) + 1) + "@" + m[3] : "";   // B402T：只有原本就用「＋數字」的人才自動換下一個；一般 Email 重設後留空
     clearSession(); S.email = ""; S.morders = []; S.photopass = []; S.done = null; S.ost = null; S.buy = null; S.mx = null; S.claim = null; S.walletMerch = false;
     ["tk:lastorder", "tk:paying", "tk:pending", "tk225:m", "tk:unseen", "tk:otp"].forEach(function (k) { lsSet(k, null); });
@@ -552,7 +553,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           j.email && S.email && String(j.email).trim().toLowerCase() !== String(S.email).trim().toLowerCase()) throw new Error("mine");
       S.tickets = j.tickets.map(function (t) { noTestTag(t.event); return t; });
       S.out = n14List(j.transferredOut) ? j.transferredOut : [];
-      S.photopass = n14List(j.photopass) ? j.photopass : [];
+      S.photopass = Array.isArray(j.photopass) ? j.photopass : [];
       S.email = j.email || S.email;
       S.lastFetch = Date.now();
       S.stale = false;
@@ -578,7 +579,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           o.e && lsGet(K.email) && String(o.e).toLowerCase() !== String(lsGet(K.email)).toLowerCase()) { mineDrop(); return; }
       S.tickets = o.tickets;
       S.out = n14List(o.out) ? o.out : [];
-      S.photopass = n14List(o.pp) ? o.pp : [];
+      S.photopass = Array.isArray(o.pp) ? o.pp : [];
       S.morders = n14List(o.mo) ? o.mo : [];
     } catch (e) {}
   }
@@ -1154,12 +1155,137 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       return o14L("訂單資料和選票內容無法核對。尚未送出付款，請重新確認。", "Could not verify this order. No payment sent. Check your tickets.");
     return "";
   }
-  function n14Matches(form, snap) {
-    var total = form.querySelector('[name="TotalAmount"]'), no = form.querySelector('[name="MerchantTradeNo"]');
-    var dest = new URL(form.getAttribute("action") || "", location.href);
-    return snap && S.session === snap.session && n14BankUrl(dest.href) && dest.origin === "https://payment-stage.ecpay.com.tw" &&
-      dest.pathname === "/Cashier/AioCheckOut/V5" && total && Number(total.value) === snap.amount && no && no.value.trim() &&
-      form.method === "post" && !form.querySelector("[formaction],script,iframe,object,embed");
+  /* A bank window is only a destination. The order query decides the result.
+     Never read or retain the bank URL outside this one pending screen. */
+  function n14LeaveBank() {
+    var screen = document.getElementById("p14-ov");
+    if (!screen || !screen.hasAttribute("data-n14-bank")) return;
+    clearTimeout(screen.__ready);
+    p14Off();
+    if (o14On()) o14Sync(true);
+  }
+  function n14BankWait(sum, left, next, stamp) {
+    var no = stamp.no, evId = stamp.evId, when = stamp.t;
+    var time = Number.isFinite(left) && left > 0 && left <= 900000 ? hm(new Date(when + left).toISOString()) : "";
+    var caption = next ? o14L("請完成銀行驗證", "Verify with your bank") : o14L("前往綠界測試頁", "Opening test checkout");
+    var until = time ? o14L("名額保留到 " + time + "。", "Held until " + time + " (Taipei).") : "";
+    var wait = next ? o14L("正在開啟銀行驗證…", "Opening verification…") : o14L("正在開啟付款頁…", "Opening checkout…");
+    var screen = p14Over({
+      nav: o14L("付款中", "Payment"), ic: "lock", h: caption, sum: sum,
+      p: [until, o14L("驗證後會自動查詢結果。請勿重複付款。", "We’ll check the result when you return. Please don’t pay twice.")].filter(Boolean),
+      f: '<p class="w" role="status">' + wait + '</p>'
+    });
+    screen.setAttribute("data-n14-bank", "");
+    screen.setAttribute("aria-label", caption);
+    screen.tabIndex = -1;
+    try { screen.focus({ preventScroll: true }); } catch (e) {}
+    var same = function () {
+      var lo = lastOrder(evId);
+      return lo && lo.no === no && n14SameOrder(lo) && (n14Pending(evId) || {}).no === no;
+    };
+    var check = function () {
+      if (!screen.isConnected) return;
+      n14LeaveBank();
+      if (!same()) return n14ReturnToWallet();
+      awaitPurchase(evId, "meet", when);
+    };
+    var actions = function () {
+      if (!screen.isConnected || document.hidden) return;
+      var f = screen.querySelector("footer");
+      if (!f) return;
+      f.textContent = "";
+      if (next && same() && (!time || Date.now() < when + left)) {
+        var open = document.createElement("button");
+        open.className = "go"; open.type = "button"; open.setAttribute("data-n14-bank-open", "");
+        open.textContent = o14L("開啟銀行驗證", "Open verification");
+        open.onclick = function () {
+          if (!same() || time && Date.now() >= when + left) return check();
+          open.disabled = true;
+          screen.__ready = setTimeout(actions, 3000);
+          location.href = next;
+        };
+        f.appendChild(open);
+      }
+      var button = document.createElement("button");
+      button.type = "button"; button.className = f.childElementCount ? "go l" : "go";
+      button.setAttribute("data-n14-bank-check", "");
+      button.textContent = o14L("查詢付款結果", "Check payment");
+      button.onclick = check;
+      f.appendChild(button);
+    };
+    screen.__ready = setTimeout(actions, 2600);
+    screen.__showActions = actions;
+  }
+  function n14AlertOnReset() {
+    if (!(S.payBusy && o14On() || document.querySelector("#ecpg-sheet.ecpg-14,#p14-ov[data-n14-bank]") ||
+        S.buy && S.buy.n14Releasing || n14Pending("meet-20270214"))) return false;
+    toast(o14L("請先關閉刷卡視窗或查詢付款結果，再重新測試。", "Close the card form or check your payment before resetting."));
+    return true;
+  }
+  function n14Handoff(stamp) {
+    lsSet("tk:paying", JSON.stringify(stamp));
+    var read;
+    try { read = JSON.parse(lsGet("tk:paying") || "null"); } catch (e) {}
+    return !!(read && read.no === stamp.no && read.evId === stamp.evId);
+  }
+  /* The hosted fallback is also test-only. Copy only plain, unique fields from
+     the validated credit form into a new form constructed by this page. */
+  function n14Aio(form, doc, snap) {
+    if (!snap || S.session !== snap.session || doc.querySelectorAll("form").length !== 1 ||
+        form.method !== "post" || form.target && form.target.toLowerCase() !== "_self") return null;
+    var dest = n14BankUrl(form.getAttribute("action"));
+    if (dest !== "https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5") return null;
+    var fields = form.querySelectorAll("input,button,select,textarea,object,embed,iframe,script");
+    var values = Object.create(null), seen = Object.create(null);
+    var f = document.createElement("form");
+    f.method = "post"; f.action = dest; f.hidden = true;
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i], key = field.name;
+      if (field.tagName !== "INPUT" || field.type !== "hidden" || field.disabled || !key ||
+          seen[key.toLowerCase()] || field.hasAttribute("formaction") || field.hasAttribute("form")) return null;
+      seen[key.toLowerCase()] = true;
+      values[key] = field.value;
+      var input = document.createElement("input");
+      input.type = "hidden"; input.name = key; input.value = field.value;
+      f.appendChild(input);
+    }
+    if (values.TotalAmount !== String(snap.amount) || !/^[A-Za-z0-9]{1,20}$/.test(values.MerchantTradeNo || "") ||
+        values.ChoosePayment !== "Credit") return null;
+    var ok = ["OrderResultURL", "ClientBackURL", "ReturnURL", "PaymentInfoURL", "ClientRedirectURL"].every(function (key) {
+      if (!values[key]) return true;
+      try {
+        var url = new URL(values[key]);
+        if (url.username || url.password || url.protocol !== "https:") return false;
+        if (url.origin === C.api) return true;
+        return key !== "ReturnURL" && key !== "PaymentInfoURL" && url.origin === "https://chance1228.com" &&
+          url.pathname === "/test-open.html" && (!url.searchParams.has("tkbought") || is14(url.searchParams.get("tkbought")));
+      } catch (e) { return false; }
+    });
+    return ok ? f : null;
+  }
+  function n14Hosted(f, b, ev, email, snap, bad, button) {
+    var now = Date.now(), lo = lastOrder(b.evId);
+    var stamp = { no: f.querySelector('[name="MerchantTradeNo"]').value, evId: b.evId, kind: b.kind, t: now };
+    if (!lo || !n14SameOrder(lo) || lo.no !== stamp.no || n14Pending(b.evId) ||
+        lo.amt !== snap.amount || !n14Handoff(stamp)) {
+      S.payGone = false;
+      return bad(o14L("無法暫存這筆訂單，尚未前往刷卡。", "Could not save the order. Checkout did not open."));
+    }
+    lsSet("tk:unseen", JSON.stringify({ no: stamp.no, email: email, evId: stamp.evId, t: now }));
+    if ((n14Pending(b.evId) || {}).no !== stamp.no) {
+      S.payGone = false; lsSet("tk:paying", null);
+      return bad(o14L("付款進度無法保存，尚未前往刷卡。", "Could not save progress. Checkout did not open."));
+    }
+    try {
+      var prior = JSON.parse(sessionStorage.getItem("tk225:bf") || "null");
+      if (prior && prior.e === stamp.evId) { prior.no = stamp.no; sessionStorage.setItem("tk225:bf", JSON.stringify(prior)); }
+    } catch (e) {}
+    n14BankWait(p14Order(b, ev, snap.amount), 0, "", stamp);
+    document.body.appendChild(f);
+    pmGo(button, function () {
+      try { HTMLFormElement.prototype.submit.call(f); }
+      catch (e) { n14LeaveBank(); n14CheckSent(b.evId); }
+    });
   }
   function ecpgLoad(server) {   // jQuery → 綠界 SDK（測試環境／正式各一支），只載一次
     if (ECPG.sdk) return ECPG.sdk;
@@ -1279,7 +1405,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted) return; p14Off();
     var sh = document.getElementById("ecpg-sheet"), m = document.querySelector(".ecpg-mask");
-    if (sh) sh.remove(); if (m) m.remove();
+    if (sh) { sh.__closed = true; if (sh.__finish) sh.__finish(); sh.remove(); } if (m) m.remove();
   });
   function ecpgBanner(t) { try { if (window.skyBanner) { ecpgBannerOff(); S.ecpgB = window.skyBanner({ title: sxEN() && C14_EN[t] || sxTr(t), ms: String(t).length > 24 ? 8000 : 3600 }); return; } } catch (e) {} toast(t); }
   function ecpgBannerOff() { try { if (S.ecpgB) S.ecpgB.hide(); } catch (e) {} S.ecpgB = null; }   /* B638T：上一次「沒有付成功」的通知不留到購票成功頁 */
@@ -1423,20 +1549,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (r.ok === true && r.threeD && !r.paid) {
           var next = n14BankUrl(r.threeD);
           if (!next) return checkStatus();
-          lsSet("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, no: g.no, t: Date.now() }));
-          leaving = true;
-          p14Lock(p14Order(b, ev, g.amount), Number(r.holdLeft), next);
-          pmGo(payBtn, function () { location.href = next; }); return;
+          var stamp = { no: g.no, kind: b.kind, evId: b.evId, t: Date.now() };
+          if (!n14Handoff(stamp)) return checkStatus();
+          leaving = true; close(false);
+          n14BankWait(p14Order(b, ev, g.amount), Number(r.holdLeft), next, stamp);
+          location.href = next;
+          return;
         }
         if (r.ok === true && r.paid === true && !r.threeD) {
-          pmDone(payBtn, function () {
-            if (!current()) return;
-            var same = matches();
-            close(false); closeSheet();
-            if (same) awaitPurchase(b.evId, b.kind, sending);
-            else p14Miss(p14Order(b, ev, g.amount), "replaced");
-          });
-          return;
+          close(false); closeSheet();
+          awaitPurchase(b.evId, b.kind, sending); return;
         }
         /* An incomplete response and a decline both require an authoritative
            order check. Do not implicitly create another order on either path. */
@@ -1560,7 +1682,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     (test14 ? n14LoadOrder(request) : fetch(C.api + "/ecpay/create", request).then(function (r) { return r.text(); }))
       .then(function (html) {
         flightEnd(); if (S.payAtt !== att) return;   /* B563T：之後又按了一次付款 → 交給新的那一次 */
-        var doc = new DOMParser().parseFromString(html, "text/html"), form = doc.querySelector("form"), stale = !liveNow();   /* B563T */
+        var doc;
+        if (test14) {
+          var tpl = document.createElement("template");
+          tpl.innerHTML = html; doc = tpl.content;
+        } else doc = new DOMParser().parseFromString(html, "text/html");
+        var form = doc.querySelector("form"), stale = !liveNow();
         if (!form) { try { var j = JSON.parse(html); if (j && j.ok && j.ecpg) { if (stale) { staleOut({ querySelector: function () { return { value: j.ecpg.no }; } }); return; }
           if (test14) {
             var why = n14StageError(j.ecpg, snap);
@@ -1569,13 +1696,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           }
           ecpgOpen(j, b, ev, pp, mc, email, cpb); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
         if (stale) { staleOut(form); return; }   /* B563T：不送出、不記 tk:paying／tk:lastorder */
-        if (test14 && !n14Matches(form, snap)) {
-          bad(o14L("已停止付款。無法核對測試付款頁或金額。", "Stopped. Could not verify the test payment page or amount.")); return;
-        }
-        testPaymentForm(form); var f = document.importNode(form, true); f.style.display = "none";
+        var f;
+        if (test14) {
+          f = n14Aio(form, doc, snap);
+          if (!f) { bad(o14L("已停止付款。無法核對測試付款頁或金額。", "Stopped. Could not verify the test payment page or amount.")); return; }
+        } else { testPaymentForm(form); f = document.importNode(form, true); f.style.display = "none"; }
         S.pickLeft = null; S.pickPay = false; S.payGone = true; clearInterval(S.seatClockT); BOOT_QS = ""; try { coHoldSync(); } catch (eH) {}   /* B473T：後台已經改成「付款保留」，舊的 10 分鐘倒數要停掉。不停的話，這一頁如果沒被關掉（主畫面 App、Safari 往回），回來時舊倒數歸零會跳「時間到，座位已放掉」，連已經付款的人都會看到。BOOT_QS 清掉：這一頁之前是從綠界回來開的，再去付一次、按 ✕ 回來時才會再問一次付款結果 */
-        try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {}
+        if (!test14) try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {}
         try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: b.tier || "", tq: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
+        if (test14) return n14Hosted(f, b, ev, email, snap, bad, cpb);
         document.body.appendChild(f); pmGo(cpb, function () { f.submit(); });
       }).catch(function () { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; bad(o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); });
   }
@@ -1714,7 +1843,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function p14Sure(evId, kind, sent) { payCover(true); sheet(p14Chk(evId)); S.confirming = { evId: evId }; awaitPurchase(evId, kind, sent || Date.now()); }   /* B638T：送出去了、結果不明 → 馬上換成「正在確認付款結果」，不讓他看到還能按的付款鈕 */
   function awaitPurchase(evId, kind, sent) {   // sent＝剛按過「確認付款」但不知道結果的時間：多等一下再說沒付
-    try { localStorage.removeItem("tk:paying"); } catch (e) {}
+    if (is14(evId) && kind !== "pp" && !C.demo) {
+      n14LeaveBank();
+      var stamp;
+      try { stamp = JSON.parse(lsGet("tk:paying") || "null"); } catch (e) {}
+      if (stamp && stamp.evId === evId && (!stamp.no || stamp.no === (lastOrder(evId) || {}).no)) lsSet("tk:paying", null);
+    } else try { localStorage.removeItem("tk:paying"); } catch (e) {}
     if (is14(evId) && kind !== "pp" && !C.demo && !n14Buyer(lastOrder(evId))) return n14ReturnToWallet();
     if (!loggedIn()) { var lc = kind !== "pp" ? lastOrder(evId) : null; return lc && lc.ck && !C.demo ? claimByKey(evId, kind, lc) : claimSheet(evId, kind); }   // B405T：付款的這支手機用取票鑰匙直接收票，不用信箱驗證碼
     var lo = kind !== "pp" ? lastOrder(evId) : null;   // B379T：先問後台這筆付了沒；沒付就直接說「還沒收到付款」，不再轉圈等
@@ -6991,7 +7125,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
       S.paying = pg; S.payGone = true;
       var lo0 = lastOrder(pg.evId); if (pg.kind !== "pp" && lo0 && !C.demo) payCover(true);   // B433T：先等後台回覆，不先回結帳頁
       if (is14(pg.evId) && pg.kind !== "pp" && !C.demo) {
-        S.paying = null;
+        n14LeaveBank(); S.paying = null;
         if (pg.no && (!lo0 || pg.no !== lo0.no)) return n14ReturnToWallet();
         return awaitPurchase(pg.evId, "meet", pg.t);
       }
