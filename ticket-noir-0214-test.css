@@ -999,3 +999,9 @@ body:has(#screen-merch.active .sv14) .tk-sheet .tkm-flow .tk-hint { font:400 16p
   #skyAgree.n14-welcome .n14-legal { position:static; }
   #skyAgree.n14-welcome .ag-docs:has(.n14-legal) { scroll-padding-top:8px; }
 }
+
+#ecpg-sheet.ecpg-14 .n14-card-reload {
+  display:block;min-height:46px;margin:12px auto 0;padding:8px 24px;
+  color:#18130d;background:#e6c68c;border:1px solid #e6c68c;border-radius:30px;
+  font:inherit;font-size:17px;font-weight:600;cursor:pointer;
+}

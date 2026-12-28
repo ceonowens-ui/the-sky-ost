@@ -1820,7 +1820,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       '<div class="ecpg-sum"><b class="ecpg-it"></b><div class="ecpg-kv"><span class="ecpg-st"></span><span>NT$ ' + amt + '</span></div><div class="ecpg-kv tot"><span>' + (en ? "Total" : "應付金額") + '</span><strong>NT$ ' + amt + '</strong></div></div>' +
       '<div class="ecpg-rows"></div>' +
       '<div class="ecpg-card" aria-hidden="true"><div class="ecpg-ct"><span class="ecpg-bank"></span><span class="ecpg-brand"></span></div><div class="ecpg-num"></div><div class="ecpg-cb"><div><small>' + (en ? "Card holder" : "持卡人") + '</small><b class="ecpg-nm"></b></div><div style="text-align:right"><small>' + (en ? "Expires" : "有效期限") + '</small><b class="ecpg-ex"></b></div></div></div>' +
-      '<div class="ecpg-box"><div id="ECPayPayment"></div><div class="ecpg-wait">' + (en ? "Loading card form…" : "正在準備刷卡欄位…") + '</div></div>' +
+      '<div class="ecpg-box"><div ' + (is14(b.evId) ? 'data-n14-mount' : 'id="ECPayPayment"') + '></div><div class="ecpg-wait">' + (en ? "Loading card form…" : "正在準備刷卡欄位…") + '</div></div>' +
       '<button type="button" class="ecpg-pay" disabled>' + (en ? "Pay NT$ " : "付款 NT$ ") + Number(g.amount || 0).toLocaleString("en-US") + '</button>' +
       '<div class="ecpg-safe">' + (en ? "Card details go straight to ECPay for encryption. We never store your card number." : "卡號直接交給綠界加密，我們不會存你的卡號。") + '</div>';
     sh.querySelector(".ecpg-it").textContent = g.item || "";
@@ -1871,7 +1871,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           local && local.no === g.no && local.tier === snap.tier && local.tq === snap.qty && local.amt === snap.amount && local.email === email && myEmail() === email;
       };
       var xBtn = sh.querySelector(".ecpg-x");
-      sh.__finish = function () { attempt++; clearTimeout(timer); if (gate) gate.finish(); };
+      var mount = sh.querySelector("[data-n14-mount]");
+      sh.__finish = function () {
+        attempt++; clearTimeout(timer); mount.removeAttribute("id");
+        if (gate) gate.finish();
+      };
       var lockPanel = function (locked) {
         busy = locked; sh.__busy = locked; xBtn.disabled = locked;
         if (locked) sh.setAttribute("aria-busy", "true"); else sh.removeAttribute("aria-busy");
@@ -1891,28 +1895,55 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         clearTimeout(timer); cardBad = true; wait.textContent = cardTx; payBtn.disabled = true;
       };
       wait.setAttribute("role", "status");
-      timer = setTimeout(sdkError, 15000);
-      ecpgLoad(g.server).then(function () {
+      timer = setTimeout(function () {
+        if (!current() || cardBad || verified) return;
+        cardTx = o14L("刷卡欄位沒有回應。尚未付款，請重新載入再查看訂單。", "The form did not respond. No payment sent. Reload to check your order.");
+        sdkError();
+        var reload = document.createElement("button");
+        reload.type = "button"; reload.className = "n14-card-reload";
+        reload.textContent = o14L("重新載入", "Reload");
+        reload.addEventListener("click", function () { if (cardBad && current() && !busy) location.reload(); });
+        wait.appendChild(reload);
+      }, 15000);
+      // A slow provider may resolve its target by ID in the final callback.
+      // Detach the old ID on close. Never hand it to another order until the draw completes.
+      var draw = function () {
         if (!current() || cardBad) return;
-        var drew = false;
-        var drawOnce = function (err) {
-          if (drew || !current() || cardBad) return;
-          drew = true;
+        if (ECPG.n14Drawing) { ECPG.n14Drawing.then(draw); return; }
+        var release, started = false, finished = false;
+        ECPG.n14Drawing = new Promise(function (resolve) { release = resolve; });
+        mount.id = "ECPayPayment";
+        var finishDraw = function (err) {
+          if (finished) return;
+          finished = true; ECPG.n14Drawing = null; release();
+          if (!current() || cardBad) return;
           if (err) return sdkError();
+          clearTimeout(timer);
+          try { ecpgEase(sh); ecpgDress(sh, en); } catch (e) { return sdkError(); }
+          verified = true; wait.remove();
+          var enable = function () {
+            if (!current() || busy || cardBad) return;
+            var ms = n14CardAfter - performance.now();
+            if (ms > 0) { timer = setTimeout(enable, Math.ceil(ms)); return; }
+            payBtn.disabled = false;
+          };
+          enable();
+        };
+        var drawOnce = function (err) {
+          if (started || finished) return;
+          started = true;
+          if (err || !current() || cardBad) return finishDraw(true);
           ECPG.init = g.server;
           try {
-            window.ECPay.createPayment(g.token, en ? window.ECPay.Language.enUS : window.ECPay.Language.zhTW, function (failure) {
-              if (!current() || cardBad || verified) return;
-              if (failure) return sdkError();
-              clearTimeout(timer);
-              try { ecpgEase(sh); ecpgDress(sh, en); } catch (e) { return sdkError(); }
-              verified = true; wait.remove(); payBtn.disabled = false;
-            }, "V2");
-          } catch (e) { sdkError(); }
+            window.ECPay.createPayment(g.token, en ? window.ECPay.Language.enUS : window.ECPay.Language.zhTW, finishDraw, "V2");
+          } catch (e) { finishDraw(true); }
         };
-        if (ECPG.init === g.server) drawOnce();
-        else window.ECPay.initialize(g.server, 1, drawOnce);
-      }).catch(sdkError);
+        try {
+          if (ECPG.init === g.server) drawOnce();
+          else window.ECPay.initialize(g.server, 1, drawOnce);
+        } catch (e) { finishDraw(true); }
+      };
+      ecpgLoad(g.server).then(draw).catch(sdkError);
 
       var checkStatus = function () {
         if (!current()) return;
@@ -5795,6 +5826,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
      改成先一次捲到定位、再放游標；而且要在手指按下的當下就放，鍵盤才會自己出來。欄位停在上面，不會被鍵盤蓋住 */
   // A sheet can slide a different button under the same fingertip between taps.
   // Match only the transition at that point. Count steppers and keyboard activations normally.
+  var n14CardAfter = 0;
   (function n14TapGuard() {
     var previous, entrances = ".n14-welcome button,.sv14 [data-act=open-buy],.n14-detail [data-act=c14-open]," +
       ".o14 [data-act=co-pay],.o14-box [data-sact=close],#tk-send2,#tk-send,.o14-box [data-otp=re],#r14 .go";
@@ -5808,6 +5840,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
         e.stopImmediatePropagation();
         return;
       }
+      if (btn && btn.matches(".o14 [data-act=co-pay]")) n14CardAfter = time + 331;
       if (btn && btn.matches(entrances)) previous = { item: btn, time: time, x: e.clientX, y: e.clientY };
     }, true);
   })();
