@@ -1199,3 +1199,32 @@ html.n14-reader #tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-foot,.tk-sum-ac
 html.n14-reader #tk-layers .aw-pass .n14-pass .st { min-width:0; }
 html.n14-reader #tk-layers .aw-pass .n14-pass .n14-serial { max-width:100%; overflow-wrap:anywhere; }
 html.n14-reader #tk-layers .tk-layer.aw-t:has(.n14-pass) { padding-top:calc(64px + env(safe-area-inset-top,0px))!important; }
+
+/* Keep merchandise names and complete prices together. With larger text the
+   product summary and the ticket list both need the full column. */
+#screen-merch .sv14 .sv3-bdm-it > b {text-wrap:balance;}
+#screen-merch .sv14 .sv3-bdm-it > em {overflow-wrap:normal;}
+html.n14-reader #screen-merch .sv14 .sv3-bdm-grid {grid-template-columns:minmax(0,1fr);}
+html.n14-reader #screen-merch .sv14 .sv3-bdm-it {
+  gap:8px; padding:16px; align-items:center; text-align:center;scroll-margin-block:80px 122px;
+}
+html.n14-reader #screen-merch .sv14 .sv3-bdm-it > img {width:min(65%,158px); height:auto; object-fit:contain;}
+html.n14-reader #screen-merch .sv14 .sv3-bdm-it :is(b,em,span,small) {
+  text-align:center;line-height:1.35;text-wrap:balance;word-break:normal;
+}
+html.n14-reader :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-pic > span {
+  font-size:18px;letter-spacing:.015em;
+}
+html.n14-reader :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub .n14-pic b {
+  max-width:61%;font-size:20px;line-height:1.25;
+}
+html.n14-reader :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index :is(.n14-cta,.n14-count,.n14-when p) {
+  max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;
+}
+html.n14-jumbo :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub .n14-pic {
+  padding:calc(63.334% + 12px) 5% 12px; min-height:0;gap:4px;
+  background-size:100% auto; background-repeat:no-repeat;background-position:top right;
+}
+html.n14-jumbo :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub .n14-pic b {
+  max-width:100%;
+}
