@@ -282,6 +282,17 @@ html.n14-basic #tk-layers .aw-pass .n14-pass .ph b {left:12px;bottom:8px;font-si
   html.n14-basic .n14-white {grid-column:1;grid-row:1/4;width:min(100%,75svh);}
 }
 html.n14-basic #tk-layers .tk-layer.aw-t {padding-top:calc(48px + env(safe-area-inset-top,0px))!important;}
+html.n14-basic #skyAgree.n14-welcome .ag-card {
+  background:#131310; border:1px solid #514839; overflow-y:auto; padding:14px;
+}
+html.n14-basic #skyAgree.n14-welcome .ag-card::before,html.n14-basic #skyAgree.n14-welcome .ag-card::after { content:none; }
+html.n14-basic #skyAgree.n14-welcome .ag-card .ag-t { font-size:21px; }
+html.n14-basic #skyAgree.n14-welcome .ag-card :is(.ag-pill, .ag-thumb) {display:none;}
+html.n14-basic #skyAgree.n14-welcome .ag-card :is(.ag-docs, .ag-docs *, .ag-note, .ag-later, .ag-s) {font-size:16px;line-height:1.4;}
+html.n14-basic #skyAgree.n14-welcome .ag-card .ag-docs {padding:8px;min-height:110px;}
+html.n14-basic #skyAgree.n14-welcome .n14-legal {display:flex;flex-wrap:wrap;}
+html.n14-basic #skyAgree.n14-welcome .n14-legal button { flex:1;min-height:44px;padding:3px;border:0;background:#060605;color:#ebcd93;}
+html.n14-basic #skyAgree.n14-welcome .ag-later {min-height:44px;}
 </style>
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
@@ -16635,14 +16646,31 @@ body.sky-agree-on #a2tip{visibility:hidden}
       el.classList.add("n14-welcome");
       var head = el.querySelector(".ag-t"), note = el.querySelector(".ag-docs");
       if (concertEntry && first && !GIFT) {
-        head.textContent = T("CHANCE 演唱會購票", "CHANCE · Concert tickets");
-        el.querySelector(".ag-s").textContent = T("可以先看票種，選好再用 Email 登入。", "Browse tickets first. Sign in by email when you choose.");
+        head.classList.add("n14-invitation");
+        head.innerHTML = "<span>CHANCE</span> " + T("出道十年 首場演唱會", "10th Anniversary Concert");
+        el.querySelector(".ag-s").textContent = T("先看票種，結帳時再用 Email 登入。", "Browse tickets. Sign in by email at checkout.");
         el.querySelector(".ag-later").textContent = T("先看演唱會", "Browse concert");
         var sections = note.querySelectorAll("section"), shortcuts = document.createElement("nav");
         shortcuts.className = "n14-legal";
         shortcuts.setAttribute("aria-label", T("跳到條款段落", "Jump to a section"));
-        [T("規則", "Rules"), T("購買", "Terms"), T("隱私", "Privacy")].forEach(function (name, i) {
-          var sect = sections[i], heading = sect && sect.querySelector("h3");
+        var ticketHeading = sections[0] && Array.from(sections[0].querySelectorAll("h3")).find(function (h) {
+          return /你的門票|Your tickets/i.test(h.textContent);
+        });
+        var jumps = [];
+        function currentSection() {
+          var top = note.getBoundingClientRect().top + (getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0) + 16;
+          var active = 0;
+          jumps.forEach(function (part, i) { if (part.h.getBoundingClientRect().top <= top) active = i; });
+          jumps.forEach(function (part, i) {
+            if (i === active) part.button.setAttribute("aria-current", "location");
+            else part.button.removeAttribute("aria-current");
+          });
+        }
+        function align(heading) {
+          var offset = getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0;
+          note.scrollTop += Math.round(heading.getBoundingClientRect().top - note.getBoundingClientRect().top - offset - 10);
+        }
+        function jumpTo(name, heading) {
           if (!heading) return;
           var jump = document.createElement("button");
           jump.type = "button";
@@ -16651,12 +16679,20 @@ body.sky-agree-on #a2tip{visibility:hidden}
           jump.onclick = function () {
             heading.tabIndex = -1;
             try { heading.focus({ preventScroll: true }); } catch (e) {}
-            var delta = heading.getBoundingClientRect().top - note.getBoundingClientRect().top - (getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0) - 10;
-            note.scrollTop += Math.round(delta);
+            align(heading);
           };
+          jumps.push({h:heading, button:jump});
           shortcuts.appendChild(jump);
-        });
+        }
+        jumpTo(T("規則", "Rules"), sections[0] && sections[0].querySelector("h3"));
+        jumpTo(T("門票", "Tickets"), ticketHeading);
+        jumpTo(T("購買", "Terms"), sections[1] && sections[1].querySelector("h3"));
+        jumpTo(T("隱私", "Privacy"), sections[2] && sections[2].querySelector("h3"));
         note.insertBefore(shortcuts, note.firstChild);
+        // Start at the ticket instructions where the full-rules shortcut stays visible.
+        if (ticketHeading && getComputedStyle(shortcuts).position === "sticky") align(ticketHeading);
+        note.addEventListener("scroll", currentSection, {passive:true});
+        currentSection();
       }
       el.setAttribute("aria-label", head.textContent);
       note.setAttribute("role", "region"); note.setAttribute("aria-label", T("使用規則、購買須知與隱私權政策", "App rules, purchase terms and privacy"));
