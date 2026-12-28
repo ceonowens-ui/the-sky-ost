@@ -307,14 +307,11 @@ html.n14-basic #tk-layers .aw-pass {padding:58px 0 0;position:relative;}
 html.n14-basic #tk-layers .aw-pass .aw-back {position:absolute;top:2px;left:0;height:44px;padding:0 8px;}
 html.n14-basic #tk-layers .aw-pass .aw-pg { position:absolute;top:2px;right:0;display:flex;align-items:center;margin:0;min-height:44px;width:66%;gap:4px; }
 html.n14-basic #tk-layers .aw-pass .aw-pg span { font-size:16px;flex:1;min-width:0;text-align:center;white-space:normal;color:white; }
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph {height:90px;min-height:0; background-size:cover;background-position:right 18%;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph p {display:none;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .bd,html.n14-basic #tk-layers .aw-pass .n14-pass .st {padding:8px 10px;font-size:16px;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr {display:block;width:fit-content;padding:16px;background:white;margin:auto;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr canvas {display:block;width:min(55vw,31svh);height:auto;}
 html.n14-basic #tk-layers .aw-pass .n14-pass {margin:0 auto!important;}
 html.n14-basic #tk-layers .aw-pass .n14-day {display:flex;flex-wrap:wrap;gap:0 6px;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph b {left:12px;bottom:8px;font-size:22px;font-weight:500;}
 @media (max-height:480px) and (orientation:landscape) {
   html.n14-basic #tk-layers .aw-pass .n14-pass {display:grid;grid-template-columns:1fr 1fr;}
   html.n14-basic #tk-layers .aw-pass .n14-pass .st {grid-area:1/2/3/3;}
@@ -334,47 +331,70 @@ html.n14-basic #skyAgree.n14-welcome .ag-card .ag-docs {padding:8px;min-height:1
 html.n14-basic #skyAgree.n14-welcome .n14-legal {display:flex;flex-wrap:wrap;}
 html.n14-basic #skyAgree.n14-welcome .n14-legal button { flex:1;min-height:44px;padding:3px;border:0;background:#060605;color:#ebcd93;}
 html.n14-basic #skyAgree.n14-welcome .ag-later {min-height:44px;}
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) {
+/* Both large type and a failed theme need a fluid, code-first layout. */
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) {
   display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px 6px;
   align-items:center;padding-top:0;
 }
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) > * { grid-column:1/-1;min-width:0; }
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) > .aw-back {
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > * { grid-column:1/-1;min-width:0; }
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-back {
   position:static;grid-area:1/1;min-height:46px;height:auto;padding:4px 9px;line-height:1.2;
 }
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) > .aw-back .chev {display:none;}
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) > .aw-pg {
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-back .chev {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-pg {
   position:static;grid-area:1/2;justify-self:end;margin:0;height:auto;width:min(100%,248px);max-width:100%;
   padding:0;box-sizing:border-box;gap:0;
 }
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) .aw-pg span { line-height:1.16;overflow-wrap:anywhere; }
-html.n14-basic #tk-layers .aw-pass:has(.n14-pass) .aw-pg .n14-unit {display:none;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .bd .n14-caption {display:block;margin-bottom:8px;color:inherit;line-height:1.35;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph {
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg span { line-height:1.16;overflow-wrap:anywhere; }
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg .n14-unit {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .bd .n14-caption {display:block;margin-bottom:8px;color:inherit;line-height:1.35;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph {
   justify-content:center;min-height:clamp(88px,17svh,152px);height:auto;
   padding:10px 4.5%;background-size:cover;background-position:right 18%;
 }
-html.n14-basic #tk-layers .aw-pass .n14-pass.t-vip .ph {background-position:right 44%;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph p {display:none;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph :is(b,b.en) {
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass.t-vip .ph {background-position:right 44%;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph p {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph :is(b,b.en) {
   position:static;max-width:57%;font-size:20px;font-weight:500;overflow-wrap:anywhere;line-height:1.18;text-shadow:0 2px 6px black;
 }
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph b.en {font-size:18px;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph b.en {font-size:17px;}
 @media (orientation:portrait), (min-height:541px) {
-  html.n14-basic #tk-layers .aw-pass .n14-pass { display:flex;flex-direction:column; }
-  html.n14-basic #tk-layers .aw-pass .n14-pass .bd { order:3; border-top:1px dashed #5a5141;}
-  html.n14-basic #tk-layers .aw-pass .n14-pass .st { order:2; border-top:0; }
-  html.n14-basic #tk-layers .aw-pass .n14-pass .st::before,html.n14-basic #tk-layers .aw-pass .n14-pass .st::after {display:none;}
-  html.n14-basic #tk-layers .aw-pass .n14-pass .ph { order:1; }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass { display:flex;flex-direction:column; }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .bd { order:3; border-top:1px dashed #5a5141;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st { order:2; border-top:0; }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st::before,html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st::after {display:none;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph { order:1; }
 }
 @media (max-height:640px) {
-  html.n14-basic #tk-layers .aw-pass .n14-pass .st {display:flex;gap:6px;flex-direction:column;align-items:center;}
-  html.n14-basic #tk-layers .aw-pass .n14-pass.is-ok .st .c14-qr {order:-1;}
-  html.n14-basic #tk-layers .aw-pass .n14-pass .st > * {margin-block:0;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st {display:flex;gap:6px;flex-direction:column;align-items:center;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass.is-ok .st .c14-qr {order:-1;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st > * {margin-block:0;}
+}
+/* Paging stays centered even when the operating system scales glyphs. */
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button {
+  display:block;position:relative;text-indent:-200vw;overflow:hidden;flex:0 0 44px;
+  height:44px;min-height:44px;padding:0;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button::after {
+  content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;
+  border-top:2px solid currentColor;border-right:2px solid currentColor;
+  transform:translate(-65%,-50%) rotate(45deg);
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button[data-d="-1"]::after {
+  transform:translate(-35%,-50%) rotate(-135deg);
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .n14-doors {text-wrap:balance;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph b.en {max-width:62%;font-size:17px;}
+@media (orientation:landscape) and (max-height:540px) {
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph {
+    background-size:100% auto;background-position:top right;
+    padding:calc(63.334% + 8px) 6% 8px;height:auto;width:100%;
+  }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph :is(b,b.en) {max-width:100%;font-size:16px;}
 }
 html.n14-basic #tk-layers .aw-pass .aw-sk {display:none;}
-html.n14-basic #tk-layers .aw-pass .aw-pg button {flex:0 0 44px;height:44px;display:grid;place-items:center;line-height:1;padding:0;}
-html.n14-basic #tk-layers .aw-pass .n14-pass .ph {display:flex;align-items:flex-start;flex-direction:column;}
+
+html.n14-basic #tk-layers .aw-pass .n14-pass .ph {display:flex;align-items:flex-start;flex-direction:column;box-sizing:border-box;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .st {text-align:center;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .st :is(.n14-doors, .n14-qr-hint) {display:block;}
 html.n14-basic #tk-layers .aw-pass .n14-pass .n14-serial {max-width:100%;overflow-wrap:anywhere;}
