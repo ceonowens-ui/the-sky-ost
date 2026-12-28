@@ -1345,8 +1345,64 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       }).then(function (text) { clearTimeout(tm); ok(text); }, function (e) { clearTimeout(tm); fail(e); });
     });
   }
-  function n14LoadOrder(req) {
-    return n14Request("/ecpay/create", req, 15000);
+  /* One checkout for this show per browser profile. A short-lived fallback is
+     advisory only. The order service remains authoritative across devices. */
+  function n14SingleCheckout() {
+    var key = "tk:0214:test:checkout", id = Date.now() + "-" + Math.random().toString(36).slice(2);
+    var unlock, heartbeat, fallback = false, closed = false, native = false, attached = null;
+    function mark() {
+      try { return JSON.parse(lsGet(key) || "null") || {}; } catch (e) { return {}; }
+    }
+    function valid() { return !closed && (native || fallback && mark().id === id); }
+    function renew() { lsSet(key, JSON.stringify({ id: id, until: Date.now() + 12000 })); }
+    function finish() {
+      if (closed) return;
+      closed = true; clearInterval(heartbeat);
+      window.removeEventListener("pagehide", finish);
+      if (fallback && mark().id === id) lsSet(key, null);
+      if (unlock) unlock();
+    }
+    function monitor() {
+      window.addEventListener("pagehide", finish);
+      heartbeat = setInterval(function () {
+        if (!valid() || attached && (!attached.isConnected || attached.__closed)) return finish();
+        if (fallback) renew();
+      }, 3500);
+    }
+    function reserve() {
+      var stamp = mark(), dt = stamp.until - Date.now();
+      if (stamp.id && dt > 0 && dt < 16000) return Promise.resolve(false);
+      fallback = true; renew();
+      if (!valid()) return Promise.resolve(false);
+      monitor();
+      // On engines without Web Locks, yield before checking the owner again.
+      return new Promise(function (resolve) { setTimeout(function () { resolve(valid()); }, 80); });
+    }
+    function acquire() {
+      try {
+        if (!navigator.locks || !navigator.locks.request) return reserve();
+        return new Promise(function (resolve) {
+          navigator.locks.request(key, { mode: "exclusive", ifAvailable: true }, function (lock) {
+            if (!lock || closed) { resolve(false); return; }
+            native = true; monitor();
+            return new Promise(function (release) { unlock = release; resolve(true); });
+          }).catch(function () { resolve(false); });
+        });
+      } catch (e) { return Promise.resolve(false); }
+    }
+    return {
+      acquire: acquire, valid: valid, finish: finish, track: function (sh) { attached = sh; },
+      settle: function () { if (!attached || !attached.isConnected || attached.__closed) finish(); }
+    };
+  }
+  function n14Occupied() {
+    return o14L("請回原分頁完成付款。若已關閉，請稍候再試。", "Finish checkout in the other tab. If you closed it, try again shortly.");
+  }
+  function n14LoadOrder(req, gate, active) {
+    return gate.acquire().then(function (available) {
+      if (!available || !gate.valid() || !active()) throw new Error("another_tab");
+      return n14Request("/ecpay/create", req, 15000);
+    });
   }
   function n14OfferSnapshot(ev, b) {
     var t = o14Tier(), q = Number(b.tq || 1);
@@ -1620,7 +1676,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   });
   function ecpgBanner(t) { try { if (window.skyBanner) { ecpgBannerOff(); S.ecpgB = window.skyBanner({ title: sxEN() && C14_EN[t] || sxTr(t), ms: String(t).length > 24 ? 8000 : 3600 }); return; } } catch (e) {} toast(t); }
   function ecpgBannerOff() { try { if (S.ecpgB) S.ecpgB.hide(); } catch (e) {} S.ecpgB = null; }   /* B638T：上一次「沒有付成功」的通知不留到購票成功頁 */
-  function ecpgOpen(j, b, ev, pp, mc, email, cpb) {
+  function ecpgOpen(j, b, ev, pp, mc, email, cpb, gate) {
     var g = j.ecpg, en = sxEN();
     if (cpb) { cpb.classList.remove("pm-busy", "pm-in", "pm-done", "pm-go"); cpb.removeAttribute("aria-busy"); if (cpb.__pm != null) cpb.innerHTML = cpb.__pm; cpb.disabled = false; }   // 結帳頁的付款鈕停止轉圈（面板接手）
     /* 跟原本跳綠界前做的一樣：後台已經改成付款保留 → 停掉選位倒數；記下這筆，3D 驗證回來時用 */
@@ -1688,14 +1744,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       /* Only one live panel can collect a token. Discard callbacks after a close,
          a timeout, a newer attempt, a changed account or another tab replacing the order. */
       var busy = false, verified = false, attempt = 0, timer, owner = S.session;
+      if (gate) gate.track(sh);
       var current = function () { return !done && sh.isConnected && document.getElementById("ecpg-sheet") === sh; };
       var matches = function () {
         var local = lastOrder(b.evId);
-        return current() && n14CurrentSession() && S.buy === b && owner === S.session && S.layers[S.layers.length - 1] === "checkout" &&
+        return current() && gate && gate.valid() && n14CurrentSession() && S.buy === b && owner === S.session && S.layers[S.layers.length - 1] === "checkout" &&
           local && local.no === g.no && local.amt === g.amount && local.email === email && myEmail() === email;
       };
       var xBtn = sh.querySelector(".ecpg-x");
-      sh.__finish = function () { attempt++; clearTimeout(timer); };
+      sh.__finish = function () { attempt++; clearTimeout(timer); if (gate) gate.finish(); };
       var lockPanel = function (locked) {
         busy = locked; sh.__busy = locked; xBtn.disabled = locked;
         if (locked) sh.setAttribute("aria-busy", "true"); else sh.removeAttribute("aria-busy");
@@ -1889,10 +1946,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var back = (location.pathname || "/").replace(/^\//, "").slice(0, 40);   // 回到目前這頁（不帶個資）
     S.payBusy = att;   /* B563T */
     var un = !pp && is14(b.evId) ? unGet(email) : null;   /* B638T：上一筆按過「確認付款」、還沒看到結果 → 請後台先查那一筆，已經付好就帶去看票，不會付兩次 */
+    var gate = test14 ? n14SingleCheckout() : null;
     var request = { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ productKey: key, pickToken: pp ? undefined : PICK_TOK, session: pp ? undefined : S.session || undefined, seats: pp ? undefined : b.seats, qty: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]), email: email, back: back, name: (!pp && b.nick) ? b.nick : "", phone: (!pp && b.phone) ? b.phone : "" , lang: sxEN() ? "en" : "", inv: pp ? undefined : (S.inv || invGetSaved()), embed: pp ? undefined : 1, agree: !pp && is14(b.evId) && b.tOk ? { v: R14.v, lang: sxEN() ? "en" : "zh" } : undefined, prev: un ? un.no : (function () { try { return sessionStorage.getItem("tk:sent") || !pp && is14(b.evId) && (lastOrder(b.evId) || {}).no || undefined; } catch (e) { return undefined; } })(), unseen: un ? 1 : undefined, origin: location.origin }) };
-    (test14 ? n14LoadOrder(request) : fetch(C.api + "/ecpay/create", request).then(function (r) { return r.text(); }))
+    (test14 ? n14LoadOrder(request, gate, function () { return S.payAtt === att && liveNow() && !n14Pending(b.evId) && n14CurrentSession(); }) : fetch(C.api + "/ecpay/create", request).then(function (r) { return r.text(); }))
       .then(function (html) {
         flightEnd(); if (S.payAtt !== att) return;   /* B563T：之後又按了一次付款 → 交給新的那一次 */
+        if (test14 && (!gate.valid() || n14Pending(b.evId))) {
+          if (n14Pending(b.evId) && liveNow()) return n14CheckSent(b.evId);
+          if (liveNow()) bad(n14Occupied());
+          return;
+        }
         var doc;
         if (test14) {
           var tpl = document.createElement("template");
@@ -1905,7 +1968,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
             if (why) { bad(why); return; }
             if (Number.isFinite(Number(j.ecpg.holdLeft))) j.ecpg.holdLeft = Number(j.ecpg.holdLeft);
           }
-          ecpgOpen(j, b, ev, pp, mc, email, cpb); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
+          ecpgOpen(j, b, ev, pp, mc, email, cpb, gate); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
         if (stale) { staleOut(form); return; }   /* B563T：不送出、不記 tk:paying／tk:lastorder */
         var f;
         if (test14) {
@@ -1917,7 +1980,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: b.tier || "", tq: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
         if (test14) return n14Hosted(f, b, ev, email, snap, bad, cpb);
         document.body.appendChild(f); pmGo(cpb, function () { f.submit(); });
-      }).catch(function () { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; bad(o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); });
+      }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; } bad(o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
   }
   /* B518T（付款檢查 11/12，D2 的前端）：後台 m70 建立付款前先問綠界，上一筆其實已經付成功就回 prev_paid（不建第二筆）。
      這不是失敗：說一句「不用再付一次」，把訂單編號記成那一筆，走跟「回來查到已付款」同一條成功的路 */
