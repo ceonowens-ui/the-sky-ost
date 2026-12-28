@@ -1410,7 +1410,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var t = o14Tier(), q = Number(b.tq || 1);
     if (!n14TestApi() || n14BuyBlock() || !ev || !t || !n14CurrentSession() || b.n14Releasing || b.n14ReleaseNote || !b.tSeen || !b.tOk || !Number.isSafeInteger(q) ||
         q < 1 || !tierBuyable(ev, t) || q > o14Cap(ev, t) || b.n14Offer !== n14Quote(t, b)) return null;
-    return { amount: coTotal(ev, t, b), qty: q, tier: b.tier, session: S.session };
+    return Object.freeze({ amount: coTotal(ev, t, b), qty: q, tier: b.tier, title: o14Name(t), eventId: ev.id, session: S.session });
   }
   function n14ReceiptOK(o, snap) {
     return Number(o.amount) === snap.amount && Number.isSafeInteger(snap.amount) && snap.amount > 0 &&
@@ -1549,7 +1549,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var prior = JSON.parse(sessionStorage.getItem("tk225:bf") || "null");
       if (prior && prior.e === stamp.evId) { prior.no = stamp.no; sessionStorage.setItem("tk225:bf", JSON.stringify(prior)); }
     } catch (e) {}
-    n14BankWait(p14Order(b, ev, snap.amount), 0, "", stamp);
+    n14BankWait(p14Order(b, ev, snap.amount, snap), 0, "", stamp);
     document.body.appendChild(f);
     pmGo(button, function () {
       try { HTMLFormElement.prototype.submit.call(f); }
@@ -1678,12 +1678,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   });
   function ecpgBanner(t) { try { if (window.skyBanner) { ecpgBannerOff(); S.ecpgB = window.skyBanner({ title: sxEN() && C14_EN[t] || sxTr(t), ms: String(t).length > 24 ? 8000 : 3600 }); return; } } catch (e) {} toast(t); }
   function ecpgBannerOff() { try { if (S.ecpgB) S.ecpgB.hide(); } catch (e) {} S.ecpgB = null; }   /* B638T：上一次「沒有付成功」的通知不留到購票成功頁 */
-  function ecpgOpen(j, b, ev, pp, mc, email, cpb, gate) {
+  function ecpgOpen(j, b, ev, pp, mc, email, cpb, gate, snap) {
     var g = j.ecpg, en = sxEN();
     if (cpb) { cpb.classList.remove("pm-busy", "pm-in", "pm-done", "pm-go"); cpb.removeAttribute("aria-busy"); if (cpb.__pm != null) cpb.innerHTML = cpb.__pm; cpb.disabled = false; }   // 結帳頁的付款鈕停止轉圈（面板接手）
     /* 跟原本跳綠界前做的一樣：後台已經改成付款保留 → 停掉選位倒數；記下這筆，3D 驗證回來時用 */
     S.pickLeft = null; S.pickPay = false; S.payGone = true; clearInterval(S.seatClockT); BOOT_QS = ""; try { coHoldSync(); } catch (eH) {}
-    try { localStorage.setItem("tk:lastorder", JSON.stringify({ no: g.no, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: j.claim || "", email: email, evId: b.evId, kind: b.kind, tier: b.tier || "", tq: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: g.amount, end: Date.now() + (g.holdLeft > 0 ? g.holdLeft : 0), t: Date.now() })); } catch (e) {}
+    try { localStorage.setItem("tk:lastorder", JSON.stringify({ no: g.no, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: j.claim || "", email: email, evId: b.evId, kind: b.kind, tier: snap ? snap.tier : b.tier || "", tq: snap ? snap.qty : pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: snap ? snap.amount : g.amount, end: Date.now() + (g.holdLeft > 0 ? g.holdLeft : 0), t: Date.now() })); } catch (e) {}
     if (is14(b.evId)) {
       try {
         var bf = JSON.parse(sessionStorage.getItem("tk225:bf") || "null");
@@ -1708,7 +1708,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       '<div class="ecpg-safe">' + (en ? "Card details go straight to ECPay for encryption. We never store your card number." : "卡號直接交給綠界加密，我們不會存你的卡號。") + '</div>';
     sh.querySelector(".ecpg-it").textContent = g.item || "";
     sh.querySelector(".ecpg-st").textContent = sn ? (en ? "Seat " : "座位 ") + sn : (en ? "Subtotal" : "小計");
-    document.body.appendChild(mask); document.body.appendChild(sh); ovPush(); if (is14(b.evId)) { g.had = Number(j.had) || 0; p14Dress(sh, g, b, ev, function () { p14End("expired"); }); }
+    document.body.appendChild(mask); document.body.appendChild(sh); ovPush(); if (is14(b.evId)) { g.had = Number(j.had) || 0; p14Dress(sh, g, b, ev, function () { p14End("expired"); }, snap); }
     /* P10（12/07，跟 ecpay-paysheet 交付包同一個修法）：先強迫算一次起點（畫面外），再隔兩幀才加 .in。
        只隔一幀時頁面一忙，起點還沒算出來，面板會直接出現在原地、不是從下面滑上來。 */
     void sh.offsetHeight;
@@ -1735,12 +1735,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     sh.querySelector(".ecpg-x").addEventListener("click", function () {
       if (!is14(b.evId) || done || sh.__busy || leaving || Date.now() - sending < 45000) return close(true);
       if (cardBad) { close(false); S.p14Ok = g.no; if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); return; }   // 刷卡欄位打不開：名額先留著
-      p14Quit(tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), function () { close(true); });
+      p14Quit(snap ? snap.qty : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), function () { close(true); });
     });
     var p14End = function (why) {   /* 這一筆不能再付：收掉面板，把原因說清楚 */
       if (done) return; close(false); if ((lastOrder() || {}).no === g.no) lsSet("tk:lastorder", null);
       if (S.layers.indexOf("checkout") >= 0) { renderLayer("checkout"); evReload(); } else { closeAll(); tierSheet(b.evId); }
-      p14Miss(p14Order(b, ev, g.amount), why);
+      p14Miss(p14Order(b, ev, g.amount, snap), why);
     };
     if (is14(b.evId)) {
       /* Only one live panel can collect a token. Discard callbacks after a close,
@@ -1751,7 +1751,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var matches = function () {
         var local = lastOrder(b.evId);
         return current() && gate && gate.valid() && n14CurrentSession() && S.buy === b && owner === S.session && S.layers[S.layers.length - 1] === "checkout" &&
-          local && local.no === g.no && local.amt === g.amount && local.email === email && myEmail() === email;
+          local && local.no === g.no && local.tier === snap.tier && local.tq === snap.qty && local.amt === snap.amount && local.email === email && myEmail() === email;
       };
       var xBtn = sh.querySelector(".ecpg-x");
       sh.__finish = function () { attempt++; clearTimeout(timer); if (gate) gate.finish(); };
@@ -1810,7 +1810,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       };
       var onResult = function (r) {
         if (!current()) return;
-        if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
+        if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount, snap), "replaced"); }
         if (!r || r.no && r.no !== g.no || r.amount != null && Number(r.amount) !== Number(g.amount)) return checkStatus();
         if (r.ok === false && /^(expired|soldout|dup|replaced)$/.test(r.error || "")) {
           n14ClearSent(g.no);
@@ -1822,7 +1822,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           var stamp = { no: g.no, kind: b.kind, evId: b.evId, t: Date.now() };
           if (!n14Handoff(stamp)) return checkStatus();
           leaving = true; close(false);
-          n14BankWait(p14Order(b, ev, g.amount), Number(r.holdLeft), next, stamp);
+          n14BankWait(p14Order(b, ev, g.amount, snap), Number(r.holdLeft), next, stamp);
           location.href = next;
           return;
         }
@@ -1836,7 +1836,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       };
       payBtn.addEventListener("click", function () {
         if (!verified || busy || payBtn.disabled || !current() || document.getElementById("p14-q")) return;
-        if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
+        if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount, snap), "replaced"); }
         if (Date.now() >= sh.__payEnd) return p14End("expired");
         var renewing = payBtn.classList.contains("n14-renew");
         if (Date.now() >= sh.__holdEnd && !renewing) { sh.__holdTick(); return; }
@@ -1847,7 +1847,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           ++attempt; clearTimeout(timer);
           if (err || !info || typeof info.PayToken !== "string" || !info.PayToken)
             return rejectToken(o14L("請確認卡號、有效期限和安全碼。", "Check the card number, expiry and security code."));
-          if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount), "replaced"); }
+          if (!matches()) { close(false); return p14Miss(p14Order(b, ev, g.amount, snap), "replaced"); }
           if (Date.now() >= sh.__payEnd) return p14End("expired");
           if (!renewing && Date.now() >= sh.__holdEnd) {
             return rejectToken(o14L("保留時間已到。請確認是否要重新查詢名額並付款。", "Your hold ended. Confirm you want to recheck and pay."));
@@ -1968,9 +1968,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           if (test14) {
             var why = n14StageError(j.ecpg, snap);
             if (why) { bad(why); return; }
+            j.ecpg.amount = snap.amount;
             if (Number.isFinite(Number(j.ecpg.holdLeft))) j.ecpg.holdLeft = Number(j.ecpg.holdLeft);
           }
-          ecpgOpen(j, b, ev, pp, mc, email, cpb, gate); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
+          ecpgOpen(j, b, ev, pp, mc, email, cpb, gate, snap); return; }   /* P1 */ if (stale && !(j && j.error === "prev_paid")) { staleOut(null); return; }   /* B563T */ if (j && j.error === "need_login" && is14(b.evId)) { bad(j.message); S.session = null; lsSet(K.sess, null); seatLogin(function () { closeSheet(); if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout"); }); return; } if (j && j.error === "need_login") { bad(j.message); seatRelogin(); return; } if (j && j.error === "pick_expired") { bad(j.message); seatExpired(); return; } if (j && j.error === "prev_paid") { prevPaidTicket(b, j, email); return; }   /* B518T */ if (j && j.message) { bad(String(j.message).replace("你選的座位剛被別人選走了，請重新選位。", "這個位置剛被選走了，再挑一個喜歡的位置吧。")); return; } } catch (e) {} throw 0; }
         if (stale) { staleOut(form); return; }   /* B563T：不送出、不記 tk:paying／tk:lastorder */
         var f;
         if (test14) {
@@ -1979,7 +1980,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         } else { testPaymentForm(form); f = document.importNode(form, true); f.style.display = "none"; }
         S.pickLeft = null; S.pickPay = false; S.payGone = true; clearInterval(S.seatClockT); BOOT_QS = ""; try { coHoldSync(); } catch (eH) {}   /* B473T：後台已經改成「付款保留」，舊的 10 分鐘倒數要停掉。不停的話，這一頁如果沒被關掉（主畫面 App、Safari 往回），回來時舊倒數歸零會跳「時間到，座位已放掉」，連已經付款的人都會看到。BOOT_QS 清掉：這一頁之前是從綠界回來開的，再去付一次、按 ✕ 回來時才會再問一次付款結果 */
         if (!test14) try { localStorage.setItem("tk:paying", JSON.stringify({ evId: b.evId, kind: b.kind, t: Date.now() })); } catch (e) {}
-        try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: b.tier || "", tq: pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
+        try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: snap ? snap.tier : b.tier || "", tq: snap ? snap.qty : pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: snap ? snap.amount : (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
         if (test14) return n14Hosted(f, b, ev, email, snap, bad, cpb);
         document.body.appendChild(f); pmGo(cpb, function () { f.submit(); });
       }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; } bad(o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
@@ -3456,6 +3457,7 @@ function coverClockKey() {
     if (name === "detail") el.innerHTML = detailHTML();
     if (name === "buy") { var bh = buyHTML(), bk = bh.replace(/(data-cd="[dhms]">)\d+/g, "$1"); if (el.__bk === bk && el.querySelector(".c14h")) return; el.__bk = bk; el.innerHTML = bh; el.classList.toggle("la-on", !!el.querySelector(".la")); el.classList.toggle("c14-on", !!el.querySelector(".c14h")); laShape(el); }   /* B281T */
     if (name === "checkout") {   /* B473T：切到別的 App 或螢幕鎖住再回來會重畫這頁。以前打到一半的姓名會被清空、鍵盤被收掉；現在正在輸入就不重畫，要重畫也先把欄位記下來 */
+      if (o14On() && el.querySelector(".o14") && (S.payBusy || document.querySelector("#ecpg-sheet.in.ecpg-14"))) return;
       var cae = document.activeElement, cbz = !S.payBusy && el.querySelector('[data-act="co-pay"].pm-busy');   /* B563T：付款鈕還在轉圈、但已經不是在等後台（從綠界回來了）→ 就算游標還停在欄位裡也要重畫，不然按鈕會一直轉、不能再按 */
       if (el.innerHTML && cae && el.contains(cae) && /^(INPUT|SELECT|TEXTAREA)$/.test(cae.tagName)) { if (!cbz) return; try { cae.blur(); } catch (eB) {} }
       if (S.buy && el.innerHTML) { var cn = el.querySelector("#tk-bnick"), cp = el.querySelector("#tk-bph"); if (cn && cn.value) S.buy.nick = cn.value; if (cp && cp.value) S.buy.phone = cp.value; }
@@ -5766,7 +5768,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
 
   /* 付款畫面：只換外觀和提示 */
   function p14Sum(evTier, q, amt) { return '<div class="p14-sum"><p>' + o14L("CHANCE 出道十年 首場演唱會", "CHANCE: 10 years on") + '</p><div><b>' + esc(evTier + o14L(" × " + q + " 張", " × " + q)) + '</b><strong>' + nt(amt) + '</strong></div></div>'; }
-  function p14Order(b, ev, amt) { var T = (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]; return p14Sum(T ? o14Name(T) : "", T ? tQ(b, T) : 1, amt); }
+  function p14Order(b, ev, amt, snap) { if (snap) return p14Sum(snap.title, snap.qty, snap.amount); var T = (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0]; return p14Sum(T ? o14Name(T) : "", T ? tQ(b, T) : 1, amt); }
   function n14Release(b, g, email) {
     var same = function () { var lo = lastOrder(b.evId); return n14Buyer(lo) && lo.no === g.no && lo.email === email; };
     if (!same() || n14Pending(b.evId)) return;
@@ -5794,11 +5796,11 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     };
     apiT("/ticket/order/cancel", { no: g.no, email: email }, 6800).then(finish, function () { finish(null); });
   }
-  function p14Dress(sh, g, b, ev, endFn) {
+  function p14Dress(sh, g, b, ev, endFn, snap) {
     r14Css(); sh.classList.add("ecpg-14"); var end = Date.now() + (g.holdLeft > 0 ? g.holdLeft : 6e5), dead = Date.now() + 895e3, pay = sh.querySelector(".ecpg-pay");   // dead：後台從按下「保留」起 15 分鐘就不收這一筆
     sh.__holdEnd = end;
     sh.__payEnd = dead;
-    sh.querySelector(".ecpg-hd b").textContent = o14L("信用卡付款", "Pay by card"); sh.querySelector(".ecpg-sum").innerHTML = p14Order(b, ev, g.amount);
+    sh.querySelector(".ecpg-hd b").textContent = o14L("信用卡付款", "Pay by card"); sh.querySelector(".ecpg-sum").innerHTML = p14Order(b, ev, g.amount, snap);
     pay.innerHTML = '<span>' + o14L("確認付款", "Pay") + '</span> <span>' + nt(g.amount) + '</span>';
     var safe = sh.querySelector(".ecpg-safe"), sfx = function (a, c) { var x = '<span>' + a + '</span><span>' + c + '</span>'; if (safe.__x !== x) { safe.__x = x; safe.innerHTML = x; } };
     pay.parentNode.insertBefore(sh.querySelector(".ecpg-safe"), pay);
