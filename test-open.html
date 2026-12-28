@@ -16634,6 +16634,30 @@ body.sky-agree-on #a2tip{visibility:hidden}
     if (concertEntry || document.querySelector("#screen-merch.active .sv14")) {
       el.classList.add("n14-welcome");
       var head = el.querySelector(".ag-t"), note = el.querySelector(".ag-docs");
+      if (concertEntry && first && !GIFT) {
+        head.textContent = T("CHANCE 演唱會購票", "CHANCE · Concert tickets");
+        el.querySelector(".ag-s").textContent = T("可以先看票種，選好再用 Email 登入。", "Browse tickets first. Sign in by email when you choose.");
+        el.querySelector(".ag-later").textContent = T("先看演唱會", "Browse concert");
+        var sections = note.querySelectorAll("section"), shortcuts = document.createElement("nav");
+        shortcuts.className = "n14-legal";
+        shortcuts.setAttribute("aria-label", T("跳到條款段落", "Jump to a section"));
+        [T("規則", "Rules"), T("購買", "Terms"), T("隱私", "Privacy")].forEach(function (name, i) {
+          var sect = sections[i], heading = sect && sect.querySelector("h3");
+          if (!heading) return;
+          var jump = document.createElement("button");
+          jump.type = "button";
+          jump.textContent = name;
+          jump.setAttribute("aria-label", heading.textContent);
+          jump.onclick = function () {
+            heading.tabIndex = -1;
+            try { heading.focus({ preventScroll: true }); } catch (e) {}
+            var delta = heading.getBoundingClientRect().top - note.getBoundingClientRect().top - (getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0) - 10;
+            note.scrollTop += Math.round(delta);
+          };
+          shortcuts.appendChild(jump);
+        });
+        note.insertBefore(shortcuts, note.firstChild);
+      }
       el.setAttribute("aria-label", head.textContent);
       note.setAttribute("role", "region"); note.setAttribute("aria-label", T("使用規則、購買須知與隱私權政策", "App rules, purchase terms and privacy"));
       el.__origin = document.activeElement;

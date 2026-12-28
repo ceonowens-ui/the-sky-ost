@@ -985,3 +985,17 @@ body:has(#screen-merch.active .sv14) .tk-sheet .tk-box:has(.tk-menu) h3 {
 body:has(#screen-merch.active .sv14) .tk-sheet .tk-menu button { font-size:17px; min-height:48px; }
 body:has(#screen-merch.active .sv14) .tk-sheet .tk-menu button.danger { color:var(--n14-gold); }
 body:has(#screen-merch.active .sv14) .tk-sheet .tkm-flow .tk-hint { font:400 16px/1.55 var(--n14-sans)!important; color:var(--n14-muted); }
+#skyAgree.n14-welcome .ag-docs:has(.n14-legal) { padding-top:0;scroll-padding-top:54px; }
+#skyAgree.n14-welcome .n14-legal {
+  position:sticky;z-index:2;top:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  margin:0 -5px 9px;background:var(--n14-black);border-bottom:1px solid var(--n14-line);
+}
+#skyAgree.n14-welcome .n14-legal button {
+  min-width:0;min-height:44px;background:none;border:0;cursor:pointer;padding:6px 0;
+  font:500 16px/1.25 var(--n14-sans);color:var(--n14-gold);text-decoration:underline;text-underline-offset:4px;
+}
+#skyAgree.n14-welcome .n14-legal button:focus-visible {outline:2px solid var(--n14-ink);outline-offset:-3px;}
+@media(max-height:440px),(max-width:340px) {
+  #skyAgree.n14-welcome .n14-legal { position:static; }
+  #skyAgree.n14-welcome .ag-docs:has(.n14-legal) { scroll-padding-top:8px; }
+}
