@@ -2786,6 +2786,9 @@ function dataNotice() {
     requestAnimationFrame(function () {
       if (!el.classList.contains("show")) return;
       var box = el.querySelector(".o14-box"), title = box && box.querySelector("h3,h4");
+      if (!box && el.querySelector(".tk-menu,.tkm-flow") && document.querySelector("#screen-merch.active .sv14")) {
+        n14Dialog(el, el.querySelector(".tkm-flow") ? o14L("周邊訂單", "Merch orders") : o14L("帳戶", "Account"));
+      }
       if (box) n14Dialog(el, title && title.textContent.trim() || o14L("購票資料", "Ticket details"));
     });
   }
@@ -2804,10 +2807,11 @@ function dataNotice() {
   }
   function n14ModalKeys(e, current) {
     if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return true;
+    if (e.key !== "Escape" && e.key !== "Tab") return false;
     if (v3dEl) return true;
     var qr = qrIsOpen() && qrEl && qrEl.__concert, over = qr ? qrEl : ovTop();
     var scope = over || current;
-    if (!scope || !(scope === sheetEl && scope.querySelector(".o14-box")) && !scope.matches('.c14-q,#r14,#p14-q,#p14-ov,.ecpg-14,[aria-modal="true"].tk-layer')) return false;
+    if (!scope || !(scope === sheetEl && scope.querySelector(".o14-box")) && !scope.matches('.c14-q,#r14,#p14-q,#p14-ov,.ecpg-14,[aria-modal="true"].tk-layer,[aria-modal="true"].tk-sheet')) return false;
     if (e.key === "Escape") {
       e.preventDefault();
       if (e.repeat) return true;

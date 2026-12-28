@@ -16548,9 +16548,20 @@ body.sky-agree-on #a2tip{visibility:hidden}
       .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) set(KEY + ":sent", V); }).catch(function () {});
   }
   function resend() { if (get(KEY) === V && get(KEY + ":sent") !== V) setTimeout(send, 4000); }
-  function busy() { return !!(document.getElementById("sky-splash") || document.getElementById("a2ok") || document.querySelector("#a2unlock")); }
+  var concertEntry = /[?&]concert=0214(?:&|$)/.test(location.search) &&
+    !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
+  function busy() {
+    // Never cover an existing reservation, bank return, ticket scan or order lookup.
+    if (document.querySelector("#screen-merch.active .sv14, #tk-layers .o14-on") &&
+        document.querySelector("body.tk-open,.tk-sheet.show,#ecpg-sheet.in,#r14,#p14-q,.tk-qrs.open,#tk-paycover,#p14-ov")) return true;
+    return !!document.querySelector("#sky-splash,#a2ok,#a2unlock");
+  }
   var OK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  function close(el) { el.style.transition = "opacity .25s"; el.style.opacity = "0"; setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260); }
+  function close(el) { el.style.transition = "opacity .25s"; el.style.opacity = "0"; setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on");
+      if (el.classList.contains("n14-welcome") && document.activeElement === document.body) {
+        var origin = el.__origin && el.__origin.isConnected && el.__origin !== document.body ? el.__origin : document.querySelector("#screen-merch.active .n14-main");
+        if (origin) try { origin.focus({ preventScroll: true }); } catch (e) {}
+      } }, 260); }
   function swap(card, html) { card.classList.remove("ag-in"); card.innerHTML = html; void card.offsetWidth; card.classList.add("ag-in"); }
   var GIFT = /[?&]transfer=[A-Za-z0-9]/.test(location.search);   /* B638T：從朋友送票的連結進來的人，第一句先講有票可以收 */
   function show() {
@@ -16574,6 +16585,25 @@ body.sky-agree-on #a2tip{visibility:hidden}
       '<button type="button" class="ag-later">' + T("先不要", "Not now") + '</button></div>';
     document.body.appendChild(el); document.body.classList.add("sky-agree-on");
     var card = el.querySelector(".ag-card");
+    if (concertEntry || document.querySelector("#screen-merch.active .sv14")) {
+      el.classList.add("n14-welcome");
+      var head = el.querySelector(".ag-t"), note = el.querySelector(".ag-docs");
+      el.setAttribute("aria-label", head.textContent);
+      note.setAttribute("role", "region"); note.setAttribute("aria-label", T("使用規則、購買須知與隱私權政策", "App rules, purchase terms and privacy"));
+      el.__origin = document.activeElement;
+      head.tabIndex = -1;
+      try { head.focus({ preventScroll: true }); } catch (e) {}
+      el.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        e.stopPropagation();
+        var list = Array.from(el.querySelectorAll("button:not(:disabled),a[href],[tabindex='0']")).filter(function (item) { return item.getClientRects().length; });
+        var end = list.length - 1;
+        if (end < 0) { e.preventDefault(); return; }
+        if (e.shiftKey && (e.target === list[0] || e.target === head) || !e.shiftKey && e.target === list[end]) {
+          e.preventDefault(); list[e.shiftKey ? end : 0].focus();
+        }
+      });
+    }
     el.querySelector(".ag-docs").addEventListener("click", function (e) { var l = e.target.closest("[data-open-terms]"); if (l) { e.preventDefault(); e.stopPropagation(); } }, true);   /* 文中的連結不再開另一層 */
     el.querySelector(".ag-later").addEventListener("click", function () {   /* B596：先不要 → 照常使用（買過的專輯、票都打得開），下次打開 App 再問；不存同意紀錄 */
       try { sessionStorage.setItem(KEY + ":later", V); } catch (e) {}
@@ -16598,7 +16628,10 @@ body.sky-agree-on #a2tip{visibility:hidden}
       })();
     });
   }
-  if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
+  if (concertEntry) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show, { once: true });
+    else show();
+  } else if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
 })();
 </script>
 <script id="so-js">
