@@ -623,14 +623,14 @@ body:has(#screen-merch.active :is(.sv14,#n14-shop-boot)) #nav .navbtn.active { c
 }
 :is(#screen-merch .sv14, #tk-layers .n14-detail) .n14-plate > span {
   position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
-  font:400 92px/1 var(--n14-roman); font-size:min(44cqi,45cqh); letter-spacing:-.065em;
+  font:400 92px/1 var(--n14-roman); font-size:max(40px,min(44cqi,45cqh)); letter-spacing:-.065em;
   font-variant-numeric: lining-nums; white-space:nowrap; text-align:center;
 }
 :is(#screen-merch .sv14, #tk-layers .n14-detail) .n14-plate sup {
-  font:italic 400 .29em/1 var(--n14-roman); vertical-align:top;position:relative;top:.33em;letter-spacing:0;
+  font:italic 400 .29em/1 var(--n14-roman); font-size:max(16px,.29em);vertical-align:top;position:relative;top:.33em;letter-spacing:0;
 }
 #tk-layers .n14-detail .n14-plate > span > span {
-  display:block;font:400 .215em/1.6 var(--n14-roman);letter-spacing:.1em;color:var(--n14-ink);
+  display:block;font:400 .215em/1.6 var(--n14-roman);font-size:max(16px,.215em);letter-spacing:.1em;color:var(--n14-ink);
 }
 #tk-layers .n14-pass .ph { background-color:#141310; }
 #tk-layers .n14-pass.t-vvip .ph { background-color:#17130c; }
