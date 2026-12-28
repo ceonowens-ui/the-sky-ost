@@ -2863,7 +2863,9 @@ function render() {
       if (offered.length) price = n14Price({ tiers: offered });
       else ready = false;
     }
-    var mine = vt.filter(function (t) { return t.eventId === ev.id; });
+    var mine = vt.filter(function (t) { return t.eventId === ev.id; }).sort(awOrd);
+    var usable = mine.filter(function (t) { return isLive(t) && !t.transferPending && n14HasCode(t); });
+    var firstPass = usable[0] || mine[0], showCode = usable.length && qrUnlocked(ev);
     var cta = st.soldOut ? o14L("已售完 · 查看場次", "Sold out · Event info") : ready ? o14L("選票購買", "Get tickets") : o14L("查看票種", "View tickets");
     if (desc) cta = issue === "loading" ? desc : o14L("重新整理票況", "Refresh availability");
     var when = [d.year, d.date].filter(Boolean).join(".") + "　" + d.day + "　" + d.time;
@@ -2881,8 +2883,8 @@ function render() {
         '<span>' + cta + '</span>' + (ready ? '<span class="n14-cost">' + (sxEN() ? "From " : "") + '<span class="num">' + nt(price) + '</span>' + (sxEN() ? "" : " 起") + '</span>' : "") +
         '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>' +
       '</span></span></button>' +
-      (mine.length ? '<button type="button" class="n14-wallet" data-act="open-mine-pass" data-id="' + esc(mine[0].id) + '">' +
-        o14L("出示我的票 · 共 " + mine.length + " 張", "Show my tickets (" + mine.length + ")") + '<span aria-hidden="true">›</span></button>' : "") +
+      (mine.length ? '<button type="button" class="n14-wallet" data-act="open-mine-pass" data-id="' + esc(firstPass.id) + '">' +
+        (showCode ? o14L("出示我的票 · 共 " + mine.length + " 張", "Show my tickets (" + mine.length + ")") : o14L("查看我的票 · 共 " + mine.length + " 張", "View tickets (" + mine.length + ")")) + '<span aria-hidden="true">›</span></button>' : "") +
       '</section><div class="sv3-divide"></div>' + cxHomeHTML() + myHomeHTML() +
       '</div></div>';
   }
