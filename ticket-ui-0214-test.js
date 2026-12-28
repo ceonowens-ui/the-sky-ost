@@ -2115,7 +2115,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     /* The payment is confirmed, even if the ticket feed is behind.
        Keep the link to the wallet instead of guessing which QR to show. */
     if (tries >= 2) {
-      dn.pending = "issued";
+      dn.pending = "issued"; n14FollowOrder(dn);
       renderLayer("done"); return true;
     }
     return false;
@@ -2131,6 +2131,46 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       renderLayer("checkout"); back(true); evReload(); return;
     }
     landOn(function () { o14Open(key); });
+  }
+  /* Do not turn a confirmed payment back into an invitation to pay. A saved
+     marker can only prevent a retry. A receipt still requires fresh server data. */
+  function n14AcceptStatus(os, pin) {
+    if (!os || !n14SameOrder(pin)) return false;
+    var u = n14Pending(pin.evId);
+    if (u && u.no !== pin.no) return false;
+    if (!os.paid && (S.ost && S.ost.paid || u && u.confirmed === true)) return false;
+    if (os.paid && u && !u.confirmed)
+      lsSet("tk:unseen", JSON.stringify(Object.assign({}, u, { confirmed: true })));
+    return true;
+  }
+  function n14FollowOrder(dn) {
+    if (!dn || !dn.orderNo || dn.n14Following || !is14(dn.evId) || !S.session) return;
+    var pin = lastOrder(dn.evId), wait = [3800, 6700, 12000, 22000, 35000];
+    if (!pin || pin.no !== dn.orderNo) return;
+    dn.n14Following = true;
+    function active() {
+      return !document.hidden && S.done === dn && (dn.pending === "slow" || dn.pending === "issued") &&
+        S.layers[S.layers.length - 1] === "done" && S.session && n14CurrentSession() &&
+        !(S.ost && S.ost.ticket === "failed") && n14SameOrder(pin);
+    }
+    function later() {
+      if (active() && wait.length) setTimeout(query, wait.shift());
+    }
+    function query() {
+      if (!active()) return;
+      orderStatus(dn.evId, 5000).then(function (os) {
+        if (!active() || !n14AcceptStatus(os, pin)) return;
+        S.ost = os;
+        if (os.paid && os.ticket === "issued" && !os.late && !os.dup) {
+          var at = Date.now();
+          return loadMine(true, !pin.mc).then(function () {
+            if (active()) n14Result(dn, pin, os, dn.prior, 3, S.lastFetch >= at);
+          });
+        }
+        if (!n14Result(dn, pin, os, dn.prior, 3, false)) renderLayer("done");
+      }).then(later, later);
+    }
+    later();
   }
   function lastOrder(evId) { var o = null; try { o = JSON.parse(localStorage.getItem("tk:lastorder") || "null"); } catch (e) {} return o && o.no && o.email && Date.now() - (o.t || 0) < 6 * 3600e3 && (!evId || !o.evId || o.evId === evId) ? o : null; }
   function orderStatus(evId, ms) {   // B518T：加逾時（預設 7 秒），後台很慢時回 null
@@ -2170,7 +2210,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var prior = guarded && S.done && S.done.orderNo === (pin || {}).no ? S.done.prior : null;
     if (guarded && !n14Buyer(pin)) return n14ReturnToWallet();
     if (guarded && n14Pending(evId) && o14On()) o14Sync(true);
-    if (kind !== "pp") { S.confirming = null; closeSheet(); S.ost = null; S.done = { evId: evId, pending: "check", kind: kind, sent: sent || 0 }; openLayer("done"); payCover(false); }   // B359T：票的付款確認直接在成功頁，不另外跳彈窗
+    if (kind !== "pp") { S.confirming = null; closeSheet(); S.ost = guarded && S.done && S.done.orderNo === pin.no && S.ost && S.ost.paid ? S.ost : null; S.done = { evId: evId, pending: "check", kind: kind, sent: sent || 0 }; openLayer("done"); payCover(false); }   // B359T：票的付款確認直接在成功頁，不另外跳彈窗
     else { openLayer("wallet"); payCover(false); }
     /* B563T：(1) 先把票夾載回來，再記「付款前有幾張」。剛回到 App 時票夾還沒載到（0 張），原本就有票的人會被當成「這筆的票到了」，票還沒出就跳購買成功、列的還是舊票。
        票夾載不到但有付款前記下的張數（bf）→ 直接用它。(2) 人已經離開確認頁（或又按一次重新確認）→ 這一輪不再查，也不再把人拉去成功頁 */
@@ -2188,7 +2228,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (left()) return;   /* B563T */
       var latest = null, checkedAt = Date.now();
       var osP = orderStatus(evId, 5000).then(function (os) {
-        if (!os || left() || guarded && (!n14SameOrder(pin) || S.ost && S.ost.paid && !os.paid)) return;
+        if (!os || left() || guarded && !n14AcceptStatus(os, pin)) return;
         latest = S.ost = os; payingText(kind, os);
       });
       Promise.race([loadMine(true, guarded && !pin.mc), new Promise(function (r) { setTimeout(r, 5000); })]).then(function () { return osP; }).then(function () {   // B518T：後台很慢時每一輪最多等 5 秒，三輪後就出「重新確認」的畫面，不一直轉
@@ -2384,7 +2424,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       (t ? '<button class="tk-btn p" data-sact="see-ticket">看我的票</button><button class="tk-btn g" data-sact="give">轉給朋友</button>' : '') + a2hsHint() + '<button class="tk-btn g" data-sact="close">完成</button>');
   }
   function purchaseSlow(evId, kind) {
-    if (kind !== "pp" && S.done && S.done.pending && S.done.evId === evId) { if (S.layers.indexOf("done") < 0) return; S.done.pending = "slow"; if (is14(evId) && !S.done.orderNo && !(S.ost && S.ost.ticket === "failed")) { var d14 = S.done; setTimeout(function () { if (S.done === d14) doneAgain(true); }, 15000); } return openLayer("done"); }   // B359T（已經按返回離開就不再跳出來）
+    if (kind !== "pp" && S.done && S.done.pending && S.done.evId === evId) { if (S.layers.indexOf("done") < 0) return; S.done.pending = "slow"; n14FollowOrder(S.done); if (is14(evId) && !S.done.orderNo && !(S.ost && S.ost.ticket === "failed")) { var d14 = S.done; setTimeout(function () { if (S.done === d14) doneAgain(true); }, 15000); } return openLayer("done"); }   // B359T（已經按返回離開就不再跳出來）
     var os = S.ost, btn = '<button class="tk-btn p" data-sact="repoll" data-ev="' + esc(evId) + '" data-kind="' + esc(kind) + '">重新確認</button><button class="tk-btn g" data-sact="close">關閉</button>';
     if (os && os.paid && os.ticket === "failed" && os.dup) return sheet('<div class="tk-big"><h3>這張票付了兩次</h3><div class="tk-hint">先付的那筆已經出票，請到「我的票」看。這一筆會全額退款，不用再付。</div></div><button class="tk-btn p" data-sact="close">知道了</button>');
     if (os && os.paid && os.ticket === "failed" && os.late) return sheet('<div class="tk-big"><div class="ic">⏳</div><div class="tk-eyebrow">Payment received late</div><h3>' + lateTx() + '</h3><div class="tk-hint">這筆付款會全額退款，請不要重複購買。主辦會盡快用 email 聯絡你。</div></div><button class="tk-btn g" data-sact="close">關閉</button>');   /* B363T */
@@ -2394,9 +2434,9 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   /* B638T：「正在確認付款結果」自己會再查：每 15 秒、網路回來、回到 App 時；不用一直按 */
   function doneAgain(auto) {
-    var d = S.done; if (!d || !d.evId || auto && (d.pending !== "slow" || !is14(d.evId) || document.hidden || S.layers[S.layers.length - 1] !== "done" || S.ost && S.ost.ticket === "failed")) return;
+    var d = S.done; if (!d || !d.evId || auto && (d.pending !== "slow" && d.pending !== "issued" || !is14(d.evId) || document.hidden || S.layers[S.layers.length - 1] !== "done" || S.ost && S.ost.ticket === "failed")) return;
     if (d.orderNo) {
-      if (d.pending === "declined" || d.pending === "check" || auto && d.pending !== "slow") return;
+      if (d.pending === "declined" || d.pending === "check" || auto && d.pending !== "slow" && d.pending !== "issued") return;
       if ((lastOrder(d.evId) || {}).no !== d.orderNo) return n14ReturnToWallet();
     }
     if (is14(d.evId)) { d.pending = "check"; renderLayer("done"); }
