@@ -3155,11 +3155,37 @@ function shopKeys(e) {
   }
 
 /* B284T: reconcile the SHOP home only. Do not recreate decoded photos on data refresh. */
+  /* A single decoded image follows the active storefront through stock updates.
+     Browsers with a disabled cache can otherwise fetch preload + background twice. */
+  function n14PlacePoster(root) {
+    var slot = root.querySelector("[data-n14-poster]");
+    if (!slot) return;
+    var src = asset(C14.photo), hero = window.__n14Hero;
+    if (!(hero instanceof HTMLImageElement) || hero.getAttribute("src") !== src) {
+      var warm = window.__shopPrewarm;
+      var already = warm && Array.isArray(warm.keep) && warm.keep.find(function (item) {
+        return item instanceof HTMLImageElement && item.getAttribute("src") === src;
+      });
+      hero = window.__n14Hero = already || new Image();
+      hero.alt = "";
+      hero.decoding = "async";
+      hero.fetchPriority = "high";
+      if (!already) hero.src = src;
+    }
+    if (slot.firstChild === hero) return;
+    hero.draggable = false;
+    hero.onerror = function () { this.hidden = true; };
+    hero.onload = function () { this.hidden = false; };
+    hero.hidden = hero.complete && !hero.naturalWidth;
+    slot.appendChild(hero);
+  }
 function patchShopHome(host,html){
     var template=document.createElement("template"); template.innerHTML=html;
     syncShopNode(host,template.content);
+    n14PlacePoster(host);
   }
   function syncShopNode(oldNode,newNode){
+    if (newNode.nodeType === 1 && newNode.hasAttribute("data-n14-poster") && oldNode.hasAttribute("data-n14-poster") && oldNode.firstChild && oldNode.firstChild === window.__n14Hero) return;
     if(oldNode.nodeType===3){if(oldNode.nodeValue!==newNode.nodeValue)oldNode.nodeValue=newNode.nodeValue;return;}
     if(oldNode.nodeType===1&&newNode.nodeType===1){
       Array.from(oldNode.attributes).forEach(function(a){if(!newNode.hasAttribute(a.name))oldNode.removeAttribute(a.name);});
@@ -3353,7 +3379,7 @@ function render() {
       '<section id="sv3-tickets" class="n14-hero' + (mine.length ? ' n14-owned' : '') + (st.notOpen && !st.soldOut ? ' n14-pre' : '') + '">' +
       '<div class="n14-head"><span>CHANCE</span>' + acctBtnHTML("n14-acct", sxEN()) + '</div>' +
       '<button type="button" class="sv3-block n14-main" data-act="' + (desc ? "n14-refresh" : "open-buy") + '" ' + (issue === "loading" ? 'disabled aria-busy="true" ' : "") + 'data-ev="' + esc(ev.id) + '">' +
-      '<span class="n14-portrait" aria-hidden="true"><span class="n14-plate"><span>10<sup>th</sup></span></span><span class="n14-image" style="background-image:url(' + esc(asset(C14.photo)) + ')"></span></span>' +
+      '<span class="n14-portrait" aria-hidden="true"><span class="n14-plate"><span>10<sup>th</sup></span></span><span class="n14-image" data-n14-poster></span></span>' +
       '<span class="n14-info"><span class="sv3-block-h" role="heading" aria-level="1"><span class="n14-sr">CHANCE </span>' + label + '</span>' +
       (found ? '<span class="n14-when">' + esc(when) + '</span>' : '') +
       '<span class="n14-venue">' + esc(desc && issue !== "loading" ? desc : found ? n14Place(ev) : "") + '</span>' +

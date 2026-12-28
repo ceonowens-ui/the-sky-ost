@@ -63,10 +63,11 @@ html.n14-arriving::before {
   function reveal() { root.classList.remove("n14-arriving"); }
   document.addEventListener("DOMContentLoaded", function () { setTimeout(reveal, 0); }, { once:true });
   setTimeout(reveal,8000);
-  var poster=document.createElement("link");
-  poster.id="n14-preload";poster.rel="preload";poster.as="image";poster.href="shop-assets/concert-0214/shop-portrait-test.jpg";
-  poster.setAttribute("fetchpriority","high");
-  document.head.appendChild(poster);
+  var poster = window.__n14Hero = new Image();
+  poster.alt = "";
+  poster.fetchPriority = "high";
+  poster.decoding = "async";
+  poster.src = "shop-assets/concert-0214/shop-portrait-test.jpg";
 })();
 </script>
 <script>/* CARD1（候選）：錢包卡連結 #skycard=<鑰匙>。整頁最早執行：讀進記憶體、立刻從網址拿掉（之後載入的統計程式、分享、加主畫面都看不到）；不寫進任何儲存。
@@ -244,6 +245,7 @@ html.n14-basic .n14-portrait { display:block;position:relative;width:100%;height
 html.n14-basic .n14-portrait .n14-image, html.n14-basic .n14-detail .c14-pic .n14-image {
   display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;
 }
+html.n14-basic .n14-portrait img { width:100%; height:100%;object-fit:contain; }
 html.n14-basic .n14-detail .c14-pic { position:relative;min-height:210px; }
 html.n14-basic .n14-detail .c14-pic .n14-image { position:absolute;inset:0; }
 html.n14-basic .n14-pass .c14-qr canvas { background:white;max-width:min(55vw,240px);height:auto; }
@@ -16291,7 +16293,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
    並保留 Image 物件引用（留在記憶體快取，SHOP 重建 <img> 時直接命中）。省流量／2G 跳過；不碰音訊、封面、影片、票務 JS。 */
 (function ShopPrewarm() {
   var URLS = ["shop-assets/concert-0214/shop-portrait-test.jpg", "shop-assets/concert-0214/hero.jpg?v=10c", "shop-assets/cardpack-v1.webp"];
-  if (document.getElementById("n14-preload")) URLS.shift();
+  if (window.__n14Hero) URLS.shift();
   var keep = [], started = false;
   function skip() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;

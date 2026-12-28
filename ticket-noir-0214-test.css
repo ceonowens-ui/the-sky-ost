@@ -1179,3 +1179,17 @@ html.n14-reader #tk-layers .tk-sum:has(.n14-receipt) :is(.tk-sum-foot,.tk-sum-ac
 @media(orientation:landscape) and (max-height:520px) {
   html.n14-reader #tk-layers .aw-pass .n14-pass .ph { align-self:flex-start; }
 }
+
+/* Match the crop on the approved 1200 × 1200 black and gold artwork. */
+#screen-merch .sv14 .n14-portrait [data-n14-poster] {overflow:hidden;}
+#screen-merch .sv14 [data-n14-poster] > img {
+  display:block; position:absolute; margin:0;max-width:none; max-height:none;
+  left:46%;top:40%;width:108%;height:auto;transform:translate(-46%,-40%);
+}
+#screen-merch .sv14 [data-n14-poster] > img[hidden] {display:none;}
+@container concert-shop (max-width:374px) {
+  #screen-merch .sv14 [data-n14-poster] > img {left:48%;top:42%;width:102%;transform:translate(-48%,-42%);}
+}
+@media (max-height:590px) and (orientation:landscape) and (min-width:560px) {
+  #screen-merch .sv14 [data-n14-poster] > img {inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 40%;transform:none;}
+}
