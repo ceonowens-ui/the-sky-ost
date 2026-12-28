@@ -3031,6 +3031,23 @@ function dataNotice() {
   }
 
 
+  // Text magnification can change after rotation or after changing the device
+  // setting. The line box follows font metrics without changing any user text.
+  (function () {
+    if (!window.ResizeObserver || !document.body) return;
+    var measure = document.createElement("span");
+    measure.setAttribute("aria-hidden", "true");
+    measure.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;font:400 20px/1 -apple-system,sans-serif";
+    measure.textContent = "M";
+    document.body.appendChild(measure);
+    var fit = function () {
+      var h = measure.getBoundingClientRect().height;
+      document.documentElement.classList.toggle("n14-reader", h > 22);
+      document.documentElement.classList.toggle("n14-jumbo", h > 33);
+    };
+    fit();
+    new ResizeObserver(fit).observe(measure);
+  })();
   /* Screen transitions can redraw a layer in full, including its previous trigger. */
   function n14Focus(node) {
     if (!node || !node.isConnected || node.disabled) return;
@@ -5397,7 +5414,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       '<div class="c14-top"><button type="button" data-act="back"><i aria-hidden="true">‹</i><span>' + o14L("返回", "Back") + '</span></button><button type="button" data-act="open-wallet"><span>' + o14L("我的票", "Tickets") + '</span>' + (n ? ' <b>' + n + '</b>' : '') + '</button></div>' +
       '<div class="c14-pic" role="img" aria-label="' + o14L("CHANCE 十週年演唱會主視覺", "CHANCE 10th anniversary portrait") + '"><span class="n14-plate" aria-hidden="true"><span><span>CHANCE</span>10<sup>th</sup></span></span><span class="n14-image" style="background-image:url(' + esc(asset(C14.hero)) + ')"></span></div>' +
       '<div class="c14-ft"><div class="c14-tx"><div class="r"><b class="d">' + esc(d.date) + '</b>' +
-      '<h1><span class="n14-sr">CHANCE ' + esc(d.year || "") + ' </span>' + o14L('出道十年<br>首場演唱會', 'First Solo<br>Concert') + '</h1></div>' +
+      '<h1><span class="n14-sr">CHANCE ' + esc(d.year || "") + ' </span>' + o14L('出道十年<br>首場演唱會', 'First Solo <br>Concert') + '</h1></div>' +
       '<p class="n14-clock"><span>' + esc(d.day) + ' ' + esc(d.time) + '</span><i aria-hidden="true">·</i><span>' + esc(n14Place(ev)) + '</span></p><p>' + esc(issue ? n14BuyBlock() : c14Kinds(ev)) + '</p></div>' +
       (pre ? cdBoxes("c14-cd") : '') + '<div class="c14-bar"><button type="button" class="c14-know" data-act="buy-terms">' + o14L("購票須知", "Rules") + '</button>' +
       '<button type="button" class="c14-go' + (st.soldOut ? " off" : "") + '" data-act="' + (issue ? "n14-refresh" : "c14-open") + '">' + next + '</button></div></div></div>';
