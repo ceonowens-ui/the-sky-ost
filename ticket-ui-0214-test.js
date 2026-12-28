@@ -2449,7 +2449,8 @@ function coverClockKey() {
         var used = S.tickets.filter(function (t) { return was[t.id] === "valid" && t.status === "used"; });
         if (!used.length) {   /* B563T：不是入場，但票有變（作廢、重發 QR、朋友收下、轉讓到期、登入過期、連不上）→ 也重畫，舊的 QR 不留在畫面上 */
           if (mineSig() === sig0) return;
-          if (qrIsOpen()) { var z0 = ticketById(S.v2z), l0 = z0 ? v2List(z0.eventId) : []; if (!l0.length) qrClose(); else { if (!l0.some(function (x) { return x.id === S.v2z; })) S.v2z = l0[0].id; qrPaint(); } }
+          if (qrIsOpen() && qrEl.__concert) qrPaint();
+          else if (qrIsOpen()) { var z0 = ticketById(S.v2z), l0 = z0 ? v2List(z0.eventId) : []; if (!l0.length) qrClose(); else { if (!l0.some(function (x) { return x.id === S.v2z; })) S.v2z = l0[0].id; qrPaint(); } }
           ["wallet", "pass", "v2qr"].forEach(function (n) { if (S.layers.indexOf(n) >= 0) renderLayer(n); });
           return;
         }
@@ -2457,14 +2458,14 @@ function coverClockKey() {
         if (qrIsOpen()) {
           var current = S.v2z, wasOpen = qrEl.__turn, z = ticketById(current);
           qrPaint();
-          if (z && is14(z.eventId)) {
-            if (ids.indexOf(current) >= 0) setTimeout(function () {
-              if (qrIsOpen() && qrEl.__turn === wasOpen && S.v2z === current) qrNext();
+          if (qrEl.__concert) {
+            if (z && isIn(z) && ids.indexOf(current) >= 0) setTimeout(function () {
+              if (qrIsOpen() && qrEl.classList.contains("in") && qrEl.__turn === wasOpen && S.v2z === current && isIn(ticketById(current))) qrNext();
             }, 1500);
           } else setTimeout(qrNext, 1500);
         }
 if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTimeout(function () { var ut = ticketById(was1), nx = ut ? (AW_ON ? awLive(ut.eventId) : ticketsFor(ut.eventId))[0] : null; if (nx && S.sel === was1 && !qrIsOpen() && S.layers[S.layers.length - 1] === "pass") { S.sel = nx.id; renderLayer("pass"); } }, 2500); }   /* B641T：先看到這張變綠色，2.5 秒後才換到同一場下一張還沒入場的；按 ‹ 可以看回來 */
-        hap([20, 40, 20]); toast(sxEN() ? "✓ Admitted" : "✓ 已入場");
+        if (ids.indexOf(qrIsOpen() ? S.v2z : S.sel) >= 0 || !used.every(function (t) { return is14(t.eventId); })) { hap([20, 40, 20]); toast(sxEN() ? "✓ Admitted" : "✓ 已入場"); }
         if (zoomed) { S.sel = S.v2z; back(); setTimeout(function () { renderLayer("pass"); }, 180); return; }
         if (S.layers[S.layers.length - 1] === "v2qr") renderLayer("v2qr");
         if (S.layers.indexOf("pass") >= 0) renderLayer("pass"); under();
@@ -2935,7 +2936,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
       '<div class="tk-v2-side">' + (/^meet-(test$|load-)/.test(t.eventId || "") ? '<em>' + (en ? "TEST TICKET" : "測試票") + '</em>' : '') + '</div></article>';
   }
   function v2Holder() { return '<div class="tk-v2-sub"><span>' + (sxEN() ? "Holder" : "持票人") + '</span><b>' + esc(maskEmail(S.email)) + '</b></div>'; }
-  function v2Draw(el) { if (!el) return; el.querySelectorAll("canvas[data-v2]").forEach(function (c) { var t = ticketById(c.getAttribute("data-v2")); if (!t || !qrOf(t)) return; var px = Math.round((c.clientWidth || 0) * (window.devicePixelRatio || 1)); drawQR(c, qrOf(t), px > 0 ? px / 2 : Number(c.getAttribute("data-size")) || 240, isLive(t) ? "" : QR_IN); }); }   // 依實際螢幕像素畫，每格都是整數像素，不被縮放糊掉
+  function v2Draw(el) { if (!el) return; el.querySelectorAll("canvas[data-v2]").forEach(function (c) { var t = ticketById(c.getAttribute("data-v2")); if (!t || !qrOf(t)) return; var px = Math.round((c.clientWidth || 0) * (window.devicePixelRatio || 1)); drawQR(c, qrOf(t), px > 0 ? px / 2 : Number(c.getAttribute("data-size")) || 240, isLive(t) ? "" : is14(t.eventId) ? "#735317" : QR_IN); }); }   // 依實際螢幕像素畫，每格都是整數像素，不被縮放糊掉
   window.addEventListener("resize", function () { ["pass", "bought", "done"].forEach(function (n) { var el = layerEl(n); if (el) v2Draw(el); }); });
   function v2List(evId) { return (AW_ON ? awShow(evId) : sibsFor(evId)).filter(qrOf); }
   function v2ZoomHTML() {
@@ -2950,6 +2951,11 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
   var qrEl = null;
   function qrIsOpen() { return !!(qrEl && qrEl.classList.contains("open")); }
   /* Never put a second ticket within the scanner's field of view. */
+  function n14Unavailable() {
+    return '<div class="n14-zoom"><div role="status" class="n14-qh"><b>' +
+      o14L("這張票已不在票夾", "Ticket no longer available") + '</b><span>' +
+      o14L("請關閉視窗，回到我的票確認。", "Close this view to check My tickets.") + '</span></div></div>';
+  }
   function n14Zoom(t, close) {
     var list = v2List(t.eventId), i = list.map(function (x) { return x.id; }).indexOf(t.id);
     var status = v2State(t, v2Ev(t)), used = isIn(t), ok = i >= 0 && (status.c === "ok" || used) && !!qrOf(t);
@@ -2971,6 +2977,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     var en = sxEN(), t = ticketById(S.v2z);
     var x = '<button type="button" class="qx" data-qs="x" aria-label="' + (en ? "Close" : "關閉") + '">✕</button>';
     if (t && is14(t.eventId)) return n14Zoom(t, x);
+    if (!t && qrEl && qrEl.__concert) return x + n14Unavailable();
     if (!t || !qrOf(t)) return x + '<div class="tk-empty">' + (en ? "This ticket can’t show an entry QR right now." : "這張票現在不能出示入場 QR。") + '</div>';
     var L = v2List(t.eventId);
     /* B559T（CÉON 11/13：「四張就一次四張」）：同一筆有好幾張時，同一頁由上往下全部列出，每張有自己的 QR、座位、一人一碼的提醒 */
@@ -2990,10 +2997,10 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     var b = qrEl.querySelector(".qb"), t = ticketById(S.v2z), active = document.activeElement;
     var saved = active && b.contains(active) ? [active.getAttribute("data-qs"), active.getAttribute("data-d")] : null;
     b.innerHTML = qrInner();
-    qrEl.classList.toggle("c14-q", !!(t && is14(t.eventId)));
+    qrEl.classList.toggle("c14-q", !!qrEl.__concert);
     qrEl.setAttribute("aria-label", o14L("出示票券", "Show ticket"));
     v2Draw(b);
-    if (t && is14(t.eventId)) {
+    if (qrEl.__concert) {
       b.scrollTop = 0;
       var el = saved && Array.prototype.find.call(b.querySelectorAll("button:not(:disabled)"), function (n) { return n.dataset.qs === saved[0] && (n.getAttribute("data-d") || null) === saved[1]; });
       try { (el || b.querySelector(".qx")).focus({ preventScroll: true }); } catch (e) {}
@@ -3030,7 +3037,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
       });
       document.body.appendChild(qrEl);
     }
-    qrEl.__turn = (qrEl.__turn || 0) + 1; qrEl.__from = document.activeElement;
+    qrEl.__concert = is14((ticketById(id) || {}).eventId); qrEl.__turn = (qrEl.__turn || 0) + 1; qrEl.__from = document.activeElement;
     clearTimeout(qrEl._t); qrEl.classList.add("open"); qrPaint(); hap(6);
     requestAnimationFrame(function () { requestAnimationFrame(function () { if (qrEl.classList.contains("open")) qrEl.classList.add("in"); }); });
     /* B563T：卡片自己佔一筆瀏覽紀錄（層數照舊記現在這一層）→ 手機的「上一頁」只收卡片，下面的票券頁不會跟著關 */
@@ -3041,7 +3048,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     if (!qrIsOpen()) return;
     var hist = qrEl._hist; qrEl._hist = false;
     if (pop && !hist) return;   /* B563T：自己按 ✕ 已經在收了（那筆紀錄是我們自己退的）→ 不打斷收起來的動畫 */
-    qrEl.classList.remove("in"); clearTimeout(qrEl._t);
+    qrEl.classList.remove("in"); clearTimeout(qrEl._t); qrEl.__turn = (qrEl.__turn || 0) + 1;
     var done = function () {
       qrEl.classList.remove("open"); qrEl.querySelector(".qb").innerHTML = "";
       var l = layerEl(S.layers[S.layers.length - 1]);
@@ -3052,7 +3059,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
     if (now) done(); else qrEl._t = setTimeout(done, 340);
     if (hist && !pop) { S.selfBack = Date.now(); try { history.back(); } catch (e) {} }   /* B563T：按 ✕／點外面收的 → 把開卡片時加的那一筆退掉（不設 navBack，上一頁的處理就不會多關一頁） */
   }
-  function qrStep(d) { var t = ticketById(S.v2z); if (!t) return; var L = v2List(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L[i + d]; if (!n) return; S.v2z = n.id; S.sel = n.id; hap(6); qrPaint(); if (S.layers.indexOf("pass") >= 0) renderLayer("pass"); }
+  function qrStep(d) { var t = ticketById(S.v2z); if (!t) return; var L = v2List(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L[i + d]; if (!n) return; if (qrEl && qrEl.__concert) { if (i < 0) return; qrEl.__turn++; } S.v2z = n.id; S.sel = n.id; hap(6); qrPaint(); if (S.layers.indexOf("pass") >= 0) renderLayer("pass"); }
   function sumV2(d) {   // 購買成功頁：只放這筆新買到的票，不拿同場舊票充數
     var L = sumNew(d).filter(function (t) { return v2ok(t, v2Ev(t)); }); if (!L.length) return "";
     var en = sxEN(), i = Math.max(0, Math.min(Number(d.ti) || 0, L.length - 1)), t = L[i];
