@@ -1202,7 +1202,7 @@ html.n14-reader #tk-layers .tk-layer.aw-t:has(.n14-pass) { padding-top:calc(64px
 
 /* Keep merchandise names and complete prices together. With larger text the
    product summary and the ticket list both need the full column. */
-#screen-merch .sv14 .sv3-bdm-it > b {text-wrap:balance;}
+#screen-merch .sv14 .sv3-bdm-it > b {text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere;}
 #screen-merch .sv14 .sv3-bdm-it > em {overflow-wrap:normal;}
 html.n14-reader #screen-merch .sv14 .sv3-bdm-grid {grid-template-columns:minmax(0,1fr);}
 html.n14-reader #screen-merch .sv14 .sv3-bdm-it {
@@ -1227,4 +1227,15 @@ html.n14-jumbo :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-st
 }
 html.n14-jumbo :is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-stub .n14-pic b {
   max-width:100%;
+}
+html.n14-reader #screen-merch .sv14 .sv3-bdm-it > b {word-break:keep-all;}
+html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine {min-width:0;width:100%;}
+html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-hd {
+  flex-wrap:wrap;gap:10px;align-items:center;
+}
+html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-hd h2 {
+  font-size:22px!important;line-height:1.25;margin:0;min-width:0;overflow-wrap:anywhere;
+}
+html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
+  white-space:nowrap;min-height:48px;height:auto;line-height:1.25;
 }
