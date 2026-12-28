@@ -616,7 +616,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var owner = S.session, account = n14Reads.account, seq = ++n14Reads.serial;
     var current = function () { return n14CurrentSession() && n14Account(owner, account) && seq >= n14Reads.mine; };
     return n14Read("/ticket/mine", { session: owner }).then(function (j) {
-      if (!current()) return;
+      if (!current()) return false;
       n14Reads.mine = seq;
       if (j && j.error === "no_session") { clearSession(); n14ClosePrivate(true); S.expired = true; lsSet("tk:expired", "1"); return; }
       if (!j || j.ok !== true || j.error || !n14List(j.tickets) ||
@@ -631,10 +631,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       S.stale = false;
       n14RefreshOpenCode(previous);
       mineSave();
-      if (ticketsOnly) return;
+      if (ticketsOnly) return true;
       return mLoadMine().then(function () { if (current()) mineSave(); });
     }).catch(function () {
       if (current()) { n14Reads.mine = seq; S.stale = true; }
+      return false;
     });
   }
   /* B563T（開賣前檢查 11/14）：我的票存一份在這支手機（key 是 tk:mine:<後台>，綁這一次登入＋Email）。
@@ -3196,6 +3197,7 @@ function render() {
     }
     var mine = vt.filter(function (t) { return t.eventId === ev.id; }).sort(awOrd);
     var usable = mine.filter(function (t) { return isLive(t) && !t.transferPending && n14HasCode(t); });
+    var totalPasses = Math.max(mine.length, awShow(ev.id).length);
     var firstPass = usable[0] || mine[0], showCode = usable.length && qrUnlocked(ev);
     var cta = st.soldOut ? o14L("已售完 · 查看場次", "Sold out · Event info") : ready ? o14L("選票購買", "Get tickets") : o14L("查看票種", "View tickets");
     if (desc) cta = issue === "loading" ? desc : o14L("重新整理票況", "Refresh availability");
@@ -3215,7 +3217,7 @@ function render() {
         '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>' +
       '</span></span></button>' +
       (mine.length ? '<button type="button" class="n14-wallet" data-act="open-mine-pass" data-id="' + esc(firstPass.id) + '">' +
-        (showCode ? o14L("出示我的票 · 共 " + mine.length + " 張", "Show my tickets (" + mine.length + ")") : o14L("查看我的票 · 共 " + mine.length + " 張", "View tickets (" + mine.length + ")")) + '<span aria-hidden="true">›</span></button>' : "") +
+        (showCode ? o14L("出示我的票 · 共 " + totalPasses + " 張", "Show my tickets (" + totalPasses + ")") : o14L("查看我的票 · 共 " + totalPasses + " 張", "View tickets (" + totalPasses + ")")) + '<span aria-hidden="true">›</span></button>' : "") +
       '</section><div class="sv3-divide"></div>' + cxHomeHTML() + myHomeHTML() +
       '</div></div>';
   }
@@ -3398,7 +3400,9 @@ function coverClockKey() {
       if (top !== "pass" && top !== "v2qr") { clearInterval(entryWatchT); entryWatchT = null; return; }
       var was = {}, live = false, sig0 = mineSig(); S.tickets.forEach(function (t) { was[t.id] = t.status; if (isLive(t)) live = true; });
       if (!live) { clearInterval(entryWatchT); entryWatchT = null; return; }
-      loadMine(true).then(function () {
+      var passOnly = is14((ticketById(qrIsOpen() ? S.v2z : S.sel) || {}).eventId);
+      loadMine(true, passOnly).then(function (fresh) {
+        if (passOnly && !fresh) return;
         var used = S.tickets.filter(function (t) { return was[t.id] === "valid" && t.status === "used"; });
         if (!used.length) {   /* B563T：不是入場，但票有變（作廢、重發 QR、朋友收下、轉讓到期、登入過期、連不上）→ 也重畫，舊的 QR 不留在畫面上 */
           if (mineSig() === sig0) return;
@@ -3807,7 +3811,7 @@ function coverClockKey() {
     var gs = awGroups();
     return awHead("t") + '<div class="aw">' + mineNote() /* B563T：連不上時說明＋重試 */ + (gs.length ? gs.map(awCard).join("") : '<div class="tk-empty">' + awL("沒有即將到來的票。", "No upcoming tickets.") + '</div>') + awPastHTML() + '<button type="button" class="aw-more" data-act="menu">' + awL("加入或更新票券、入場須知", "Add, refresh & entry info") + '</button></div>';
   }
-  function awOk() { return awUse() && !S.loading && !S.walletMerch && (validTickets().length > 0 || pastTickets().length > 0 || outFor(null).length > 0); }
+  function awOk() { return (awUse() && !S.loading || AW_ON && S.tickets.some(function (t) { return is14(t.eventId) && isShown(t); })) && !S.walletMerch && (validTickets().length > 0 || pastTickets().length > 0 || outFor(null).length > 0); }
   function awBack() { return '<button type="button" class="aw-back tk-back" data-act="back"><span class="chev" aria-hidden="true">‹</span>' + awL("返回", "Back") + '</button><span class="aw-sk">THE SKY</span>'; }   /* B554T：跟其他頁一樣的金框返回鍵 */
   /* B430T（CÉON 11/05）：票券只有一頁：大張票、QR 在票上、左右滑換票；點 QR 放大；轉讓等放在票下方 */
   function awPager(t) {
@@ -3909,7 +3913,7 @@ function coverClockKey() {
   }
   function passStep(d) {   // B407T：同一場的下一張／上一張
     var t = ticketById(S.sel); if (!t) return;
-    var sibs = awUse() ? (isShown(t) ? awShow(t.eventId) : []) : sibsFor(t.eventId), i = sibs.map(function (x) { return x.id; }).indexOf(t.id), n = sibs[i + d];   // B410T：已轉讓的排在最後。B430T：只在可入場的票之間切換
+    var sibs = awUse() || AW_ON && is14(t.eventId) ? (isShown(t) ? awShow(t.eventId) : []) : sibsFor(t.eventId), i = sibs.map(function (x) { return x.id; }).indexOf(t.id), n = sibs[i + d];   // B410T：已轉讓的排在最後。B430T：只在可入場的票之間切換
     if (!n) return; ++n14PassStep; S.sel = n.id; hap(6); renderLayer("pass");
   }
   (function () {   // B407T：票券頁左右滑換票（只在同一場有多張時）
@@ -4104,9 +4108,9 @@ function coverClockKey() {
     var pg = L.length > 1 ? '<div class="tk-pager"><button type="button" data-act="sum-step" data-d="-1" aria-label="' + (en ? "Previous ticket" : "上一張") + '"' + (i <= 0 ? " disabled" : "") + '>‹</button><span>' + (en ? 'Ticket <b>' + (i + 1) + '</b> of ' + L.length : '第 <b>' + (i + 1) + '</b> / ' + L.length + ' 張') + (t.seatId ? '・' + esc(seatTag(t)) : '') + '</span><button type="button" data-act="sum-step" data-d="1" aria-label="' + (en ? "Next ticket" : "下一張") + '"' + (i >= L.length - 1 ? " disabled" : "") + '>›</button></div>' : '';
     return '<div class="tk-sum-v2">' + pg + v2Card(t, v2Ev(t)) + '</div>';
   }
-  function passHTML() { var h = passInner(); return awUse() ? '<div class="aw aw-pass">' + h + '</div>' : h; }
+  function passHTML() { var h = passInner(); return awUse() || AW_ON && is14((ticketById(S.sel) || {}).eventId) ? '<div class="aw aw-pass">' + h + '</div>' : h; }
   function passInner() {
-    var t = ticketById(S.sel), awp = awUse();
+    var t = ticketById(S.sel), awp = awUse() || !!(AW_ON && t && is14(t.eventId));
     var h = awp ? awBack() : bar("我的票", "ENTRY PASS", { act: "share-ev", label: "分享", icon: "⇪" });
     if (!t) return h + (mineNote() || '<div class="tk-empty">這張票已經不在「我的票」裡（可能已轉讓給朋友）。</div>') + '<div class="tk-list"><button data-act="back">返回<span>›</span></button></div>';   // B414T   /* B563T：登入過期或連不上時，寫清楚原因，不說成「已轉讓」 */
     var ev = Object.assign({}, eventById(t.eventId) || {}, t.event || {}), k = evKind(ev), live = isLive(t), open = live && qrUnlocked(ev), slim = open || isIn(t) && !!qrOf(t);   /* B641T：掃過後版面不要跳，只換顏色 */
