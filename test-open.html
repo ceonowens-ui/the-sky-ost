@@ -184,6 +184,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <script>/* 12/13 測試站：登入入口＋Face ID 的英文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"買過的專輯、票、SIGNAL 會自動打開。":"Albums, tickets and SIGNAL you bought open automatically.","用 Face ID 登入":"Sign in with Face ID","或用 Email 收驗證碼":"Or get a code by email","下次用 Face ID 登入？":"Use Face ID next time?","不用再收驗證碼，看一下手機就登入。":"No more codes. Just look at your phone to sign in.","好":"OK","先不要":"Not now","Face ID 登入":"Face ID sign-in","已開啟，看一下手機就登入":"On. Look at your phone to sign in","還沒開啟":"Not turned on","關掉 Face ID 登入？":"Turn off Face ID sign-in?","之後用 Email 收驗證碼登入。":"You'll sign in with an email code instead.","關掉":"Turn off","Face ID 設定好了":"Face ID is set up","下次打開登入，看一下手機就好。":"Next time, just look at your phone to sign in.","Face ID 沒有設定成功":"Face ID wasn't set up","這次還是用 Email 登入，之後可以在 OWN 再開。":"You're signed in with email. You can turn it on later in OWN.","Face ID 登入已關掉":"Face ID sign-in is off","再按一次「用 Face ID 登入」":"Tap \"Sign in with Face ID\" again","Face ID 沒有成功，請用 Email 收驗證碼":"Face ID didn't work. Get a code by email instead","沒有完成 Face ID，可以再試一次，或用 Email 收驗證碼":"Face ID wasn't finished. Try again or get a code by email","帳號":"Account","登入好了":"You're signed in","開啟後，下次看一下手機就登入。":"Turn it on and next time just look at your phone to sign in.","開啟 Face ID 登入":"Turn on Face ID sign-in"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
+<link rel="stylesheet" href="ticket-noir-0214-test.css?v=10a">
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
 (function () {
@@ -15623,7 +15624,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
   var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=x044003";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=10a";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
@@ -16079,7 +16080,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
    做法：PLAY 首屏穩定（load＋封面圖完成）後的 idle，用與 SHOP <img> 完全相同的相對網址預載＋解碼首屏 2 張主圖，
    並保留 Image 物件引用（留在記憶體快取，SHOP 重建 <img> 時直接命中）。省流量／2G 跳過；不碰音訊、封面、影片、票務 JS。 */
 (function ShopPrewarm() {
-  var URLS = ["shop-assets/concert-0214/portrait.jpg", "shop-assets/concert-0214/hero.jpg", "shop-assets/cardpack-v1.webp"];   /* B475T：SHOP 背景換成生日會海報（舊的 portrait.jpg 別的場次才用） */   /* 與 ticket-ui-shop 的 A.portrait／A.merch 相同字串 */
+  var URLS = ["shop-assets/concert-0214/shop-portrait-test.jpg", "shop-assets/concert-0214/hero.jpg", "shop-assets/cardpack-v1.webp"];
   var keep = [], started = false;
   function skip() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;

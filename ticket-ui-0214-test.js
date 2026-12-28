@@ -2045,7 +2045,49 @@ function render() {
   /* B200T：SHOP 首頁 v3 樣式，隨 JS 注入 */
   (function(){ if(document.getElementById('sv3-style')) return; var st=document.createElement('style'); st.id='sv3-style'; st.textContent="/* B200T · SHOP 首頁 v3（文字可改；校準 853×1844×0.504→430） */\n#tk-root:has(> .sv3){padding:0}\n.sv3{--sv3-bg:#0B090D;--sv3-ink:#F3EEEA;--sv3-soft:#CFC7D4;--sv3-dim:#9A93A8;--sv3-gold:#E8BF7A;--sv3-gl:rgba(232,191,122,.55);--sv3-gf:rgba(232,191,122,.22);--sv3-pad:5.35%;\n  position:relative;width:100%;margin:0;min-height:100%;background:var(--sv3-bg);color:var(--sv3-ink);\n  font-family:'Noto Sans TC',-apple-system,'PingFang TC',sans-serif;font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased;\n  padding-bottom:calc(126px + env(safe-area-inset-bottom))}\n.sv3 *{box-sizing:border-box}\n.sv3 button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit;text-align:left;padding:0;margin:0;-webkit-tap-highlight-color:transparent}\n.sv3 img{display:block;max-width:100%}\n.sv3 .bd{font-family:'Bodoni Moda','Noto Serif TC',serif;font-weight:400;font-optical-sizing:none;font-variation-settings:\"opsz\" 11}\n.sv3-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}\n.sv3-bg-img{position:absolute;top:-2%;left:-4%;width:112%;height:auto;filter:contrast(1.05) saturate(.9)}\n.sv3-bg-left{position:absolute;inset:0;background:linear-gradient(98deg,rgba(11,9,13,.86) 0%,rgba(11,9,13,.56) 22%,rgba(11,9,13,.1) 46%,transparent 62%)}\n.sv3-bg-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,9,13,.30) 0%,rgba(11,9,13,.08) 14%,rgba(11,9,13,.18) 40%,rgba(11,9,13,.46) 52%,rgba(11,9,13,.78) 63%,rgba(11,9,13,.95) 74%,#0B090D 82%)}\n.sv3-wrap{position:relative;z-index:2;padding:0 var(--sv3-pad)}\n.sv3-cover{position:relative}\n.sv3-cover::before{content:'';float:left;padding-top:123.7%}\n.sv3-cover::after{content:'';display:table;clear:both}\n.sv3-top{padding-top:21px}\n.sv3-brand{font-size:10.5px;letter-spacing:.28em;line-height:1.4;color:var(--sv3-gold);text-transform:uppercase;margin:0 0 9px;white-space:nowrap}\n.sv3-h1{font-family:'Noto Serif TC',serif;font-weight:500;font-size:51px;line-height:1.08;letter-spacing:.08em;color:var(--sv3-gold);white-space:nowrap;margin:0;text-shadow:0 2px 22px rgba(0,0,0,.55)}\n.sv3-sub{font-family:'Noto Serif TC',serif;font-weight:400;font-size:12.5px;letter-spacing:.14em;line-height:1.7;color:var(--sv3-ink);margin:6px 0 0;text-shadow:0 1px 10px rgba(0,0,0,.6)}\n.sv3-side-l{margin-top:6px}\n.sv3-rule{width:1px;height:37px;background:var(--sv3-gl);margin-bottom:9px}\n.sv3-side-en{font-size:8.5px;letter-spacing:.2em;line-height:1.6;color:var(--sv3-gold);text-transform:uppercase}\n.sv3-side-en .dash{display:block;width:10px;height:1px;background:var(--sv3-gl);margin-top:9px}\n.sv3-ts{position:absolute;top:22px;right:0;width:56px;height:56px;z-index:3}\n.sv3-ts img{width:56px;height:56px}\n.sv3-side-zh{position:absolute;top:108px;right:0;width:12px;z-index:3;display:flex;flex-direction:column;align-items:center;font-family:'Noto Serif TC',serif;font-weight:400;font-size:9px;line-height:12px;color:var(--sv3-ink);text-shadow:0 1px 10px rgba(0,0,0,.9)}\n.sv3-side-zh span{display:block;height:12px}\n.sv3-side-zh .vd{width:1px;height:10px;background:var(--sv3-gl);margin:3px 0 5px;display:block}\n.sv3-side-zh .pd{height:12px;position:relative}\n.sv3-side-zh .pd::after{content:'';position:absolute;left:5px;top:6px;width:2px;height:2px;border-radius:50%;background:var(--sv3-ink)}\n.sv3-sig{position:absolute;right:-2px;top:75.8%;width:84px;z-index:3;opacity:.96}\n.sv3-higher{position:absolute;right:3px;top:89.7%;width:40px;z-index:3;font-size:7.5px;letter-spacing:.18em;line-height:1.7;color:var(--sv3-ink);text-align:left;text-transform:uppercase;text-shadow:0 1px 8px rgba(0,0,0,.85)}\n.sv3-higher::after{content:'';display:block;width:24px;height:1px;background:var(--sv3-gl);margin-top:8px}\n.sv3-sec{position:relative}\n.sv3-sec-hd{display:flex;align-items:center;gap:14px;margin-bottom:13px}\n.sv3-sec-num{font-size:10.5px;letter-spacing:.24em;color:var(--sv3-gold);text-transform:uppercase;white-space:nowrap}\n.sv3-sec-line{flex:1;height:1px;background:linear-gradient(90deg,var(--sv3-gl),rgba(232,191,122,.15))}\n.sv3-block{display:block;width:100%;position:relative}\n.sv3-block:active{opacity:.85}\n.sv3-block[disabled]{cursor:default}\n.sv3-grid{display:grid;grid-template-columns:minmax(160px,1fr) min(190px,44%);gap:12px;align-items:start}\n.sv3-block-h{font-family:'Noto Serif TC',serif;font-weight:500;font-size:26px;line-height:1.28;letter-spacing:.03em;color:var(--sv3-ink);margin:0 0 9px;text-shadow:0 2px 14px rgba(0,0,0,.5)}\n.sv3-block-m{font-family:'Noto Sans TC',sans-serif;font-weight:400;font-size:13.5px;line-height:1.7;letter-spacing:0;color:var(--sv3-soft);margin:0}\n.sv3-block-m .num{font-family:'Bodoni Moda',serif;font-weight:400;font-optical-sizing:none;font-variation-settings:\"opsz\" 11;font-size:15px;color:var(--sv3-gold)}\n.sv3-go{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-family:'Noto Sans TC',sans-serif;font-size:14px;letter-spacing:.04em;color:var(--sv3-gold);padding-bottom:6px;border-bottom:1px solid var(--sv3-gl)}\n.sv3-go i{font-style:normal;font-size:15px}\n.sv3-go.on{animation:sv3glow 2.8s ease-in-out infinite}\n@keyframes sv3glow{0%,100%{text-shadow:none}50%{text-shadow:0 0 14px rgba(232,191,122,.55)}}\n.sv3-ticket{width:100%;transform:rotate(-7deg);transform-origin:60% 40%;filter:drop-shadow(0 12px 22px rgba(0,0,0,.55));margin-top:4px}\n.sv3-ticket svg{width:100%;height:auto;display:block}\n.sv3-merch-grid{grid-template-columns:minmax(160px,1fr) min(190px,44%)}\n#sv3-merch .sv3-sec-hd{margin-bottom:8px}\n#sv3-merch .sv3-block-h{margin-bottom:6px}\n#sv3-merch .sv3-go{margin-top:10px}\n#sv3-merch{padding-bottom:24px}\n.sv3-merch-wrap{position:absolute;right:-6px;top:-72px;width:min(216px,50%);aspect-ratio:567/640;transform:rotate(1.5deg);filter:drop-shadow(0 14px 24px rgba(0,0,0,.55));z-index:1;pointer-events:none}\n.sv3-merch-wrap img{width:100%;height:100%;object-fit:cover;border-radius:3px}\n.sv3-divide{height:1px;background:linear-gradient(90deg,var(--sv3-gf),transparent);margin:10px 0 10px}\n@media (min-width:431px){.sv3-h1{font-size:56px}.sv3-block-h{font-size:29px}.sv3-sub{font-size:13.5px}.sv3-block-m{font-size:14.5px}}\n@media (max-width:399px){.sv3-h1{font-size:46px}.sv3-block-h{font-size:24px}.sv3-sig{width:76px}}\n@media (max-width:359px){.sv3{--sv3-pad:5.6%}.sv3-brand{font-size:9.5px;letter-spacing:.24em}.sv3-h1{font-size:38px}.sv3-sub{font-size:11.5px}.sv3-block-h{font-size:21px}.sv3-block-m{font-size:12.5px}.sv3-grid,.sv3-merch-grid{grid-template-columns:minmax(128px,1fr) min(160px,44%);gap:10px}.sv3-sig{width:64px}.sv3-side-zh{top:100px}}\n@media (prefers-reduced-motion:reduce){.sv3-go.on{animation:none}}\n"; document.head.appendChild(st); })();
 
+  /* 2/14 · SHOP. Keep the same image element during inventory refreshes. */
+  function n14Date(ev) {
+    var d = tw(ev.startAt);
+    if (!d || !isFinite(d.getTime())) return { date: "02.14", day: o14L("日期待確認", "Date TBD"), time: "" };
+    return {
+      date: ("0" + (d.getUTCMonth() + 1)).slice(-2) + "." + ("0" + d.getUTCDate()).slice(-2),
+      day: sxEN() ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()] : wk(ev.startAt),
+      time: hm(ev.startAt), year: String(d.getUTCFullYear())
+    };
+  }
+  function n14Place(ev) {
+    return sxEN() ? "MOONDOG · Breeze Center 9F" : ev.venue || "MOONDOG（微風廣場 9F）";
+  }
+  function n14Price(ev) {
+    var prices = (ev.tiers || []).map(function (t) { return Number(t.price); }).filter(function (p) { return isFinite(p) && p > 0; });
+    return prices.length ? Math.min.apply(null, prices) : 0;
+  }
+  function n14Home(ev, vt) {
+    var d = n14Date(ev), st = laState(ev), price = n14Price(ev), ready = !st.soldOut && !st.notOpen && price;
+    var mine = vt.filter(function (t) { return t.eventId === ev.id; });
+    var cta = st.soldOut ? o14L("已售完 · 查看場次", "Sold out · Event info") : ready ? o14L("選票購買", "Get tickets") : o14L("查看票種", "View tickets");
+    var when = [d.year, d.date].filter(Boolean).join(".") + "　" + d.day + "　" + d.time;
+    var label = o14L("出道十年　首場演唱會", "First Solo Concert");
+    return '<div class="sv3 sv14"><div class="sv3-wrap">' +
+      '<section id="sv3-tickets" class="n14-hero">' +
+      '<div class="n14-head"><span>CHANCE</span>' + acctBtnHTML("n14-acct", sxEN()) + '</div>' +
+      '<button type="button" class="sv3-block n14-main" data-act="open-buy" data-ev="' + esc(ev.id) + '">' +
+      '<span class="n14-portrait" aria-hidden="true" style="background-image:url(' + esc(asset(C14.photo)) + ')"></span>' +
+      '<span class="n14-info"><span class="sv3-block-h" role="heading" aria-level="1"><span class="n14-sr">CHANCE </span>' + label + '</span>' +
+      '<span class="n14-when">' + esc(when) + '</span><span class="n14-venue">' + esc(n14Place(ev)) + '</span>' +
+      (st.notOpen && !st.soldOut ? cdBoxes("sv3-cdb") : "") +
+      '<span class="sv3-go sv3-block-m n14-action' + (ready ? ' on' : '') + '">' +
+        '<span>' + cta + '</span>' + (ready ? '<span class="n14-cost">' + (sxEN() ? "From " : "") + '<span class="num">' + nt(price) + '</span>' + (sxEN() ? "" : " 起") + '</span>' : "") +
+        '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>' +
+      '</span></span></button>' +
+      (mine.length ? '<button type="button" class="n14-wallet" data-act="open-mine-pass" data-id="' + esc(mine[0].id) + '">' +
+        o14L("出示我的票 · 共 " + mine.length + " 張", "Show my tickets (" + mine.length + ")") + '<span aria-hidden="true">›</span></button>' : "") +
+      '</section><div class="sv3-divide"></div>' + cxHomeHTML() + myHomeHTML() +
+      '</div></div>';
+  }
+
 function referenceCoverHTML(vt, ev, cab, dropLine) {
+    if (is14(ev) && ticketsVisible()) return n14Home(ev, vt);
     var proof = /[?&]shopcover=reference(?:&|$)/.test(location.search);
     var stat = S.loading && !S.tickets.length && !S.events.length ? '載入中…' : vt.length ? vt.length + ' 張有效票券' : '還沒有票';
     var eventLine = ev ? md(ev.startAt) + ' · ' + (ev.name || 'CHANCE') : S.loading ? '活動載入中…' : '新活動即將公布';
@@ -2562,8 +2604,8 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
   /* B430T（CÉON 11/05）：票券只有一頁：大張票、QR 在票上、左右滑換票；點 QR 放大；轉讓等放在票下方 */
   function awPager(t) {
     if (!isShown(t)) return "";
-    var L = awShow(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L.length; if (is14(t.eventId) && n < 2) return ""; var txt = awL("第 " + (i + 1) + " / " + n + " 張", "Ticket " + (i + 1) + " of " + n) + (t.seatId ? " · " + esc(seatTag(t)) : is14(t.eventId) ? " · " + esc(r14Tn(t.tier, t.tierName)) : t.seat ? " · No." + esc(t.seat) : "");
-    return '<div class="aw-pg">' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="-1" aria-label="' + awL("上一張", "Previous ticket") + '"' + (i <= 0 ? " disabled" : "") + '>‹</button>' : '') + '<span>' + txt + '</span>' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="1" aria-label="' + awL("下一張", "Next ticket") + '"' + (i >= n - 1 ? " disabled" : "") + '>›</button>' : '') + '</div>';
+    var L = awShow(t.eventId), i = L.map(function (x) { return x.id; }).indexOf(t.id), n = L.length; if (is14(t.eventId) && n < 2) return ""; var txt = awL("第 " + (i + 1) + " / " + n + " 張", "Ticket " + (i + 1) + " of " + n) + (t.seatId ? " · " + esc(seatTag(t)) : is14(t.eventId) ? "" : t.seat ? " · No." + esc(t.seat) : "");
+    return '<div class="aw-pg">' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="-1" aria-label="' + awL("上一張", "Previous ticket") + '"' + (i <= 0 ? " disabled" : "") + '>‹</button>' : '') + '<span aria-live="polite">' + txt + '</span>' + (n > 1 ? '<button type="button" data-act="pass-step" data-d="1" aria-label="' + awL("下一張", "Next ticket") + '"' + (i >= n - 1 ? " disabled" : "") + '>›</button>' : '') + '</div>';
   }
   function awOthers(t) {
     var o = sibsFor(t.eventId).filter(function (x) { return !isShown(x) && x.id !== t.id; });
@@ -2797,7 +2839,7 @@ if (!qrIsOpen() && !zoomed && ids.indexOf(S.sel) >= 0) { var was1 = S.sel; setTi
         '<div class="tk-tear"></div><div class="tk-stubbox"><b>這張票已轉讓，不能入場</b><span>轉給 ' + esc(t.to || "朋友") + (when ? '・' + esc(when) : '') + '</span><span>' + esc(t.id) + '</span></div></div></article>';
       return h + (awp ? awOthers(t) : '<div class="tk-list"><button data-act="back">返回<span>›</span></button></div>');
     }
-    if (v2ok(t, ev)) h += v2Card(t, ev) + (awp ? awPager(t) : '') + (is14(t.eventId) ? r14AgreeHTML(t) : '') + v2Holder();
+    if (v2ok(t, ev)) h += (awp && is14(t.eventId) ? awPager(t) : "") + v2Card(t, ev) + (awp && !is14(t.eventId) ? awPager(t) : "") + (is14(t.eventId) ? r14AgreeHTML(t) : "") + v2Holder();
     else h += '<article class="tk-pass ' + (t.status === "used" ? (qrOf(t) ? "" : "used") : (!live ? "dead" : "")) + '"><div class="tk-art" style="' + (slim ? 'height:70px' : '') + '"><i>' + k.lab + (ev.code ? ' · ' + esc(ev.code) : '') + '</i><b' + (slim ? ' style="font-size:24px"' : '') + '>CHANCE</b></div><div class="tk-body">' +
       '<div class="tk-title"><b>' + esc(ev.name || "CHANCE") + '</b>' + st + '</div>' +
       (t.tierName ? '<div class="tk-tierbadge"><span class="bd">' + esc(t.tierName) + '</span>' + (t.seatId ? '<span class="sn">座位 ' + esc(seatTag(t)) + '</span>' : '') + '</div>' : '') +
@@ -3824,10 +3866,10 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
      ✏️ 要改的字都在 C14 這一塊；價格、張數、福利從後台場次資料讀。
      ════════════════════════════════════════════════════════════════ */
   var C14 = {
-    photo: "shop-assets/concert-0214/portrait.jpg",   /* 票面、SHOP 的照片 */
+    photo: "shop-assets/concert-0214/shop-portrait-test.jpg",   /* C1 · SHOP */
     hero: "shop-assets/concert-0214/hero.jpg",         /* 主頁滿版照片（CÉON 12/25：B1 掌心選定版，標題已經在圖上） */
     home: "shop-assets/concert-0214/home.jpg",         /* 選票頁小圖、門票上的照片 */
-    tier: { vvip: "shop-assets/concert-0214/tier-vvip.jpg?v=2", vip: "shop-assets/concert-0214/tier-vip.jpg?v=2", ga: "shop-assets/concert-0214/tier-ga.jpg?v=2" },   /* 買完的票，每種票一張照片（1200×760，人在右、左邊留黑放字）；選票和結帳不放照片 */
+    tier: { vvip: "shop-assets/concert-0214/tier-vvip.jpg?v=2", vip: "shop-assets/concert-0214/front-silver-test.jpg", ga: "shop-assets/concert-0214/tier-ga.jpg?v=2" },   /* 買完的票，每種票一張照片（1200×760，人在右、左邊留黑放字）；選票和結帳不放照片 */
     title: ["出道十年", "首場演唱會"],
     /* 選票：三種票照同一個順序比；沒寫的就是「沒有」。文字｜小字 */
     cmp: [["和成晞一對一 60 秒", { vvip: "和成晞一對一 60 秒｜拍照、簽名、聊天、握手｜60 秒包含換人約 10 秒" }], ["看最後 10 分鐘試音", { vvip: "看最後 10 分鐘試音" }], ["特卡、海報", { vvip: "特卡基本款＋海報", vip: "特卡 2 張" }], ["散場和成晞擊掌", { vvip: "散場和成晞擊掌", vip: "散場和成晞擊掌" }], ["看整場演出", { vvip: "看整場演出", vip: "看整場演出", ga: "看整場演出" }], ["全場大合照", { vvip: "全場大合照", vip: "全場大合照", ga: "全場大合照" }]],
@@ -3859,18 +3901,24 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (tierLeft(T) !== 0 && !c14Own(ev, T)) { var c = o14Cap(ev, T); if (Number(b.tq || 1) > c) { b.tq = c; b.cut = c < TQ_MAX - o14Mine(ev) ? c : 0; } }
     var lo = o14HeldIs(ev, T, b); if (lo && S.heldOk !== lo.no) { S.heldOk = lo.no; b.tSeen = b.tOk = true; b.again = false; }
   }
-  function c14Kinds(ev) {   /* 幾種票、多少錢、站著看：不用先按進去才知道 */
-    var P = (ev.tiers || []).map(function (t) { return +t.price; }), n = P.length, lo = Math.min.apply(null, P), hi = Math.max.apply(null, P), f = function (x) { return x.toLocaleString("en-US"); };
-    return n ? o14L((["", "一", "兩", "三", "四", "五"][n] || n) + "種票 NT$" + f(lo) + "～" + f(hi) + "・全場站立", n + " types · NT$" + f(lo) + "–" + f(hi) + " · standing") : "";
+  function c14Kinds(ev) {
+    var P = (ev.tiers || []).map(function (t) { return +t.price; }).filter(function (p) { return isFinite(p) && p > 0; });
+    if (!P.length) return o14L("票價待公布", "Prices to come");
+    var lo = Math.min.apply(null, P), hi = Math.max.apply(null, P);
+    return nt(lo) + (lo === hi ? "" : " – " + hi.toLocaleString("en-US")) + o14L(" · 全場站立", " · All standing");
   }
   function c14BuyHTML(ev, n) {
     c14Css();
-    var st = laState(ev), lo = Math.min.apply(null, (ev.tiers || []).map(function (t) { return +t.price; }));
-    return '<div class="c14h"><div class="c14-pic" role="img" aria-label="CHANCE First Solo Concert 10th" style="background-image:url(' + esc(asset(C14.hero)) + ')"></div>' +
-      '<div class="c14-top"><button type="button" data-act="back"><i aria-hidden="true">‹</i><span>返回</span></button><button type="button" data-act="open-wallet"><span>我的票</span>' + (n ? ' <b>' + n + '</b>' : '') + '</button></div>' +
-      '<div class="c14-ft"><div class="c14-tx"><div class="r"><b class="d">' + esc(("0" + (tw(ev.startAt).getUTCMonth() + 1)).slice(-2) + "." + ("0" + tw(ev.startAt).getUTCDate()).slice(-2)) + '</b><h1>' + (sxEN() ? '10 years on<br>First concert' : '出道十年<br>首場演唱會') + '</h1></div><p>' + esc(sxEN() ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][tw(ev.startAt).getUTCDay()] : wk(ev.startAt)) + '<i></i>' + esc(hm(ev.startAt)) + '<i>/</i>' + esc(sxEN() ? "MOONDOG, Taipei" : ev.venue || "") + '</p><p>' + c14Kinds(ev) + '</p></div>' +
-      (st.notOpen && !st.soldOut ? cdBoxes("c14-cd") : '') + '<div class="c14-bar"><button type="button" class="c14-know" data-act="buy-terms">' + (sxEN() ? 'Rules' : '購票須知') + '</button>' +
-        '<button type="button" class="c14-go' + (st.notOpen && !st.soldOut ? " two" : st.soldOut ? " off" : "") + '" data-act="c14-open">' + (st.soldOut ? '<span>' + o14L("已售完・看票種", "Sold out · see tickets") + '</span>' : '<span>' + (sxEN() ? (st.notOpen ? 'Choose tickets' : 'Get tickets') + '</span> <span>from ' + nt(lo) : (st.notOpen ? '先選票、填資料' : '選票購買') + '</span> <span>' + nt(lo) + ' 起') + '</span>') + '</button></div></div></div>';
+    var st = laState(ev), d = n14Date(ev), pre = st.notOpen && !st.soldOut;
+    var next = st.soldOut ? o14L("已售完 · 看票種", "Sold out · View") : pre ? o14L("先選票、填資料", "Plan ahead") : o14L("選擇票種", "Choose tickets");
+    return '<div class="c14h n14-detail">' +
+      '<div class="c14-top"><button type="button" data-act="back"><i aria-hidden="true">‹</i><span>' + o14L("返回", "Back") + '</span></button><button type="button" data-act="open-wallet"><span>' + o14L("我的票", "My tickets") + '</span>' + (n ? ' <b>' + n + '</b>' : '') + '</button></div>' +
+      '<div class="c14-pic" role="img" aria-label="' + o14L("CHANCE 十週年演唱會主視覺", "CHANCE 10th anniversary portrait") + '" style="background-image:url(' + esc(asset(C14.hero)) + ')"></div>' +
+      '<div class="c14-ft"><div class="c14-tx"><div class="r"><b class="d">' + esc(d.date) + '</b>' +
+      '<h1><span class="n14-sr">CHANCE ' + esc(d.year || "") + ' </span>' + o14L('出道十年<br>首場演唱會', 'First Solo<br>Concert') + '</h1></div>' +
+      '<p class="n14-clock">' + esc(d.day) + '　' + esc(d.time) + '<i aria-hidden="true">·</i>' + esc(n14Place(ev)) + '</p><p>' + esc(c14Kinds(ev)) + '</p></div>' +
+      (pre ? cdBoxes("c14-cd") : '') + '<div class="c14-bar"><button type="button" class="c14-know" data-act="buy-terms">' + o14L("購票須知", "Rules") + '</button>' +
+      '<button type="button" class="c14-go' + (st.soldOut ? " off" : "") + '" data-act="c14-open">' + next + '</button></div></div></div>';
   }
   function c14RulesSheet() {
     c14Css();
@@ -4184,14 +4232,23 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   }
   function c14Card(t, ev) {
     c14Css(); r14Css(); t14Css();
-    var st = v2State(t, ev), ok = st.c === "ok", k = t.tier || "ga", d = tw(ev.startAt);
-    if (st.c === "used" && qrOf(t)) ok = "in";
-    var box = ok ? (ok === "in" ? '<b class="c14-in">' + esc(inTx(t)) + '</b>' : '') + '<button type="button" class="c14-qr' + (ok === "in" ? ' qr-in' : '') + '" data-act="v2-zoom" data-id="' + esc(t.id) + '" aria-label="' + o14L("放大入場 QR", "Enlarge entry QR") + '"><canvas data-v2="' + esc(t.id) + '" width="480" height="480"></canvas></button><p data-act="v2-zoom" data-id="' + esc(t.id) + '">' + (ok === "in" ? o14L("這張已經用過，不能再入場", "Already used for entry") : o14L("點一下放大，給工作人員掃描", "Tap to enlarge for staff to scan")) + '</p>'
-      : '<div class="c14-st ' + st.c + '"><b>' + esc(st.b) + '</b>' + (st.s ? '<span>' + esc(st.s) + '</span>' : '') + '</div>';
-    return '<article class="tk-pass c14-tk t-' + esc(k) + ' is-' + (isIn(t) && qrOf(t) ? "in" : st.c) + '"><div class="ph"><img src="' + esc(asset(C14.tier[k] || C14.hero)) + '" alt=""><p>' + o14L("CHANCE<br>出道十年<br>首場演唱會", "CHANCE<br>10 years on<br>First concert") + '</p><b' + (sxEN() ? ' class="en"' : '') + '>' + esc(r14Tn(k, t.tierName)) + '</b></div><div class="bd">' + (r14No(t) ? '<p class="no">' + r14No(t) + '</p>' : '') + r14KV([
-      [o14L("日期", "Date"), d.getUTCFullYear() + "/" + md(ev.startAt) + (sxEN() ? "" : "（" + wk(ev.startAt).slice(-1) + "）")],
-      [o14L("進場", "Doors"), k === "vvip" ? o14L("15:40 前到", "Before 15:40") : c14Doors(k)], [o14L("開演", "Show"), hm(ev.startAt)], [o14L("地點", "Venue"), ev.venue || ""], [o14L("票號", "Ticket no."), t.id]
-    ]) + '</div><div class="st">' + box + '</div></article>';
+    var st = v2State(t, ev), k = t.tier || "", d = n14Date(ev);
+    var inUse = st.c === "used" && !!qrOf(t), show = st.c === "ok" && !!qrOf(t) || inUse;
+    var tier = r14Tn(k, t.tierName) || o14L("入場票", "Admission");
+    var doors = k === "vvip" ? o14L("請於 15:40 前抵達", "Arrive before 15:40") : c14Doors(k) ? o14L(c14Doors(k) + " 進場", "Doors " + c14Doors(k)) : "";
+    var info = o14L("點一下放大 QR", "Tap to enlarge QR");
+    var status = inUse ? o14L("已入場，不能重複進場", "Admitted · No re-entry") : doors;
+    var row = [d.year, d.date].filter(Boolean).join(".") + (sxEN() ? " " + d.day : "（" + d.day.slice(-1) + "）");
+    var box = show ? '<button type="button" class="c14-qr' + (inUse ? ' qr-in' : '') + '" data-act="v2-zoom" data-id="' + esc(t.id) + '" aria-label="' + info + '"><canvas data-v2="' + esc(t.id) + '" width="480" height="480" aria-hidden="true"></canvas></button>' +
+        '<span class="n14-qr-hint">' + (inUse ? esc(inTx(t)) : info) + '</span>'
+      : '<div class="c14-st ' + st.c + '" role="status"><b>' + esc(st.b) + '</b>' + (st.s ? '<span>' + esc(st.s) + '</span>' : '') +
+        (st.c === "wait" && isLive(t) ? '<button type="button" class="n14-reload" data-act="mine-retry">' + o14L("重新整理", "Refresh") + '</button>' : '') + '</div>';
+    return '<article class="tk-pass c14-tk n14-pass t-' + esc(k) + ' is-' + (inUse ? "in" : st.c) + '">' +
+      '<div class="ph" style="background-image:url(' + esc(asset(C14.tier[k] || C14.hero)) + ')"><p><span>CHANCE</span>' + o14L('<span class="n14-ten">出道十年</span>首場演唱會', '<span class="n14-ten">10th Anniversary</span>First Solo Concert') + '</p>' +
+      '<b' + (sxEN() ? ' class="en"' : '') + '>' + esc(tier) + '</b></div>' +
+      '<div class="bd"><div class="n14-day"><span>' + esc(row) + '</span><span>' + esc(d.time) + o14L(" 開演", " Show") + '</span></div><div class="n14-hall">' + esc(n14Place(ev)) + '</div></div>' +
+      '<div class="st">' + (status && show ? '<strong class="n14-doors">' + esc(status) + '</strong>' : '') + box +
+      '<div class="n14-serial">' + o14L("票號 ", "No. ") + '<bdi>' + esc(t.id) + '</bdi></div></div></article>';
   }
 
   /* 我的票下面：你同意的購票須知。沒有紀錄的票照實寫，不補 */
