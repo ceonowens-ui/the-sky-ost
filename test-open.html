@@ -386,7 +386,7 @@ html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button
 html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .n14-doors {text-wrap:balance;}
 html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph b.en {max-width:62%;font-size:17px;}
 @media (orientation:landscape) and (max-height:540px) {
-  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph {
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass:is(.t-vip,.t-vvip,.t-ga) .ph {
     background-size:100% auto;background-position:top right;
     padding:calc(63.334% + 8px) 6% 8px;height:auto;width:100%;
   }
@@ -15697,6 +15697,8 @@ window.skyServerBuild = (function () {
   document.addEventListener("error", function (e) {
     var el = e.target;
     if (!el || el.tagName !== "IMG") return;
+    // The concert portrait has its own connection-aware retry schedule.
+    if (el === window.__n14Hero && el.__n14Source) return;
     var raw = el.getAttribute("src") || "";
     if (!raw || raw.slice(0, 5) === "data:") return;
     var n = +(el.dataset.rt || 0);

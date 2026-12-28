@@ -3155,13 +3155,30 @@ function shopKeys(e) {
   }
 
 /* B284T: reconcile the SHOP home only. Do not recreate decoded photos on data refresh. */
-  /* A single decoded image follows the active storefront through stock updates.
-     Browsers with a disabled cache can otherwise fetch preload + background twice. */
+  /* The same decoded image survives stock refreshes. Keep a failed image out of
+     the global retry loop. Try once automatically, then only when the connection
+     or the viewer returns, never as a consequence of re-rendering the cart. */
+  function n14WakePoster() {
+    var img = window.__n14Hero;
+    if (!img || !img.__n14Failed || !img.isConnected || document.hidden || navigator.onLine === false) return;
+    clearTimeout(img.__n14Retry);
+    var wait = Math.max(0, (img.__n14Next || 0) - Date.now());
+    img.__n14Retry = setTimeout(function () {
+      if (img !== window.__n14Hero || !img.__n14Failed || !img.isConnected || document.hidden || navigator.onLine === false) return;
+      img.__n14Failed = false;
+      img.__n14Next = Date.now() + 1500;
+      var src = img.__n14Source;
+      img.src = src + (src.indexOf("?") === -1 ? "?" : "&") + "r=" + Date.now();
+    }, Math.min(1500, wait));
+  }
+  window.addEventListener("online", n14WakePoster);
+  window.addEventListener("pageshow", function (e) { if (e.persisted) n14WakePoster(); });
+  document.addEventListener("visibilitychange", n14WakePoster);
   function n14PlacePoster(root) {
     var slot = root.querySelector("[data-n14-poster]");
     if (!slot) return;
     var src = asset(C14.photo), hero = window.__n14Hero;
-    if (!(hero instanceof HTMLImageElement) || hero.getAttribute("src") !== src) {
+    if (!(hero instanceof HTMLImageElement) || (hero.__n14Source || hero.getAttribute("src")) !== src) {
       var warm = window.__shopPrewarm;
       var already = warm && Array.isArray(warm.keep) && warm.keep.find(function (item) {
         return item instanceof HTMLImageElement && item.getAttribute("src") === src;
@@ -3173,10 +3190,23 @@ function shopKeys(e) {
       if (!already) hero.src = src;
     }
     if (slot.firstChild === hero) return;
-    hero.draggable = false;
-    hero.onerror = function () { this.hidden = true; };
-    hero.onload = function () { this.hidden = false; };
-    hero.hidden = hero.complete && !hero.naturalWidth;
+    if (!hero.__n14Source) {
+      hero.__n14Source = src;
+      hero.draggable = false;
+      hero.onerror = function () {
+        this.hidden = this.__n14Failed = true;
+        this.removeAttribute("src");
+        if (!this.__n14Next) {
+          this.__n14Next = Date.now() + 900;
+          this.__n14Retry = setTimeout(n14WakePoster, 900);
+        }
+      };
+      hero.onload = function () {
+        clearTimeout(this.__n14Retry);
+        this.hidden = this.__n14Failed = false;
+      };
+      if (hero.complete && !hero.naturalWidth) hero.onerror();
+    }
     slot.appendChild(hero);
   }
 function patchShopHome(host,html){
