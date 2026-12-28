@@ -454,7 +454,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     Object.keys(patch).forEach(function (k) { var v = String(patch[k] == null ? "" : patch[k]).trim().slice(0, 160); if (v && m[k] !== v) { m[k] = v; ch = true; } });
     if (ch) { m.at = Date.now(); lsSet("tk:me", JSON.stringify(m)); }
   }
-  document.addEventListener("input", function (e) { var t = e.target; if (t && t.id === "tk-bph") meSet({ phone: t.value }); }, true);
+  document.addEventListener("input", function (e) { var t = e.target; if (o14On()) return n14RememberInput(t); if (t && t.id === "tk-bph") meSet({ phone: t.value }); }, true);
   document.addEventListener("input", function (e) { var t = e.target; if (t && (t.id === "tk-trn" || t.id === "tk-trp")) { t.classList.remove("err"); msg("#tk-trmsg", ""); } }, true);   // B567T：收票填姓名手機，開始打字就拿掉紅框和提示   // 買票的手機打了就記住
   function meFill(obj, map) { var m = meGet(), n = 0; Object.keys(map).forEach(function (k) { var v = m[map[k]]; if (v) { if (obj[k] !== v) obj[k] = v; n++; } }); return n; }   // map：{ 這頁的欄位: 記住的欄位 }；每一頁打字都會存進來，所以記住的一定是最新的
   function testReset() {   // B359T（只在測試版）：登出票務、清掉付款中的紀錄、換下一個「信箱名＋數字」；票留在測試後台，不刪
@@ -507,11 +507,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       S.buy.tSeen = S.buy.tOk = false;
       S.buy.n14OptOut = true;
       S.buy.nick = S.buy.phone = "";
+      S.buy.n14Edited = {};
+      n14Reads.closing = true;
       var l = layerEl("checkout");
       if (l) {
         if (l.contains(document.activeElement)) document.activeElement.blur();
         ["#tk-bnick", "#tk-bph"].forEach(function (id) { var f = l.querySelector(id); if (f) f.value = ""; });
       }
+      n14Reads.closing = false;
     }
   }
   function n14List(xs) {
@@ -885,9 +888,9 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return best && bd <= 2 ? em.slice(0, at + 1) + best : "";
   }
   function nickHint(T) { return T && T.key === "vvip" && !is14(buyEv()) ? "CHANCE 在海報上署名會用這個名字，請確認寫法" : "請填真實姓名，現場會核對"; }   /* B468T（CÉON 11/09）：稱呼改成真實姓名，現場用姓名＋手機後 4 碼核對 */
-  function nickInput(cls, v0) { var v = v0 || (S.buy && S.buy.nick) || (n14UseSavedDetails() && lsGet("tk:nick")) || ""; return '<input class="tk-in' + (cls ? " " + cls : "") + '" id="tk-bnick" type="text" maxlength="40" aria-required="true" autocomplete="name" enterkeyhint="done" placeholder="例如：王小明" value="' + esc(v) + '">'; }
+  function nickInput(cls, v0) { var v = n14WasEdited("name") ? S.buy.nick : v0 || (S.buy && S.buy.nick) || (n14UseSavedDetails() && lsGet("tk:nick")) || ""; return '<input class="tk-in' + (cls ? " " + cls : "") + '" id="tk-bnick" type="text" maxlength="40" aria-required="true" autocomplete="name" enterkeyhint="next" placeholder="例如：王小明" value="' + esc(v) + '">'; }
   /* B346T：門票要手機（現場用「姓名＋手機後 4 碼」核對；後台 M3 起必填） */
-  function phoneInput() { var v = (S.buy && S.buy.phone) || (n14UseSavedDetails() && (lsGet("tk:phone") || meGet().phone)) || ""; return '<input class="tk-in tkb-in" id="tk-bph" type="tel" inputmode="tel" aria-required="true" maxlength="20" autocomplete="tel" enterkeyhint="done" placeholder="例如：0912345678" value="' + esc(v) + '">'; }
+  function phoneInput() { var v = n14WasEdited("phone") ? S.buy.phone : (S.buy && S.buy.phone) || (n14UseSavedDetails() && (lsGet("tk:phone") || meGet().phone)) || ""; return '<input class="tk-in tkb-in" id="tk-bph" type="tel" inputmode="tel" aria-required="true" maxlength="20" autocomplete="tel" enterkeyhint="done" placeholder="例如：0912345678" value="' + esc(v) + '">'; }
 
   /* B496T（CÉON 11/11）：電子發票（夏米爾企業社開立）。預設寄到購票 Email；也可以存手機條碼、打統一編號、捐贈。門票結帳和周邊結帳共用同一套 */
   function invGetSaved() { return { t: "mail" }; }   /* B572T（CÉON 11/15「留 email 就好」）：電子發票一律寄到 Email，不再讀以前存的手機條碼／統編 */
@@ -4938,45 +4941,87 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
      手機上的 tk:nick、tk:phone 只是暫存。tk:who＝{ em 這支手機現在是誰的, q 改了還沒存上去的 }。
      改過 → 存上去；沒改 → 用帳號的。帳號裡沒有、手機有舊的 → 不偷偷上傳，等他自己改或按付款（畫面上寫了會存）才存。
      周邊的收件人可能是別人，不存進帳號。 */
+  /* Do not overwrite a draft with a delayed profile response. A field which
+     is only focused (including after sign-in) has not yet been edited. */
+  function n14WasEdited(key) {
+    return o14On() && S.buy.n14Edited && S.buy.n14Edited[key];
+  }
+  function n14RememberInput(target) {
+    if (!target || !o14On() || !n14CurrentSession() || n14Reads.closing) return;
+    var field = target.id === "tk-bnick" ? "name" : target.id === "tk-bph" ? "phone" : "";
+    if (!field || !target.closest(".o14")) return;
+    var seen = S.buy.n14Edited || (S.buy.n14Edited = {});
+    seen[field] = true;
+    S.buy.whoOpen = true;
+    S.buy[field === "name" ? "nick" : "phone"] = target.value;
+  }
+  function n14SavedFields(raw) {
+    var person = {}, n = raw && raw.name, p = raw && raw.phone;
+    if (typeof n === "string" && !nickCheck(n).err) person.name = nickCheck(n).v;
+    if (typeof p === "string" && !phoneCheck(p).err) person.phone = phoneCheck(p).v;
+    return person;
+  }
+  function n14Identity(s) { return typeof s === "string" ? s.trim().toLowerCase() : ""; }
+  function n14ProfileMatches(j, user) {
+    return !!(j && j.ok === true && user && user === n14Identity(j.email));
+  }
   var WHO = { busy: false, again: false, wait: [], sess: "", at: 0 };
   function whoGet() { try { return JSON.parse(lsGet("tk:who") || "null") || {}; } catch (e) { return {}; } }
   function whoSet(w) { lsSet("tk:who", w.em || w.q ? JSON.stringify(w) : null); }
   function whoSave(name, phone) {   /* 只收檢查過的；跟帳號裡一樣就不用再存 */
-    if (C.demo || !S.session) return;
+    if (C.demo || !S.session || n14Reads.closing || !n14CurrentSession() || !n14Identity(S.email)) return;
     var n = nickCheck(name), t = phoneCheck(phone), w = whoGet(), q = w.q || {}, sv = WHO.sv || {}, ch = false;
+    if (n14Identity(q.em) !== n14Identity(S.email)) q = {};
     [["name", n], ["phone", t]].forEach(function (x) { var v = x[1].v; if (x[1].err || v === (q[x[0]] || sv[x[0]])) return; q[x[0]] = v; ch = true; });
     if (!ch) return;
     q.n = (q.n || 0) + 1; q.em = String(S.email || lsGet(K.email) || "").toLowerCase(); w.q = q; whoSet(w); whoSync();
   }
   function whoLocal(sv) {   /* 帳號裡的帶回這支手機；正在打字的、打錯還沒改好的那一格不動 */
-    var b = S.buy, act = document.activeElement, put = function (id, v) { var e = $(id); if (e && v && e !== act && e.value !== v && !(e.value && e.classList.contains("err"))) { e.value = v; e.classList.remove("err"); } };
-    if (sv.name) { lsSet("tk:nick", sv.name); if (b) b.nick = sv.name; }
-    if (sv.phone) { lsSet("tk:phone", sv.phone); if (b) b.phone = sv.phone; }
+    var b = S.buy, act = document.activeElement, put = function (id, v) {
+      var e = $(id), key = id === "#tk-bnick" ? "name" : id === "#tk-bph" ? "phone" : "";
+      if (!e || !v || e.value === v || key && n14WasEdited(key) || e.value && e.classList.contains("err")) return;
+      if (e === act && !(key && o14On() && !e.value)) return;
+      e.value = v; e.classList.remove("err");
+    };
+    if (sv.name) { lsSet("tk:nick", sv.name); if (b && !n14WasEdited("name")) b.nick = sv.name; }
+    if (sv.phone) { lsSet("tk:phone", sv.phone); if (b && !n14WasEdited("phone")) b.phone = sv.phone; }
     meSet({ name: sv.name, phone: sv.phone });
     put("#tk-trn", sv.name); put("#tk-trp", sv.phone);
     put("#tk-bnick", sv.name); put("#tk-bph", sv.phone);
     var cw = $("#tk-cowho"), wh = o14On() && $(".o14 .wh");   /* 表格開著只填字，不收成卡片（收起來下面會往上跳，手指會點錯）；本來就收著的才換卡片上的字 */
     if (wh && cw && cw.hidden && !o14Busy()) wh.innerHTML = o14Who();
+    if (wh && cw) n14RefreshStep();
   }
   function whoSync(cb) {
     var sess = S.session; if (C.demo || !sess) { if (cb) cb(!whoGet().q); return; }
+    var user = n14Identity(S.email), version = n14Reads.account;
     if (cb) WHO.wait.push(cb); if (WHO.busy) { WHO.again = true; return; }
     WHO.busy = true; WHO.again = false; WHO.sess = sess; WHO.at = Date.now();
-    var fin = function (ok) { WHO.busy = false; if (ok && WHO.again && S.session) return whoSync(); var w = WHO.wait; WHO.wait = []; w.forEach(function (f) { try { f(ok && !whoGet().q); } catch (e) {} }); };
-    var same = function () { if (S.session !== sess) throw new Error("changed"); };
+    var fin = function (ok) { WHO.busy = false; if ((ok || S.session !== sess) && WHO.again && S.session) return whoSync(); var w = WHO.wait; WHO.wait = []; w.forEach(function (f) { try { f(ok && !whoGet().q); } catch (e) {} }); };
+    var same = function () { if (!n14Account(sess, version) || !n14CurrentSession() || user !== n14Identity(S.email)) throw new Error("changed"); };
     apiT("/account/profile", { session: sess }, 8000).then(function (j) {
-      if (!j || !j.ok) throw new Error("prof"); same();
-      var em = String(j.email || "").toLowerCase(), w = whoGet(), sv = (j.p && j.p.who) || {};
+      same();
+      if (!n14ProfileMatches(j, user)) throw new Error("prof");
+      var em = user, w = whoGet(), sv = n14SavedFields(j.p && j.p.who);
       if (w.em && w.em !== em) {   /* 這支手機換了一個人：上一個人的先收走，不混進來 */
-        ["tk:nick", "tk:phone", "tk:me"].forEach(function (k) { lsSet(k, null); }); if (S.buy) S.buy.nick = S.buy.phone = ""; ["#tk-bnick", "#tk-bph", "#tk-trn", "#tk-trp"].forEach(function (i) { var e = $(i); if (e && e !== document.activeElement) e.value = ""; });
+        ["tk:nick", "tk:phone", "tk:me"].forEach(function (k) { lsSet(k, null); }); if (S.buy) { if (!n14WasEdited("name")) S.buy.nick = ""; if (!n14WasEdited("phone")) S.buy.phone = ""; } ["#tk-bnick", "#tk-bph", "#tk-trn", "#tk-trp"].forEach(function (i) { var e = $(i); if (e && !(i === "#tk-bnick" && n14WasEdited("name") || i === "#tk-bph" && n14WasEdited("phone"))) e.value = ""; });
       }
-      if (w.q && w.q.em && w.q.em !== em) delete w.q;
+      if (w.q && n14Identity(w.q.em) !== user) delete w.q;
       w.em = em; whoSet(w); WHO.sv = sv;
+      n14Reads.noAutofill = false;
       if (!w.q) { whoLocal(sv); return fin(true); }
-      var qn = w.q.n, pt = {}; if (w.q.name) pt.name = w.q.name; if (w.q.phone) pt.phone = w.q.phone;
+      var qn = w.q.n, pt = n14SavedFields(w.q); if (!pt.name && !pt.phone) return fin(false);
       return apiT("/account/profile", { session: sess, op: "set", patch: { who: pt } }, 8000).then(function (r) {
-        if (!r || !r.ok || !r.p || !r.p.who) throw new Error("save"); same();
-        WHO.sv = r.p.who; var x = whoGet(); if (x.q && x.q.n === qn) { delete x.q; whoSet(x); whoLocal(r.p.who); } else WHO.again = true;
+        same();
+        if (!r || r.ok !== true || ("email" in r && n14Identity(r.email) !== user) ||
+            !r.p || !r.p.who) throw new Error("save");
+        var saved = n14SavedFields(r.p.who);
+        if (pt.name && saved.name !== pt.name || pt.phone && saved.phone !== pt.phone) throw new Error("save");
+        WHO.sv = saved;
+        var x = whoGet();
+        if (x.q && x.q.n === qn && n14Identity(x.q.em) === user) {
+          delete x.q; whoSet(x); whoLocal(saved);
+        } else WHO.again = true;
         fin(true);
       });
     }).catch(function () { fin(false); });
@@ -4989,8 +5034,8 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   document.addEventListener("visibilitychange", function () { if (!document.hidden) whoSoon(); });
   function o14Me() {
     var b = S.buy || {}, saved = n14UseSavedDetails();
-    var nk = String(b.nick || saved && (lsGet("tk:nick") || meGet().name) || "").trim();
-    var ph = String(b.phone || saved && (lsGet("tk:phone") || meGet().phone) || "").trim();
+    var nk = String(n14WasEdited("name") ? b.nick : b.nick || saved && (lsGet("tk:nick") || meGet().name) || "").trim();
+    var ph = String(n14WasEdited("phone") ? b.phone : b.phone || saved && (lsGet("tk:phone") || meGet().phone) || "").trim();
     return { nk: nk, ph: ph, full: !!S.session && !b.whoOpen && !nickCheck(nk).err && !phoneCheck(ph).err };
   }
   function n14GoToDetails() {
@@ -5224,6 +5269,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     e.addEventListener("click", function (v) { var k = v.target.closest("[data-k]"); if (!k || k.disabled) return; o14Tap(k.getAttribute("data-k")); r14Shut(); });
   }
   document.addEventListener("focusout", function (e) {   /* 姓名、手機填對就先記住：開賣前填好，開賣時不用再打一次 */
+    if (n14Reads.closing || !n14CurrentSession()) return;
     var id = e.target && e.target.id; if ((id !== "tk-bnick" && id !== "tk-bph") || !o14On() || !S.session) return;
     var v = String(e.target.value || ""), r = id === "tk-bnick" ? nickCheck(v) : phoneCheck(v); if (r.err) return;
     if (id === "tk-bnick") { S.buy.nick = r.v; lsSet("tk:nick", r.v); } else { S.buy.phone = r.v; lsSet("tk:phone", r.v); meSet({ phone: r.v }); }
