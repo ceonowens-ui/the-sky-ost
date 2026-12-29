@@ -1308,6 +1308,8 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
 }
 
 /* This notice belongs to the ticket wallet only. It never occupies the QR area. */
+#tk-layers .n14-prior[hidden] { display:none !important }
+#tk-layers .n14-prior:not([hidden]),
 #tk-layers .n14-reconcile {
   margin:16px 0 22px; padding:17px 18px; text-align:left;
   color:#fff8e9; background:#1e1a14; border-left:3px solid #dfbc7e;
