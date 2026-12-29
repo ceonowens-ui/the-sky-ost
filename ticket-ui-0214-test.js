@@ -2413,14 +2413,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     landOn(function () { reopenTicket(d.evId, lo.tier); p14Again(); });
   }
-  /* 後台清楚說「還沒付」（它會先問綠界）→ 不鎖住：回到選票頁，票種、資料、名額都在，可以再按一次付款。
-     剛按過「確認付款」的等滿 40 秒才算數（銀行可能還在處理）；去過銀行頁又回來的，問三次就算數。
-     回去之後背景再查 20 秒，真的付了就自動跳到票。 */
+  /* An unpaid lookup is a snapshot, not a final rejection. A bank can settle
+     after the lookup. Submitted orders (including 3DS) stay on the status path.
+     Only n14Result's explicit payFailed or the strict /pay cases permit retry. */
   function n14Unpaid(dn, pin, os, tries) {
     if (!os || os.paid !== false || os.payFailed || tries < 2) return false;
-    var u = n14Pending(pin.evId);
-    dn.n14Due = u && u.no === pin.no && !u.bank ? Number(u.t) + 40000 : 0;
-    if (Date.now() < dn.n14Due) return false;
+    var marker = unGet(pin.email);
+    if (marker || dn.sent || (S.ost && S.ost.paid)) return false;
+    // A reservation that never submitted a payment may return to checkout.
     n14Reopen(pin.no);
     backUnpaid({ kind: "ticket", evId: pin.evId, no: pin.no, email: pin.email, tier: pin.tier || "" }, function () {
       if (!n14CurrentSession() || !n14SameOrder(pin)) return;
@@ -2445,7 +2445,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function n14FollowOrder(dn) {
     if (!dn || !dn.orderNo || dn.n14Following || !is14(dn.evId) || !S.session) return;
-    var pin = lastOrder(dn.evId), wait = [3800, 6700, 12000, 22000, 35000];
+    var pin = lastOrder(dn.evId), wait = [3800, 6700, 12000, 15000, 15000, 18000, 18000, 18000, 22000, 25000, 26000];
     if (!pin || pin.no !== dn.orderNo) return;
     dn.n14Following = true;
     function active() {
@@ -2455,8 +2455,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     function later() {
       if (!active() || !wait.length) return;
-      var ms = wait.shift(), due = (dn.n14Due || 0) - Date.now();   // 滿 40 秒的那一刻準時再問一次
-      setTimeout(query, due > 0 && due < ms ? due + 300 : ms);
+      setTimeout(query, wait.shift());
     }
     function query() {
       if (!active()) return;
@@ -2780,7 +2779,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (Date.now() - (u.t || 0) < 72e5) return u;
       // For an unresolved 0214 payment keep prev + unseen for a server check even after a long absence.
       if (u.evId && is14(u.evId) && typeof u.no === "string" && u.no.trim() && u.email && u.t > 0)
-        return u.confirmed ? u : Object.assign({}, u, { retry: true });
+        return u;  // Time alone never turns an unresolved authorization into a retry.
     } catch (e) {}
     return null;
   }
@@ -2813,9 +2812,9 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (!pin || pin.no !== u.no || !n14CurrentSession() || !n14SameOrder(pin)) return;
         orderStatus(u.evId).then(function (o) {
           if (!same() || !o || !o.paid || !n14CurrentSession() || !n14SameOrder(pin)) return;
-          /* 確認頁已交代本單結果，或票夾可核對已出票的整筆票，才解除待查。 */
+          /* 付款成功不等於 QR 到齊。只在已交代退款或整筆票都能核對後解除待查。 */
           var given = o.ticket === "issued" && !o.dup && !o.late;
-          if (top === "done" ? S.done && S.done.orderNo === u.no && (given ? S.done.pending === "issued" : o.ticket === "failed" && (o.dup || o.late)) :
+          if (top === "done" ? S.done && S.done.orderNo === u.no && o.ticket === "failed" && (o.dup || o.late) :
               given && !S.stale && n14ViewedOrder(pin, o)) {
             drop(); if (o14On()) { S.buy.tOk = false; o14Sync(true); }
           }
@@ -6684,8 +6683,8 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
       return p14HTML(o);
     }
     if (dn.pending === "issued" && os && os.paid) {
-      o.h = o14L("付款完成，票已開立", "Paid. Tickets issued");
-      o.p = [o14L("請到「我的票」查看，或在這裡更新票券。", "Open My tickets or refresh here."), o14L("不用重新付款。", "No need to pay again.")];
+      o.h = o14L("付款成功，票券正在送達", "Paid. Tickets on the way");
+      o.p = [o14L("可到「我的票」查看進度，或在這裡更新。", "Track delivery in My tickets or refresh here."), o14L("不用重新付款。", "No need to pay again.")];
       o.f = '<button type="button" class="go" data-act="done-wallet">' + o14L("查看我的票", "My tickets") + '</button><button type="button" class="go l" data-act="done-repoll">' + o14L("更新票券", "Refresh tickets") + '</button>';
       return p14HTML(o);
     }
@@ -6694,7 +6693,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     else if (failed && os.late) { o.h = o14L("付款超過時間，名額已經沒有了", "Paid too late, no places left"); o.p = [o14L("這筆會全額退款，不扣手續費。", "This payment will be refunded in full, with no fee."), o14L("退款的信會寄到你的 Email。", "We will email you about the refund.")]; o.no = (sumOrder(dn.evId) || {}).no; o.f = shop; }
     else if (failed) { o.h = o14L("付款已確認，票還在處理", "Paid, ticket still being prepared"); o.p = [o14L("我們會補發到「我的票」和你的信箱。", "We will send it to My tickets and your email."), o14L("請不要再付一次。", "Please do not pay again.")]; }
     else if (paid) { o.ic = "ok"; o.h = o14L("付款成功，票準備中", "Paid, your ticket is on its way"); o.p = [o14L("人多的時候最多一兩分鐘。", "This can take a minute or two when it is busy."), o14L("請不要再付一次。", "Please do not pay again.")]; }
-    else { o.h = o14L("正在確認付款結果", "Checking your payment"); o.p = [o14L("正在確認有沒有付成功，先不要再付。", "We are checking whether it went through. Please do not pay again yet."), spin ? o14L("有結果會自動顯示。", "The result will show here by itself.") : o14L("網路恢復後可再查詢，不會重新扣款。", "Check again when connected. Checking will not charge you.")]; }
+    else { o.h = o14L("正在確認付款結果", "Checking your payment"); o.p = [o14L("正在確認有沒有付成功，先不要再付。", "We are checking whether it went through. Please do not pay again yet."), spin ? o14L("有結果會自動顯示。", "The result will show here by itself.") : navigator.onLine === false ? o14L("連線恢復後請再查詢，查詢不會扣款。", "Reconnect to check your payment. Checking does not charge you.") : o14L("銀行尚未回覆。可在這裡查詢原訂單，查詢不會扣款。", "The bank has not confirmed the result. Checking this order will not charge you.")]; }
     return p14HTML(o);
   }
   function r14Css() {
