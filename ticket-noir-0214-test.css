@@ -1283,7 +1283,7 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
 @media(max-width:374px) {
   #tk-layers .n14-gift {grid-template-columns:19% 1fr 18px;gap:8px;padding-right:3px}
   #tk-layers .n14-gift b {font-size:16px}
-  #tk-layers .o14 .o14-t .n14-only {grid-column:1/-1}
+  html.n14-reader #tk-layers .o14 .o14-t .n14-only {grid-column:1/-1}
 }
 @media(max-height:720px) and (orientation:portrait) {
   #tk-layers .n14-detail .n14-gift {min-height:54px;margin-bottom:9px}
