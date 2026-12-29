@@ -976,7 +976,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     // A real regional mailbox must not be "corrected" to a different destination.
     // These are exemptions only, not new suggestions for unrelated addresses.
     if (EM_DOMAINS.indexOf(dom) >= 0 || /^yahoo\.(?:co|com)\.[a-z]{2}$/.test(dom) ||
-        /^(?:qq|mail|email|mac)\.com$/.test(dom)) return "";
+        /^(?:qq|mail|email|mac|ymail|gmx|hey)\.com$/.test(dom)) return "";
     var best = "", bd = 3;
     EM_DOMAINS.forEach(function (x) { var dd = emDist(dom, x); if (dd < bd) { bd = dd; best = x; } });
     return best && bd <= 2 ? em.slice(0, at + 1) + best : "";
@@ -1480,8 +1480,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           // endpoint are eligible for an immediate *previous order check*. An
           // HTTP code alone, missing fields, or mixed signals still require lookup.
           if (path === "/ecpg/pay" && Object.keys(o).length === 2 &&
-              (r.status === 404 && o.message === "找不到這筆付款，請重新按付款。還沒扣款。" ||
-               r.status === 409 && o.message === "這筆付款已經取消，請重新按付款。還沒扣款。")) {
+              (r.status === 404 && (o.message === "找不到這筆付款，請重新按付款。還沒扣款。" ||
+                  o.message === "We could not find this payment. You were not charged. Please close this and try again.") ||
+               r.status === 409 && (o.message === "這筆付款已經取消，請重新按付款。還沒扣款。" ||
+                  o.message === "This payment was cancelled. You were not charged. Please close this and try again."))) {
             return JSON.stringify({ ok:false, error:"recheck_previous" });
           }
           if (path === "/ecpg/pay" && !n14PaymentError(r.status, o)) throw new Error("response");
