@@ -475,7 +475,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     S.session = s; S.email = email; lsSet(K.sess, s); lsSet(K.email, email); lsSet("tk:loggedout", null); whoSoon();
   }
   function clearSession() {
-    n14ResetBuyer();
+    n14HideGift(); n14ResetBuyer();
     S.out = []; S.photopass = []; S.morders = []; S.transfer = null; S.expired = false; S.stale = false; mineDrop(); lsSet("tk:expired", null); lsSet("tk:tr", null);   /* B563T：登出、登入過期 → 手機裡存的票和轉讓連結一起清掉 */
     S.coDraft = null; S.session = null; S.tickets = []; lsSet(K.sess, null); lsSet("tk:phone", null); lsSet("tk:me", null); lsSet("tk:nick", null); WHO.sv = null; if (S.buy) S.buy.nick = S.buy.phone = "";   // B347T：登出也清掉記住的手機；B387T：也清掉記住的姓名、地址
   }
@@ -2930,11 +2930,56 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     sheetEl.querySelectorAll("[data-sact]").forEach(function (b) { b.addEventListener("click", function () { sheetAct2(b.getAttribute("data-sact"), b); }); });
     ovPush();
   }
-  function closeSheet() { payAskOff(); sheetRevision++; if (sheetEl && sheetEl.classList.contains("show")) { sheetEl.classList.remove("show"); n14RestoreFocus(sheetEl); ovTidy(); } stopPoll(); stopScan(); document.documentElement.classList.remove("tk-resume"); }
+  function closeSheet() { payAskOff(); sheetRevision++; if (sheetEl && sheetEl.classList.contains("show")) { n14LeaveGift(); sheetEl.classList.remove("show"); n14RestoreFocus(sheetEl); ovTidy(); } stopPoll(); stopScan(); document.documentElement.classList.remove("tk-resume"); }
+  function n14SendLabel(t) {
+    if (!t || !is14(t.eventId)) return "";
+    return '<div class="n14-transfer-label"><b>' + esc(r14Tn(t.tier,t.tierName)) +
+      '</b><span>' + o14L("票號 ", "Ticket no. ") + '<bdi>' + esc(t.id) + '</bdi></span></div>';
+  }
+  function n14CanSend(t,owner) {
+    return !!(t && S.session && owner === S.session && n14CurrentSession() &&
+      t.id === S.sel && isLive(t) && !t.transferPending && t.canTransfer !== false && !t._out);
+  }
+  // Keep the invitation in memory only for the life of this page. On
+  // return, ask the server about expiry/revocation and require consent anew.
+  var n14Invitation = null;
+  function n14HideGift() {
+    var prev = n14Invitation; n14Invitation = null;
+    if (prev) { clearTimeout(prev.timer); if (prev.banner) prev.banner.hide(); }
+  }
+  function n14LeaveGift() {
+    if (!sheetEl || !sheetEl.querySelector(".a14") || !S.pendingTransfer || S.accBusy || !window.skyBanner) return;
+    var until = Number(sheetEl.__until);
+    if (until && until < Date.now()) return;
+    var ticket = S.pendingTransfer, owner = S.session;
+    S.accOk = false;
+    n14HideGift();
+    var saved = n14Invitation = {};
+    function resume() {
+      if (saved !== n14Invitation) return;
+      n14HideGift();
+      if (S.accBusy || S.pendingTransfer !== ticket || (owner && owner !== S.session)) return;
+      handleIncoming(ticket.token,ticket.code);
+    }
+    var banner = saved.banner = window.skyBanner({id:"n14gift",icon:"info",ms:0,
+      title:o14L("朋友送來的門票還沒收下","Ticket invitation pending"),
+      body:o14L("點這裡繼續收票","Tap to return to your invitation"),onTap:resume});
+    if (banner && banner.el) {
+      banner.el.setAttribute("role","button"); banner.el.tabIndex=0;
+      banner.el.onkeydown=function(e){ if ((e.key==="Enter" || e.key===" ") && !e.repeat) { e.preventDefault(); resume(); } };
+    }
+    saved.timer=setTimeout(function () {
+      if (saved !== n14Invitation) return;
+      n14HideGift();
+      if (!S.accBusy && S.pendingTransfer === ticket) S.pendingTransfer=null;
+    }, Math.min(600000,until ? Math.max(1,until-Date.now()) : 600000));
+  }
   function startTransfer(id) {
+    var before = ticketById(id), owner = S.session;
     api("/ticket/transfer/start", { session: S.session, ticketId: id }).then(function (j) {
       if (!j.ok) return toast(sxTr(j.message || (j.error === "expired" ? "開演後 2 小時不能轉讓了" : "現在不能轉讓")));   /* B563T：英文介面查字典（跟付款那幾個提示同一個寫法） */
       var tt0 = ticketById(id);
+      if (before && is14(before.eventId) && (!tt0 || S.session !== owner || !n14CurrentSession() || !isLive(tt0))) return;
       S.transfer = { ticketId: id, evId: tt0 && tt0.eventId, token: j.token, code: j.code || "", exp: j.exp, url: location.origin + location.pathname + "?transfer=" + encodeURIComponent(j.token) }; trStore(id, S.transfer); hap(15);   /* B563T：記在手機裡，到期前再看都是同一個連結 */   // B409T（CÉON 11/03）：後台給的連結指向正式首頁（chance1228.com/），朋友用手機相機掃了會開到正式版、收不到測試票 → 一律用現在這一頁的網址
       openTransferSheet(); loadMine(true).then(render);
     }).catch(function () { toast(sxEN() ? "Can’t reach the server. Please try again." : "連不上伺服器"); });
@@ -2942,7 +2987,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function openTransferSheet() {
     var tr = S.transfer; if (!tr) return;
     var en = sxEN(), sh = !!navigator.share;   /* B638T：傳連結最快，放最上面，直接叫出手機的分享（LINE、訊息），不用複製再切過去貼；朋友在旁邊才掃 QR（手機相機就能掃，不用先找「加入票券」） */
-    sheet('<h3>' + (en ? "Send this ticket" : "把票傳給朋友") + '</h3><div class="tk-hint">' + (en ? "Send this link to your friend. They open it and accept. It works for 10 minutes. Once they accept, your QR stops working." : "把連結傳給朋友，他點開就能收票。連結 10 分鐘內有效，他收下後，你的 QR 才會失效。") + '</div>' +
+    sheet('<h3>' + (en ? "Send this ticket" : "把票傳給朋友") + '</h3>' + n14SendLabel(ticketById(tr.ticketId)) + '<div class="tk-hint">' + (en ? "Send this link to your friend. They open it and accept. It works for 10 minutes. Once they accept, your QR stops working." : "把連結傳給朋友，他點開就能收票。連結 10 分鐘內有效，他收下後，你的 QR 才會失效。") + '</div>' +
       (sh ? '<button class="tk-btn p" data-sact="tr-share">' + (en ? "Send to a friend" : "傳給朋友") + '</button>' : '') + '<button class="tk-btn ' + (sh ? "g" : "p") + '" data-sact="copy">' + (en ? "Copy the link" : "複製轉讓連結") + '</button><div class="tk-count"><span>' + (en ? "Time left " : "剩下 ") + '</span><b id="tk-cd">10:00</b></div>' +
       '<div class="tk-hint tk-trn">' + (en ? "Friend next to you? They can scan this with their phone camera." : "朋友在旁邊？請他用手機相機掃這個。") + '</div><div class="tk-qrwrap"><div class="tk-qrbox"><canvas id="tk-trqr" width="220" height="220" style="width:184px!important;height:184px!important"></canvas></div></div>' +
       (tr.code ? '<div class="tk-codebox"><span>' + (en ? "Transfer code" : "轉讓代碼") + '</span><b>' + esc(tr.code.slice(0, 3)) + ' ' + esc(tr.code.slice(3)) + '</b></div>' : '') +
@@ -2992,7 +3037,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }).catch(function () { done(); toast(en ? "Can’t reach the server. The transfer is not cancelled yet. Please try again." : "連不上伺服器，還沒取消，請再試一次。"); });
   }
   function sheetAct(a, el) {
-    if (a === "close") return closeSheet();
+    if (a === "close" || a === "gift-later") return closeSheet();
     if (a === "cancel") return S.transfer && cancelTransfer(S.transfer.ticketId, el);
     if (a === "tr-again") { closeSheet(); return S.trOld && startTransfer(S.trOld); }
     if (a === "tr-share") {
@@ -3015,16 +3060,27 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   // token（掃連結）或 code（6 碼）都走這裡
   function handleIncoming(token, code) {
-    stopScan();
+    n14HideGift(); stopScan();
     S.pendingTransfer = token ? { token: token } : { code: code };
     try { if (token) history.replaceState(null, "", location.pathname + (C.demo ? "?tkdemo=1" : "")); } catch (e) {}
+    var incoming = S.pendingTransfer;
     api("/ticket/transfer/peek?" + (token ? "token=" + encodeURIComponent(token) : "code=" + encodeURIComponent(code))).then(function (j) {
+      if (S.pendingTransfer !== incoming) return;
       if (!j.ok) { S.pendingTransfer = null; return sheet('<div class="tk-big"><div class="ic">✕</div><h3>' + (token ? "這個轉讓連結已失效" : "代碼不對或已過期") + '</h3><div class="tk-hint">請對方重新產生一次（每次只有 10 分鐘）。</div></div><button class="tk-btn p" data-sact="' + (token ? "close" : "add") + '">' + (token ? "好" : "再試一次") + '</button>'); }
-      if (j.token) S.pendingTransfer = { token: j.token };
+      if (j.token) incoming = S.pendingTransfer = { token: j.token };
       var ev = j.event || {};
       S.accEv = ev.id; S.accOk = false;
       ensureSession().then(function (ok) {
-        if (is14(ev.id)) return a14Sheet(j, ok);
+        if (incoming !== S.pendingTransfer) return;
+        if (is14(ev.id)) {
+          if (document.documentElement.hasAttribute("data-n14-gift-intro")) {
+            window.addEventListener("n14-gift-ready",function () {
+              if (incoming === S.pendingTransfer) handleIncoming(incoming.token,incoming.code);
+            },{once:true});
+            return;
+          }
+          return a14Sheet(j,ok);
+        }
         var loginPart = '<div id="tk-accarea">' + (ok ? '<button class="tk-btn p" data-sact="accept">接受這張票</button>' : loginPartHTML("登入並接受")) + '</div>';
         sheet('<div class="tk-big"><div class="ic">↘</div><div class="tk-eyebrow">Incoming pass</div><h3>有人要把票給你</h3><div class="tk-hint">' + esc(j.from) + ' 要把「' + esc(ev.name || "CHANCE") + '」的票轉給你。<br>' + esc(fmt(ev.startAt)) + ' · ' + esc(ev.venue || "") + (j.seatName ? '<br>' + (sxEN() ? "Seat " : "座位 ") + '<b>' + esc(j.seatName) + '</b>' : '') + '</div></div>' + holderPartHTML() + loginPart + '<button class="tk-btn g" data-sact="close">先不要</button>');
         if (!ok) bindLogin2(function () { acceptIncoming(S.pendingTransfer); });
@@ -4573,7 +4629,46 @@ function coverClockKey() {
     var target = l.querySelector('.aw-pg button:not(:disabled)[data-d="' + (arrow < 0 ? -1 : 1) + '"]');
     n14Focus(target || l.querySelector(".aw-pg button:not(:disabled)") || l.querySelector(".aw-back"));
   }
-  function v2List(evId) { return (AW_ON ? awShow(evId) : sibsFor(evId)).filter(qrOf); }
+  // A receipt is scoped to a single charge. In the ticket wallet, normal
+  // wallet ordering (including other purchases) is still used.
+  function n14ReceiptPasses(evId) {
+    if (!is14(evId) || S.layers[S.layers.length-1] !== "bought" || !S.sum || S.sum.evId !== evId) return null;
+    return sumNew(S.sum).filter(function (t) { return v2ok(t, v2Ev(t)); });
+  }
+  function n14AlignReceipt(t) {
+    var batch = t && n14ReceiptPasses(t.eventId);
+    if (!batch) return;
+    var index = batch.findIndex(function (row) { return row.id === S.v2z; });
+    if (index < 0 || index === Number(S.sum.ti || 0)) return;
+    S.sum.ti = index;
+    renderLayer("bought");
+  }
+  // Best effort only. Never change display brightness. Opening a QR must
+  // still work without permissions, or on devices without Wake Lock.
+  var n14Light = null;
+  function n14KeepScreen(active) {
+    if (!active || document.hidden) {
+      var old = n14Light; n14Light = null;
+      if (old && old.lock) try { old.lock.release().catch(function () {}); } catch (e) {}
+      return;
+    }
+    if (n14Light || !navigator.wakeLock || !navigator.wakeLock.request) return;
+    var owner = n14Light = {};
+    function done() { if (n14Light === owner) n14Light = null; }
+    try {
+      navigator.wakeLock.request("screen").then(function (lock) {
+        if (n14Light !== owner || !qrIsOpen() || document.hidden) { done(); lock.release().catch(function(){}); return; }
+        owner.lock = lock; lock.addEventListener("release",done,{once:true});
+      }).catch(done);
+    } catch(e) { done(); }
+  }
+  function n14ScreenVisible() {
+    n14KeepScreen(qrIsOpen() && qrEl.__concert && !!qrEl.querySelector(".n14-white canvas"));
+  }
+  document.addEventListener("visibilitychange",n14ScreenVisible);
+  window.addEventListener("pagehide",function () { n14KeepScreen(false); });
+  window.addEventListener("pageshow",n14ScreenVisible);
+  function v2List(evId) { return (n14ReceiptPasses(evId) || (AW_ON ? awShow(evId) : sibsFor(evId))).filter(qrOf); }
   function v2ZoomHTML() {
     var en = sxEN(), t = ticketById(S.v2z), h = bar(en ? "My ticket" : "我的票", "ENTRY QR");
     if (!t || !qrOf(t)) return h + '<div class="tk-empty">' + (en ? "This ticket can’t show an entry QR right now." : "這張票現在不能出示入場 QR。") + '</div>';
@@ -4593,7 +4688,7 @@ function coverClockKey() {
   }
   function n14Zoom(t, close) {
     var list = v2List(t.eventId), i = list.map(function (x) { return x.id; }).indexOf(t.id);
-    var all = AW_ON ? awShow(t.eventId) : list;
+    var all = n14ReceiptPasses(t.eventId) || (AW_ON ? awShow(t.eventId) : list);
     var number = all.findIndex(function (x) { return x.id === t.id; }) + 1;
     var status = v2State(t, v2Ev(t)), used = isIn(t), ok = i >= 0 && (status.c === "ok" || used) && !!qrOf(t);
     var title = r14Tn(t.tier, t.tierName) || o14L("入場票", "Admission");
@@ -4602,7 +4697,7 @@ function coverClockKey() {
     };
     return close + '<div class="n14-zoom">' +
       '<div class="n14-qh" aria-live="polite"><b>' + esc(title) + '</b><span>' +
-        (used ? esc(inTx(t)) + o14L(" · 不能再入場", " · No re-entry") : ok && t.transferPending ? o14L("轉讓中，請先確認領取狀態", "Transfer pending · Check first") : ok ? o14L("一人一碼，請出示給工作人員", "One QR per person") : esc(status.b)) +
+        (used ? esc(inTx(t)) + o14L(" · 不能再入場", " · No re-entry") : ok && t.transferPending ? o14L("等朋友收票中", "Waiting for your friend to accept.") : ok ? o14L("一人一碼，請調亮螢幕", "Turn up screen brightness") : esc(status.b)) +
       '</span></div>' +
       (ok ? '<div class="n14-white"><canvas data-v2="' + esc(t.id) + '" data-size="360" width="720" height="720" aria-label="' + o14L("票券 QR", "Ticket QR") + '"></canvas></div>' : '') +
       '<div class="n14-qid">' + o14L("票號 ", "No. ") + '<bdi>' + esc(t.id) + '</bdi></div>' +
@@ -4637,6 +4732,7 @@ function coverClockKey() {
     qrEl.classList.toggle("c14-q", !!qrEl.__concert);
     qrEl.setAttribute("aria-label", o14L("出示票券", "Show ticket"));
     v2Draw(b);
+    n14ScreenVisible();
     if (qrEl.__concert) {
       b.scrollTop = 0;
       var el = saved && Array.prototype.find.call(b.querySelectorAll("button:not(:disabled)"), function (n) { return n.dataset.qs === saved[0] && (n.getAttribute("data-d") || null) === saved[1]; });
@@ -4685,9 +4781,11 @@ function coverClockKey() {
     if (!qrIsOpen()) return;
     var hist = qrEl._hist; qrEl._hist = false;
     if (pop && !hist) return;   /* B563T：自己按 ✕ 已經在收了（那筆紀錄是我們自己退的）→ 不打斷收起來的動畫 */
+    n14KeepScreen(false);
     qrEl.classList.remove("in"); clearTimeout(qrEl._t); qrEl.__turn = (qrEl.__turn || 0) + 1;
     var done = function () {
       qrEl.classList.remove("open"); qrEl.querySelector(".qb").innerHTML = "";
+      if (qrEl.__concert) n14AlignReceipt(ticketById(S.v2z));
       var l = layerEl(S.layers[S.layers.length - 1]);
       var moved = qrEl.__concert && qrEl.__start !== S.sel && l && l.dataset.layer === "pass";
       if (moved) n14PassTop();
@@ -5000,10 +5098,16 @@ function coverClockKey() {
       '<button class="tk-btn p" data-sact="close">' + (en ? 'Got it' : '知道了') + '</button>');
   }
   function transferConfirm() {
-    var t = ticketById(S.sel); if (!t) return;
-    sheet('<div class="tk-big"><div class="ic">↗</div><div class="tk-eyebrow">Transfer</div><h3>' + (sxEN() ? 'Transfer this ticket to a friend?' : '要把這張票轉讓給朋友？') + '</h3><div class="tk-hint">' + esc(t.event ? t.event.name : t.id) + (t.seatId ? '<br>' + (sxEN() ? "Seat " : "座位 ") + '<b>' + esc(seatTag(t)) + '</b>' : '') + '<br><br>' + (sxEN() ? 'The transfer link is valid for 10 minutes. The moment your friend accepts, <b style="color:#e7a3a3">your ticket stops working</b> and leaves My tickets.' : '轉讓連結 10 分鐘內有效。朋友接受的那一刻，<b style="color:#e7a3a3">你原本的票會立即失效</b>，並從「我的票」消失。') + '</div></div>' +
+    var t = ticketById(S.sel), owner = S.session; if (!t) return;
+    sheet('<div class="tk-big"><div class="ic">↗</div><div class="tk-eyebrow">Transfer</div><h3>' + (sxEN() ? 'Transfer this ticket to a friend?' : '要把這張票轉讓給朋友？') + '</h3>' + n14SendLabel(t) + '<div class="tk-hint">' + esc(t.event ? t.event.name : t.id) + (t.seatId ? '<br>' + (sxEN() ? "Seat " : "座位 ") + '<b>' + esc(seatTag(t)) + '</b>' : '') + '<br><br>' + (sxEN() ? 'The transfer link is valid for 10 minutes. The moment your friend accepts, <b style="color:#e7a3a3">your ticket stops working</b> and leaves My tickets.' : '轉讓連結 10 分鐘內有效。朋友接受的那一刻，<b style="color:#e7a3a3">你原本的票會立即失效</b>，並從「我的票」消失。') + '</div></div>' +
       '<button class="tk-btn p tk-holdbtn" type="button" data-hold="transfer-go"><span class="ht">' + (sxEN() ? 'Hold 1 sec · Create transfer link' : '按住 1 秒・產生轉讓連結') + '</span><span class="hf" aria-hidden="true"><span class="ht2">' + (sxEN() ? 'Hold 1 sec · Create transfer link' : '按住 1 秒・產生轉讓連結') + '</span></span></button><div class="tk-hold-hint" id="tk-hold-hint">' + (sxEN() ? 'Keep holding until the gold fills up' : '按住不放，金色填滿才會送出') + '</div><button class="tk-btn g" data-sact="close">' + (sxEN() ? 'Cancel' : '取消') + '</button>');
-    holdBind(sheetEl && sheetEl.querySelector('[data-hold="transfer-go"]'), 1000, function () { closeSheet(); startTransfer(S.sel); });   // B385T：轉讓送出後不能收回 → 按住才送出
+    holdBind(sheetEl && sheetEl.querySelector('[data-hold="transfer-go"]'), 1000, function () {
+      var current = ticketById(t.id);
+      if (is14(t.eventId) && (!n14CanSend(current,owner) || current.tier !== t.tier || current.ver !== t.ver)) {
+        closeSheet(); toast(o14L("票券狀態有變，請重新選票","Ticket changed. Please select it again.")); return;
+      }
+      closeSheet(); startTransfer(t.id);
+    });   // B385T：轉讓送出後不能收回 → 按住才送出
   }
   function orderSheet(key) {
     var i = merchItems().filter(function (x) { return x.key === key; })[0]; if (!i) return;
@@ -6585,7 +6689,12 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   function r14KV(rows) { return '<dl class="r14-kv">' + rows.filter(Boolean).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r.slice(1).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join("") + '</dd></div>'; }).join("") + '</dl>'; }
   function r14At(k) { return k === "vvip" ? [o14L("幾點到", "Arrive"), o14L("2/14 15:40 前報到", "Check in by 15:40, Feb 14"), o14L("17:45 開演", "Show 17:45")] : [o14L("幾點到", "Arrive"), o14L("2/14 " + c14Doors(k) + " 進場", "Feb 14, doors " + c14Doors(k)), o14L("17:45 開演", "Show 17:45")]; }
   function r14Pos(k) { return [o14L("位置", "Area"), { vvip: o14L("站在舞台前方，不保證第一排", "Standing in front of the stage, first row not guaranteed"), vip: o14L("前區站立，不選位", "Front area, standing"), ga: o14L("後區站立，不選位", "Back area, standing") }[k] || ""]; }
-  function r14Inc(k, q) { return [q > 1 ? o14L("每張包含", "Each includes") : o14L("包含", "Includes")].concat(c14Perks(k)); }
+  function r14GiftNote() { return o14L("轉讓後能否領取典藏票，請先向主辦確認。", "Check with the organiser whether the collector’s ticket transfers with your admission."); }
+  function r14Inc(k, q, gift) {
+    var items = c14Perks(k);
+    if (gift && k === "vvip") items[0] = r14GiftNote();
+    return [q > 1 ? o14L("每張包含", "Each includes") : o14L("包含", "Includes")].concat(items);
+  }
   function r14LateRow(k) { return k === "vvip" ? [o14L("遲到", "If late"), o14L("因個人遲到錯過", "If you arrive late and miss it:"), o14L("不補做、不退差額", "no make-up, no partial refund")] : null; }
   function r14BuyHTML(ev, T, b) {   /* 這筆買的是：跟著票種和張數變 */
     if (!T || !o14Cap(ev, T)) return "";
@@ -6607,6 +6716,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     var overview = D.q.slice(), current = R === R14;
     if (current && !past && overview.length === 5 && /退票|Refunds/.test(overview[4][0])) overview.unshift(overview.pop());
     var collector = o14L("1V1 席限定，每張附一張編號典藏票與黑色封套。15:40 前報到領取，入場請出示電子票 QR。", "Only 1V1 includes a numbered collector’s ticket and black sleeve. Check in by 15:40 to collect it. Use your digital QR for entry.");
+    if (past === 2) collector = r14GiftNote();
     function block(x) {
       if (L !== "en" || !current || past) return r14Block(x);
       function caption(t) {
@@ -6672,7 +6782,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     var inUse = st.c === "used" && !!qrOf(t), show = st.c === "ok" && !!qrOf(t) || inUse;
     var tier = r14Tn(k, t.tierName) || o14L("入場票", "Admission");
     var doors = k === "vvip" ? o14L("請於 15:40 前報到", "Check in by 15:40") : c14Doors(k) ? o14L(c14Doors(k) + " 進場", "Doors " + c14Doors(k)) : "";
-    var info = t.transferPending ? o14L("轉讓中，請先確認領取狀態", "Transfer pending · Check first") : o14L("點一下放大 QR", "Tap to enlarge QR");
+    var info = t.transferPending ? o14L("等朋友收票中", "Waiting for your friend to accept.") : o14L("點一下放大 QR", "Tap to enlarge QR");
     var status = inUse ? o14L("已入場，不能重複進場", "Admitted · No re-entry") : t.transferPending ? o14L("轉讓中", "Transfer pending") : doors;
     var row = [d.year, d.date].filter(Boolean).join(".") + (sxEN() ? " " + d.day : "（" + d.day.slice(-1) + "）");
     var box = show ? '<button type="button" class="c14-qr' + (inUse ? ' qr-in' : '') + '" data-act="v2-zoom" data-id="' + esc(t.id) + '" aria-label="' + info + '"><canvas data-v2="' + esc(t.id) + '" width="480" height="480" aria-hidden="true"></canvas></button>' +
@@ -6718,11 +6828,16 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     S.accEv = ev.id; S.accV = j.rules || R14.v; S.accOk = false; c14Css(); o14Css(); r14Css();
     sheet('<div class="o14 a14"><header><button type="button" class="bk" data-sact="close" aria-label="' + o14L("返回", "Back") + '"><i aria-hidden="true"></i></button><h1>' + o14L("收下門票", "Accept ticket") + '</h1><span></span></header><div class="o14-sc">' + o14EvHTML(ev) +
       '<div class="hd"><h2>' + o14L("朋友送你一張票", "A friend sent you a ticket") + '</h2></div><div class="r14-card">' + r14KV([
-        [o14L("票種", "Ticket"), r14Tn(k, j.tierName) + o14L(" × 1 張", " × 1")], r14Inc(k), r14At(k), r14LateRow(k), r14Pos(k),
+        [o14L("票種", "Ticket"), r14Tn(k, j.tierName) + o14L(" × 1 張", " × 1")], r14Inc(k, 1, true), r14At(k), r14LateRow(k), r14Pos(k),
         r14Late() ? [o14L("退票", "Refunds"), o14L("一般退票期限已過", "The refund period has ended")] : [o14L("退票", "Refunds"), o14L("2/4（含）前可退，手續費 10%", "Until Feb 4, 10% fee"), o14L("收票不會重新計算期限", "Accepting does not restart it")],
         Number(j.exp) > 0 ? [o14L("收票期限", "Accept by"), o14L(hm(new Date(j.exp).toISOString()) + " 前", "Before " + hm(new Date(j.exp).toISOString()) + " (Taipei time)"), o14L("過了請朋友再傳一次連結", "After that, ask your friend for a new link")] : [o14L("收票期限", "Accept by"), o14L("2/14 14:45 前", "Feb 14, before 14:45")]]) + '</div><p class="r14-n">' + o14L("收下後，朋友的 QR 會失效，請用你自己的\u00a0QR\u00a0入場。", "After you accept, your friend’s QR stops working. Please enter with your own QR.") + '</p>' +
       holderPartHTML() + '<div class="ag">' + a14Ck() + '</div><div id="tk-accarea">' + (ok ? btn : loginPartHTML(o14L("登入並收下", "Sign in and accept"), o14L("用 Email 登入，不用先註冊。票會收進這個帳號。", "Sign in with your email. No sign-up needed. The ticket goes into this account."))) + '</div></div></div>');
+    sheetEl.__until = Number(j.exp) || Date.now()+600000;
     o14Light(); sheetEl.querySelector(".tk-box").classList.add("a14-box");
+    var later=document.createElement("button"); later.type="button"; later.className="tk-btn g n14-later";
+    later.dataset.sact="gift-later"; later.textContent=o14L("先不要","Not now");
+    later.addEventListener("click",function () { if (!S.accBusy) closeSheet(); });
+    sheetEl.querySelector(".a14 .o14-sc").appendChild(later);
     $("#a14-ck").addEventListener("click", function () { S.accOk = !S.accOk; this.setAttribute("aria-checked", S.accOk); this.classList.remove("err"); hap(8); if (S.accOk) msg("#tk-trmsg", ""); });
     $("#a14-tm").addEventListener("click", function () { r14Ver(S.accV, 2); });
     if (!ok) bindLogin2(function () { acceptIncoming(S.pendingTransfer); });

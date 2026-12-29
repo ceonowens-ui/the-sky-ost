@@ -1340,3 +1340,17 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
 @media(max-height:630px) and (orientation:portrait) {
   body.has-mini #screen-merch .sv14 #sv3-tickets .n14-portrait { margin-top:-26px; }
 }
+
+/* Identify the outgoing pass on both the confirmation and sharing sheet. */
+.tk-sheet .n14-transfer-label {
+  display:grid;gap:5px;padding:13px 16px;margin:12px auto;text-align:center;
+  background:#211c15;color:#ffdfa0;border-radius:10px;font:500 19px/1.38 var(--n14-sans);
+}
+.tk-sheet .n14-transfer-label span {color:#fff;font-size:16px;overflow-wrap:anywhere;}
+.tk-sheet .tk-box:has(.n14-transfer-label,#tk-trqr,#tk-code,#tk-reader,#tk-cam,[data-sact=add-code]) :is(.tk-hint,.tk-trn,.tk-holdnote,.tk-eyebrow,.tk-codebox span,.tk-msg,.tk-tabs button,.tk-camtxt,.tk-holdhint,small),
+#tk-layers .aw :is(.aw-past h3,.aw-pr,.aw-pr span,.aw-pr b,.aw-pr small,.aw-pr i,.aw-more) {
+  font-size:16px!important;line-height:1.45;letter-spacing:normal;overflow-wrap:anywhere;
+}
+.a14 .n14-later {margin:12px 0 18px;min-height:46px;font-size:17px;}
+#n14gift:focus-visible {outline:3px solid #ffe6ad;}
+body:has(#tk-layers .tk-layer.in,.tk-qrs.open,#ecpg-sheet.in,.tk-sheet.show,#skyAgree) #n14gift {visibility:hidden;}
