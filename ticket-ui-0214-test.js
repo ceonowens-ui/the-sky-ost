@@ -428,8 +428,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (layerEl("checkout")) renderLayer("checkout");
     }
     render();
-    toast(paid ? o14L("帳號已變更。請用原帳號查看付款結果，請勿重複付款。", "Account changed. Check your payment in the original account before paying again.") :
-      expired ? o14L("登入已過期，請重新登入。", "Your session expired. Please sign in again.") :
+    toast(expired ? o14L("登入已過期，請重新登入。", "Your session expired. Please sign in again.") :
+      paid ? o14L("帳號已變更。請用原帳號查看付款結果，請勿重複付款。", "Account changed. Check your payment in the original account before paying again.") :
       o14L("登入狀態已變更，請重新確認帳號。", "Sign-in changed. Please check your account."));
   }
   function n14SyncSession() {
@@ -524,7 +524,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       opts.headers = { "Content-Type": "text/plain;charset=UTF-8" };
       opts.body = JSON.stringify(body);
     }
-    return n14Request(path, opts, 8000).then(JSON.parse);
+    /* 驗證碼不對、寄太快、登入過期、系統忙：後台的回覆碼不是 2xx，原因寫在內容裡，要讀出來，不能說成斷線 */
+    return n14Request(path, opts, 8000, /^(401|429|503)$/).then(JSON.parse);
   }
   function n14Account(owner, version) {
     return !!owner && owner === S.session && version === n14Reads.account;
@@ -635,7 +636,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
   }
   /* B565T（CÉON 11/14）：按「更新票券」沒連上（或登入過期）就照實說，不說「票券已更新」 */
-  function refreshTx() { var en = sxEN(); return S.stale || !S.session ? (en ? "No connection — tickets not updated." : "連不上網路，票券沒有更新。") : (en ? "Tickets updated" : "票券已更新"); }
+  function refreshTx() { var en = sxEN(); if (S.expired && !S.session) return en ? "Your session expired. Please sign in again." : "登入已過期，請重新登入。"; return S.stale || !S.session ? (en ? "No connection — tickets not updated." : "連不上網路，票券沒有更新。") : (en ? "Tickets updated" : "票券已更新"); }
   function loadMine(force, ticketsOnly) {
     if (!S.session) return Promise.resolve();
     if (!force && !S.stale && Date.now() - S.lastFetch < 2500) return Promise.resolve();
@@ -715,7 +716,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function drawQR(canvas, value, size, color) { if (!canvas || !window.QRious) return; new QRious({ element: canvas, value: value, size: size * 2, level: "M", background: "#fff", foreground: color || "#111" }); }
   function msg(sel, t, ok) { var m = $(sel); if (m) { m.textContent = sxEN() ? String(t || "") : String(t || "").replace(/(\d) (?=[\u4e00-\u9fff])/g, "$1\u00a0");   /* 「3 分鐘」不從中間斷行；英文版不換，不然翻譯的規則認不出來 */ m.className = "tk-msg" + (ok ? " ok" : ""); } }
   /* B563T（後台 m73）：寄驗證碼／登入被擋下來（同一個網路試太多次＝rate_ip、系統忙線＝otp_unavailable）→ 照實說，不寫成「驗證碼不對」「寄不出去」。其他情況回空字串，照原本的字 */
-  function otpErrTx(j) { return j && j.error === "rate_ip" && j.message ? String(j.message) : j && j.error === "otp_unavailable" ? "系統忙線中，請稍後再試。" : ""; }
+  function otpErrTx(j) { return j && j.error === "rate_ip" && j.message ? o14L(String(j.message), "Too many attempts on this network. Please try again in 10 minutes.") : j && j.error === "otp_unavailable" ? o14L("系統忙線中，請稍後再試。", "The service is busy. Please try again later.") : ""; }
   /* B638T：驗證碼寄出後，記住 Email 和時間（不記驗證碼）。視窗關掉、去看信、頁面重新載入，5 分鐘內再打開都直接到「填驗證碼」；
      票夾的登入欄（a）和小視窗的登入欄（b：購票、開賣前、取票、收朋友的票）共用這一套 */
   var OTP_I = { a: { em: "#tk-em", w: "#tk-otpwrap", c: "#tk-otp", m: "#tk-lmsg", s: "#tk-send", g: "#tk-login-btn", r: "#tk-re" }, b: { em: "#tk-em2", w: "#tk-otp2wrap", c: "#tk-otp2", m: "#tk-lmsg2", s: "#tk-send2", g: "#tk-login2", r: "#tk-re2" } }, otpT = 0;
@@ -2159,7 +2160,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: snap ? snap.tier : b.tier || "", tq: snap ? snap.qty : pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: snap ? snap.amount : (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
         if (test14) return n14Hosted(f, b, ev, email, snap, bad, cpb);
         document.body.appendChild(f); pmGo(cpb, function () { f.submit(); });
-      }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; } bad(o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
+      }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; } bad(o14On() && un ? o14L("連不上網路，請再按一次。上一筆如果已經付成功，會直接帶你去看票，不會再扣款。", "No connection. Please tap again. If your last payment went through, we will take you to your tickets without charging you again.") : o14On() ? o14L("連不上網路，還沒有扣款。請確認網路後再按一次", "No connection. You were not charged. Check your network and tap again") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
   }
   /* B518T（付款檢查 11/12，D2 的前端）：後台 m70 建立付款前先問綠界，上一筆其實已經付成功就回 prev_paid（不建第二筆）。
      這不是失敗：說一句「不用再付一次」，把訂單編號記成那一筆，走跟「回來查到已付款」同一條成功的路 */
@@ -2656,9 +2657,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (!pin || pin.no !== u.no || !n14CurrentSession() || !n14SameOrder(pin)) return;
         orderStatus(u.evId).then(function (o) {
           if (!same() || !o || !o.paid || !n14CurrentSession() || !n14SameOrder(pin)) return;
-          if (top === "done") {
-            if (S.done && S.done.orderNo === u.no && o.ticket === "failed" && (o.dup || o.late)) drop();
-          } else if (n14Purchased(pin, o, null).length) drop();
+          /* 後台不會說這筆是哪幾張票（重開 App 後對不出來）：畫面已經寫「付款完成，票已開立」，或票夾裡有這種票，就算看到了，可以再買 */
+          var given = o.ticket === "issued" && !o.dup && !o.late;
+          if (top === "done" ? S.done && S.done.orderNo === u.no && (given ? S.done.pending === "issued" : o.ticket === "failed" && (o.dup || o.late)) :
+              given && !S.stale && ticketsFor(u.evId).filter(function (t) { return !pin.tier || t.tier === pin.tier; }).length >= (Number(pin.tq) || 1)) {
+            drop(); if (o14On()) { S.buy.tOk = false; o14Sync(true); }
+          }
         });
         return;
       }
