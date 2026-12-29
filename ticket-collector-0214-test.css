@@ -1,0 +1,194 @@
+/* 0214 digital ticket. Use only the unprinted layers of the approved art.
+   The host supplies the existing QR, status, serial and navigation. */
+@font-face {
+  font-family: "Chance Ticket";
+  src: url("shop-assets/concert-0214/collector/chance-ticket.woff") format("woff");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+:root { --ct14-ready: 1; }
+#tk-layers .c14-tk.n14-pass.ct14 {
+  --ct-stock:#242323; --ct-ink:#fffaf3; --ct-metal:#ffc084; --ct-line:#7a736b;
+  --ct-cover:url("shop-assets/concert-0214/collector/vvip.webp");
+  --ct-paper:url("shop-assets/concert-0214/collector/vvip-paper.webp");
+  --ct-wave:url("shop-assets/concert-0214/collector/vvip-wave.webp");
+  --ct-type:"Chance Ticket","Arial Narrow","PingFang TC",sans-serif;
+  display:flex; flex-direction:column; position:relative; box-sizing:border-box; align-items:stretch;
+  max-width: min(100%,430px,max(284px,calc(60svh - 140px)));
+  padding:0; border:0; border-radius:4px!important; overflow:hidden;
+  font:600 17px/1.2 var(--ct-type); font-synthesis:none; color:var(--ct-ink)!important;
+  background:var(--ct-stock) var(--ct-paper) 50% 50%/70% auto repeat!important;
+  box-shadow:0 8px 24px #0006, inset 0 0 0 1px #ffffff21;
+  overflow-wrap:anywhere; text-align:left; letter-spacing:.02em;
+}
+#tk-layers .c14-tk.n14-pass.ct14.t-vip {
+  --ct-stock:#efede6; --ct-ink:#161711; --ct-metal:#085664; --ct-line:#807c74;
+  --ct-cover:url("shop-assets/concert-0214/collector/vip.webp");
+  --ct-paper:url("shop-assets/concert-0214/collector/vip-paper.webp");
+  --ct-wave:url("shop-assets/concert-0214/collector/vip-wave.webp");
+}
+#tk-layers .c14-tk.n14-pass.ct14.t-ga {
+  --ct-stock:#e5ddd7; --ct-ink:#1c1316; --ct-metal:#70344f; --ct-line:#827570;
+  --ct-cover:url("shop-assets/concert-0214/collector/ga.webp");
+  --ct-paper:url("shop-assets/concert-0214/collector/ga-paper.webp");
+  --ct-wave:url("shop-assets/concert-0214/collector/ga-wave.webp");
+}
+#tk-layers .ct14.ct14 * { box-sizing:border-box; min-width:0; }
+#tk-layers .c14-tk.n14-pass.ct14 .ph.ct-cover {
+  display:block; width:100%;
+  position:relative; isolation:isolate; padding:0; margin:0; border:0; height:auto; min-height:0;
+  background:#13100e var(--ct-cover) center top/100% auto no-repeat; color:#fff; text-align:center;
+}
+#tk-layers .ct14 .ct-cover .ct-logo {
+  position:relative; width:100%; aspect-ratio:390/333; display:grid; place-items:center;
+  font:600 clamp(30px,11vw,54px)/1 var(--ct-type); letter-spacing:.1em; color:#fff;
+}
+#tk-layers .ct14 .ct-cover .ct-logo::before {
+  content:""; position:absolute; inset:0; background:var(--ct-cover) center/cover no-repeat;
+}
+#tk-layers .c14-tk.n14-pass.ct14 .ph.ct-cover b {
+  position:relative; display:block; inset:auto; text-align:center; margin:-10.3% 0 0; padding:1% 3% 3%;
+  color:#fffaf7; font:600 clamp(16px,5vw,21px)/1.18 var(--ct-type);
+  max-width:100%; width:100%; letter-spacing:.055em; text-shadow:0 1px 4px #000;
+  background:linear-gradient(transparent,#0006); text-wrap:balance;
+}
+#tk-layers .ct14 .ct-meta { padding:3.6% 4% 3.25%; }
+#tk-layers .ct14 .ct-meta .n14-day, #tk-layers .ct14 .ct-details {
+  display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between;
+  gap:4px 7px; color:inherit; font:600 clamp(18px,5.2vw,22px)/1.24 var(--ct-type);
+}
+#tk-layers .ct14 .ct-details { margin-top:5px; }
+#tk-layers .ct14 .ct-meta .n14-hall, #tk-layers .ct14 .ct-meta .n14-serial {
+  display:block; margin:0; max-width:100%; font:600 clamp(16px,4.4vw,19px)/1.24 var(--ct-type);
+  text-align:left; color:inherit; letter-spacing:.014em; overflow-wrap:anywhere;
+}
+#tk-layers .ct14 .ct-meta .n14-serial bdi { font:inherit; }
+#tk-layers .ct14 .ct-stub {
+  display:grid; position:relative; align-items:center; grid-template-columns:minmax(0,28fr) minmax(0,72fr);
+  grid-template-rows:auto auto; gap:12px 0; padding:4.5% 4% 4%; border-top:1px dashed var(--ct-line);
+}
+#tk-layers .ct14 .ct-stub::before, #tk-layers .ct14 .ct-stub::after {
+  content:""; position:absolute; top:-10px; left:0; width:9px; height:19px;
+  border-radius:0 10px 10px 0; background:#060605; box-shadow:0 1px 1px #0004;
+}
+#tk-layers .ct14 .ct-stub::after { left:auto; right:0; border-radius:10px 0 0 10px; }
+#tk-layers .ct14 .ct-side {
+  display:flex; flex-direction:column; justify-content:space-around; align-items:flex-start;
+  grid-column:1; grid-row:1; align-self:stretch; gap:8px; padding-right:6px; text-align:left;
+}
+#tk-layers .ct14 .ct-side > div { max-width:100%; }
+#tk-layers .ct14 .ct-side b {
+  display:block; font:600 clamp(23px,7vw,29px)/1.16 var(--ct-type); color:inherit;
+}
+#tk-layers .ct14.ct-en .ct-side b { font-size:clamp(18px,5vw,22px); }
+#tk-layers .ct14 .ct-side .ct-price { display:block; margin-top:4px; font-size:clamp(16px,4.7vw,20px); }
+#tk-layers .ct14 .ct-side .n14-doors {
+  display:block; width:95%; border-top:1px solid var(--ct-line); margin:0; padding:11% 0 0;
+  color:inherit; font:600 clamp(17px,4.7vw,20px)/1.23 var(--ct-type);
+}
+#tk-layers .ct14 .ct-side time {
+  display:block; font:600 clamp(27px,7.8vw,36px)/1.24 var(--ct-type); color:var(--ct-metal);
+  margin:2px 0; letter-spacing:0;
+}
+#tk-layers .ct14 .ct-stub .c14-qr {
+  display:grid; place-items:center; grid-column:2; grid-row:1;
+  width:100%; max-width:100%; height:auto; aspect-ratio:1; margin:0; padding:0;
+  border:0; border-radius:1px; background:#fff!important; color:#000; box-shadow:none;
+}
+#tk-layers .ct14 .ct-stub .c14-qr canvas {
+  display:block; width:80%; aspect-ratio:1; height:auto; image-rendering:pixelated;
+}
+#tk-layers .ct14 .ct-stub .c14-st {
+  grid-column:2; grid-row:1; display:grid; place-items:center; gap:6px;
+  text-align:center; padding:14px 8px; color:inherit; background:#7e74681c;
+  border:1px solid var(--ct-line); min-height:132px; font:600 18px/1.3 var(--ct-type);
+}
+#tk-layers .ct14 .ct-stub .c14-st :is(span,b) { font:inherit; color:inherit; }
+#tk-layers .ct14 .ct-stub .c14-st .n14-reload {
+  margin:2px auto; padding:7px 12px; background:var(--ct-ink); color:var(--ct-stock);
+  font:600 17px/1.2 var(--ct-type); border:none;
+}
+#tk-layers .ct14 .ct-stub .n14-qr-hint, #tk-layers .ct14 .ct-stub .ct-wave {
+  grid-row:2; grid-column:1 / -1; margin:0; font:600 clamp(16px,4.5vw,19px)/1.25 var(--ct-type);
+  text-align:right; justify-self:end; color:inherit; max-width:50%;
+}
+#tk-layers .ct14 .ct-stub .ct-wave {
+  width:47%; padding-left:0; justify-self:start; color:var(--ct-metal); text-align:right;
+  background:var(--ct-wave) left center/65% auto no-repeat; letter-spacing:.045em;
+}
+#tk-layers .ct14 .ct-side .ct-notice { font-size:17px; color:var(--ct-metal); }
+/* Short displays put the code immediately after the picture.
+   Metadata always remains on the same ticket. */
+@media (max-height:759px) and (orientation:portrait) {
+  #tk-layers .c14-tk.n14-pass.ct14 { max-width:min(100%,380px,max(270px,calc(63svh - 83px))); }
+  #tk-layers .aw-pass .ct14 .ph.ct-cover { order:0; }
+  #tk-layers .ct14 .ct-meta { order:3; padding-top:3%; border-top:1px dashed var(--ct-line); }
+  #tk-layers .ct14 .ct-stub { padding-block:3.5%; row-gap:9px; }
+}
+@media (max-height:540px) and (orientation:portrait) {
+  #tk-layers .aw-pass .ct14 .ct-stub { order:-1; }
+  #tk-layers .aw-pass .ct14 .ct-stub::before, #tk-layers .aw-pass .ct14 .ct-stub::after { display:none; }
+}
+@media (orientation:landscape) and (max-height:740px) {
+  #tk-layers .aw-pass:has(.ct14) { max-width:750px; }
+  #tk-layers .aw-pass .c14-tk.n14-pass.ct14 {
+    display:grid; max-width:min(100%,max(470px,115svh)); grid-template-columns:minmax(0,47fr) minmax(0,53fr);
+    grid-template-areas:"photo code" "meta code"; grid-template-rows:auto auto; align-content:start;
+  }
+  #tk-layers .aw-pass .ct14 .ct-cover { grid-area:photo; align-self:start; }
+  #tk-layers .aw-pass .n14-pass.ct14 .ct-cover.ph b { font-size:16px; letter-spacing:.015em; }
+  #tk-layers .aw-pass .ct14 .ct-meta { grid-area:meta; }
+  #tk-layers .aw-pass .ct14 .ct-stub {
+    grid-area:code; align-self:start; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto;
+    border-left:1px dashed var(--ct-line); border-top:none; padding:8px; row-gap:8px;
+  }
+  #tk-layers .aw-pass .ct14 .ct-stub .c14-qr {
+    grid-row:1; grid-column:1; justify-self:center; width:min(100%,max(148px,calc(100svh - 145px)));
+  }
+  #tk-layers .aw-pass .ct14 .ct-stub .c14-st { grid-column:1; }
+  #tk-layers .aw-pass .ct14 .ct-side { grid-row:2; display:flex; flex-direction:row; padding:0; align-items:center; }
+  #tk-layers .aw-pass .ct14 .ct-side .n14-doors { border:0; padding:0; width:auto; }
+  #tk-layers .aw-pass .ct14 .ct-stub .n14-qr-hint { grid-row:3; max-width:100%; justify-self:center; }
+  #tk-layers .aw-pass .ct14 .ct-stub :is(.ct-wave), #tk-layers .aw-pass .ct14 .ct-stub::before,
+  #tk-layers .aw-pass .ct14 .ct-stub::after { display:none; }
+}
+
+/* Leave the photographic wordmark intact as the title wraps. In reading
+   mode keep type magnification while moving the scan target first. */
+html.n14-reader #tk-layers .aw-pass .n14-pass.ct14 .ct-stub { order:-1; }
+html.n14-reader #tk-layers .aw-pass .n14-pass.ct14 .ct-stub::before,
+html.n14-reader #tk-layers .aw-pass .n14-pass.ct14 .ct-stub::after { display:none; }
+@media (orientation:portrait) {
+  html.n14-reader #tk-layers .ct14 .ct-stub .ct-side {
+    grid-row:2; grid-column:1 / -1; flex-direction:row; justify-content:space-between;
+    align-items:center; width:100%;
+  }
+  html.n14-reader #tk-layers .ct14 .ct-side .n14-doors { width:auto; border:none; padding:0; text-align:right; }
+  html.n14-reader #tk-layers .ct14 .ct-stub .c14-qr {
+    grid-row:1; grid-column:1 / -1; width:min(100%,44svh); justify-self:center;
+  }
+  html.n14-reader #tk-layers .ct14 .ct-stub .c14-st { grid-row:1; grid-column:1 / -1; }
+  html.n14-reader #tk-layers .ct14 .ct-stub .ct-wave { display:none; }
+  html.n14-reader #tk-layers .ct14 .ct-stub .n14-qr-hint { grid-row:3; max-width:100%; }
+}
+
+#tk-layers .ct14 .ct-pickup {
+  order:4; padding:10px 4%; border-top:1px solid #584831;
+  font:600 16px/1.4 var(--ct-type); color:#f5d6a3; text-align:center; text-wrap:balance;
+}
+@media (orientation:landscape) and (max-height:740px) {
+  #tk-layers .aw-pass .ct14 .ct-pickup { grid-column:1 / -1; }
+}
+/* In landscape, keep this ticket's check-in time on screen even with a
+   group pager. The time occupies its own row outside the QR quiet zone. */
+@media (orientation:landscape) and (max-height:740px) {
+  #tk-layers .aw-pass .n14-pass.ct14.is-in .ct-stub .n14-qr-hint {
+    display:block; grid-row:1; grid-column:1; color:var(--ct-ink);
+    font-size:16px; line-height:20px; text-align:center; max-width:none;
+  }
+  #tk-layers .aw-pass .n14-pass.ct14.is-in .ct-stub .c14-qr {
+    grid-row:2; width:min(100%,max(141px,calc(100svh - 162px)));
+  }
+  #tk-layers .aw-pass .n14-pass.ct14.is-in .ct-stub .ct-side { grid-row:3; }
+}

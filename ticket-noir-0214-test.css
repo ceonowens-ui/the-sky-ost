@@ -1239,3 +1239,69 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-hd h2 {
 html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
   white-space:nowrap;min-height:48px;height:auto;line-height:1.25;
 }
+
+/* 0214 test • a separate preview, never a selectable product or an entry pass */
+#tk-layers .n14-gift {
+  width:100%;display:grid;grid-template-columns:min(24%,96px) 1fr 20px;gap:12px;
+  align-items:center;padding:7px 8px 7px 0;margin:0 0 12px;min-height:64px;
+  background:linear-gradient(98deg,#2f2417,#191612 67%,#14120f);border:1px solid #645038;
+  color:var(--n14-gold);text-align:left;font:400 16px/1.35 var(--n14-sans);border-radius:12px;
+}
+#tk-layers .n14-gift:active {border-color:#f5d595}
+#tk-layers .n14-gift i {align-self:stretch;background:center/cover; margin:-7px 0;border-radius:11px 0 0 11px}
+#tk-layers .n14-gift b {display:block;font-size:17px;font-weight:550;text-wrap:balance}
+#tk-layers .n14-gift span span {display:block;color:#e3d8c7;margin-top:2px}
+#tk-layers .n14-detail .n14-gift {border:0;border-block:1px solid #53432d;margin:0 0 14px;border-radius:0;background:none;min-height:70px}
+#tk-layers .n14-detail .n14-gift i {border-radius:0;margin-block:0}
+#tk-layers .n14-detail .c14-tx {margin-bottom:0;border-top:0;padding:4px 0 10px}
+#tk-layers .o14 .o14-t .n14-only {grid-column:2/-1;color:var(--n14-gold);font:500 16px/1.4 var(--n14-sans);}
+#tk-layers .o14 .tw:has(+ .n14-gift) {margin-bottom:12px}
+.n14-steps .n14-entered, #tk-layers .aw-pg .n14-entered {display:inline-block;font:500 16px/1.3 var(--n14-sans);color:var(--n14-gold);margin-left:.6em}
+#r14.n14-artpage .sc {padding:0 0 24px;scrollbar-width:thin}
+#r14 .n14-edition {margin:auto;max-width:594px;font:400 16px/1.55 var(--n14-sans)}
+#r14 .n14-edition [hidden] {display:none!important}
+#r14 .ed-tabs {display:flex;position:sticky;z-index:1;top:0;background:#0c0b09;border-bottom:1px solid #564a38}
+#r14 .ed-tabs button {flex:1;background:none;color:#cbc5bc;border:0;border-radius:0;font:500 16px/1.3 var(--n14-sans);min-height:48px;padding:10px 4px}
+#r14 .ed-tabs [aria-pressed=true] {box-shadow:inset 0 -2px var(--n14-gold);color:var(--n14-gold)}
+#r14 .n14-edition img,#r14 .n14-edition video {width:100%;height:auto;display:block;object-fit:contain}
+#r14 .ed-media {position:relative;min-height:68px;background:#171411}
+#r14 .ed-media video {position:absolute;inset:0;background:#000;height:100%}
+#r14 .ed-media.ed-missing {aspect-ratio:4/3}
+#r14 .ed-play {position:absolute;left:12px;top:10px;border:1px solid #ae9361;border-radius:40px;color:#fae3ba;font:500 16px/1.3 var(--n14-sans);padding:10px 15px;background:#090807e6;min-height:44px}
+#r14 .ed-play span {margin-right:5px}
+#r14 .ed-info {display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin:18px 20px 8px;color:var(--n14-gold)}
+#r14 .ed-info h3 {font:400 28px/1.3 var(--n14-serif);margin:0;color:#faf2dc}
+#r14 .ed-info strong {font-size:17px;font-weight:500}
+#r14 .n14-edition p {margin:12px 20px 18px;color:#eee9e1;font:inherit;text-wrap:pretty}
+#r14 .n14-edition p.ed-entry {color:#f1d7a3;border-left:2px solid #cdad72;padding-left:12px}
+#r14 .n14-edition p.ed-note {color:#ccc4b6}
+#r14 .n14-edition dl {margin:12px 20px;font-size:16px}
+#r14 .n14-edition dl div {display:flex;gap:4px 12px;flex-wrap:wrap;padding-block:10px;border-bottom:1px solid #403a32}
+#r14 .n14-edition dt {flex:1;color:#f7e1b9}
+#r14 .n14-edition dd {margin:0}
+@media(max-width:374px) {
+  #tk-layers .n14-gift {grid-template-columns:19% 1fr 18px;gap:8px;padding-right:3px}
+  #tk-layers .n14-gift b {font-size:16px}
+  #tk-layers .o14 .o14-t .n14-only {grid-column:1/-1}
+}
+@media(max-height:720px) and (orientation:portrait) {
+  #tk-layers .n14-detail .n14-gift {min-height:54px;margin-bottom:9px}
+  #tk-layers .n14-detail .n14-gift span span {display:none}
+}
+#r14 p.n14-collect-info {font:400 16px/1.55 var(--n14-sans);color:var(--n14-gold);margin:0 0 18px}
+#screen-merch .sv14 .n14-wallet {flex-wrap:wrap;gap:4px 8px}
+#screen-merch .sv14 .n14-wallet .n14-entered {font:500 16px/1.3 var(--n14-sans)}
+/* The approved unprinted portrait carries its own dimensional wordmark.
+   Keep the tier beside it, never printed on the face or across the wordmark. */
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-pic.n14-wallet-art {
+  flex-direction:row; align-items:center; justify-content:space-between;
+  background:linear-gradient(115deg,#27231e,#0b0a09 60%); gap:0;
+  padding:0; min-height:0; isolation:isolate;
+}
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-wallet-art b {
+  flex:1; padding:5%; font:600 clamp(24px,6.5vw,32px)/1.2 "Chance Ticket",sans-serif; letter-spacing:.035em;
+}
+:is(#tk-layers, #screen-merch .sv14 #sv3-mine) .n14-index .n14-wallet-art span {
+  flex:0 0 59%; display:block; aspect-ratio:390/333; background-size:cover; background-position:50% 50%;
+  mask-image:linear-gradient(to right,transparent,#000 9%); -webkit-mask-image:linear-gradient(to right,transparent,#000 9%);
+}
