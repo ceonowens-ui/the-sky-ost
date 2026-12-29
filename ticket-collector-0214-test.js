@@ -75,7 +75,7 @@
   function attach(sh, pay, en, amount, pulse, checkout) {
     if (!available() || !w.PointerEvent || !w.requestAnimationFrame) return null;
     var move = null, frame = 0, allow = false, alt = !!(checkout && checkout.n14Tap), renewed = false, closed = false;
-    var lastPointer = -Infinity, fingers = new Set(), watch = [], wasBusy = false;
+    var lastPointer = -Infinity, fingers = new Set(), touches = new Set(), multi = false, watch = [], wasBusy = false;
     var tr = function (a,b) { return en ? b : a; };
     var mode = doc.createElement("button");
     mode.className = "s14-mode"; mode.type = "button";
@@ -158,14 +158,43 @@
       watch.push(function () { node.removeEventListener(name, fn, !!capture); });
     }
     function oneFinger() { stop(); say(tr("未送出，請放開其他手指","Not sent. Use one finger.")); }
+    // iOS may remove a picker or dialog before its last pointerup reaches the document.
+    // A fresh primary touch starts a new contact group. Keep pen/mouse contacts separate.
+    function forgetTouches() {
+      touches.forEach(function (id) { fingers.delete(id); }); touches.clear();
+    }
+    observe(doc, "touchstart", function (e) {
+      multi = !!e.touches && e.touches.length > 1;
+      if (move && multi) oneFinger();
+    }, true);
+    observe(doc, "touchend", function (e) {
+      multi = !!e.touches && e.touches.length > 1;
+      if (!move && e.touches && !e.touches.length) forgetTouches();
+    }, true);
+    observe(doc, "touchcancel", function (e) {
+      multi = !!e.touches && e.touches.length > 1;
+      if (move) cancel();
+      if (e.touches && !e.touches.length) forgetTouches();
+    }, true);
     observe(doc, "pointerdown", function (e) {
+      // Safari may follow a long press on Continue with a mouse down only.
+      // The exit dialog is not a payment contact. Ignore emulated mouse events.
+      if (e.pointerType === "mouse" && (e.button !== 0 || doc.getElementById("p14-q") ||
+          e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) {
+        if (move) cancel();
+        return;
+      }
+      if (e.pointerType === "touch") {
+        if (e.isPrimary && !move) forgetTouches();
+        touches.add(e.pointerId);
+      }
       fingers.add(e.pointerId);
       if (move) oneFinger();
     }, true);
     observe(pay, "pointerdown", function (e) {
       lastPointer = performance.now();
       if (e.button !== 0 || !usable()) return;
-      if (!e.isPrimary || fingers.size !== 1) { oneFinger(); return; }
+      if (!e.isPrimary || !fingers.has(e.pointerId) || fingers.size !== 1 || multi) { oneFinger(); return; }
       if (renewed !== (Date.now() >= sh.__holdEnd)) { sh.__holdTick(); return; }
       say("");
       move = { id:e.pointerId, x:e.clientX, y:e.clientY, since:lastPointer,
@@ -178,7 +207,7 @@
       if (move && move.id === e.pointerId && (!inside(e) || !unchanged(move))) cancel();
     }, true);
     observe(doc, "pointerup", function (e) {
-      fingers.delete(e.pointerId);
+      fingers.delete(e.pointerId); touches.delete(e.pointerId); if (!touches.size) multi = false;
       if (!move || move.id !== e.pointerId) return;
       if (!unchanged(move) || !inside(e)) { cancel(); return; }
       if (!move.ready) return stop(tr("未送出，請按到亮滿","Not sent. Hold until full."));
@@ -188,7 +217,7 @@
       try { pay.click(); } finally { allow = false; }
     }, true);
     observe(doc, "pointercancel", function (e) {
-      fingers.delete(e.pointerId);
+      fingers.delete(e.pointerId); touches.delete(e.pointerId); if (!touches.size) multi = false;
       if (move && move.id === e.pointerId) cancel();
     }, true);
     observe(pay, "lostpointercapture", function (e) { if (move && e.pointerId === move.id) cancel(); });
@@ -204,7 +233,7 @@
       if (!usable() || (!allow && !assist)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       allow = false;
     }, true);
-    function interrupt() { fingers.clear(); cancel(); }
+    function interrupt() { fingers.clear(); touches.clear(); multi = false; cancel(); }
     observe(w,"blur",interrupt);
     observe(w,"pagehide",interrupt);
     observe(doc,"visibilitychange",interrupt);
@@ -234,7 +263,7 @@
       },
       destroy:function () {
         closed = true; stop();
-        watch.forEach(function (off) { off(); }); watch.length = 0; fingers.clear();
+        watch.forEach(function (off) { off(); }); watch.length = 0; fingers.clear(); touches.clear();
       }
     };
   }

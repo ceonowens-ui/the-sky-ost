@@ -1361,3 +1361,79 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
 .a14 .n14-later {margin:12px 0 18px;min-height:46px;font-size:17px;}
 #n14gift:focus-visible {outline:3px solid #ffe6ad;}
 body:has(#tk-layers .tk-layer.in,.tk-qrs.open,#ecpg-sheet.in,.tk-sheet.show,#skyAgree) #n14gift {visibility:hidden;}
+
+/* Small landscape SHOP with audio controls. Keep the Mini and its pause button
+   usable. Limit scrolling to the area above the dock even at enlarged type. */
+@media (orientation:landscape) and (max-height:590px) {
+  body.has-mini #screen-merch.active:has(.sv14) {
+    --n14-dock:calc(var(--dock-b,8px) + var(--dock-nav-h,64px) + var(--dock-mini-h,72px) + 6px);
+    bottom:min(var(--n14-dock), 60dvh)!important;
+    height:auto!important;
+    scroll-padding-block:4px 6px;
+    overscroll-behavior-y:contain;
+  }
+  body.has-mini #screen-merch .sv14 .n14-main, body.has-mini #screen-merch .sv14 .n14-info {min-width:0}
+  body.has-mini #screen-merch .sv14 .n14-action {scroll-margin-block:8px}
+}
+@media (orientation:landscape) and (max-height:420px) and (min-width:540px) {
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-head {
+    padding-top:env(safe-area-inset-top,0px);margin:0;min-height:44px
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-main {
+    display:grid;grid-template-columns:30% minmax(0,1fr);align-items:center;gap:0 2%;padding:0;margin:0
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-portrait {
+    min-height:0; height:clamp(110px,calc(100svh - var(--n14-dock) - 48px),212px);margin:0 -4px 0 calc(-1 * var(--gut))
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .sv3-block-h {
+    font-size:19px!important;line-height:1.15!important;margin:0
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets :is(.n14-when,.n14-venue) {
+    font-size:16px;line-height:1.15;margin:0;letter-spacing:0
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-action.on:has(> .s14-art) {
+    margin:5px 0 0;min-height:46px;padding:2px 5px;grid-template-columns:1fr 40px 1fr;font-size:16px;line-height:1.13
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-action > span:not(.s14-art) {font-size:16px;line-height:1.13;letter-spacing:0}
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .n14-action:not(.on) {margin-top:3px;min-height:44px;padding:4px 10px;font-size:16px}
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets .sv3-cdb {margin:1px 0;padding:0;line-height:1.1}
+  body.has-mini #screen-merch .sv14 #sv3-tickets .n14-action .s14-art {--diam:38px}
+  body.has-mini #screen-merch .sv14 #sv3-tickets .n14-action .s14-stamp {top:-6px}
+}
+
+@media (max-height:630px) and (orientation:portrait) {
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .n14-portrait {height:clamp(108px,calc(100svh - 461px - var(--safe)),148px)}
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .n14-action {min-height:49px;padding:6px 12px;margin-top:10px}
+}
+/* The SE in landscape has about 160px above the audio controls. Keep the
+   on-sale time next to the title. The full countdown is in event details. */
+@media (orientation:landscape) and (min-width:540px) and (max-height:369px) {
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .n14-main {position:relative}
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .n14-info {position:static}
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .n14-portrait {
+    height:70px; min-height:0; margin-bottom:44px; background-position:50% 41%;
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .sv3-cdb {
+    position:absolute; bottom:1px; left:calc(-1 * var(--gut)); width:calc(30% + var(--gut)); text-align:center;
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .cdb-l {
+    font-size:16px!important;line-height:1.2!important;white-space:normal;word-break:normal;text-wrap:balance
+  }
+  html:not(.n14-reader) body.has-mini #screen-merch .sv14 #sv3-tickets.n14-pre .cdb-r {display:none}
+}
+
+/* Let the keyboard reach controls, without an outline around the whole screen
+   after a bank return. A programmatic focus target is not a control. */
+#tk-layers [data-n14-layer][tabindex="-1"]:focus,
+#tk-layers .n14-receipt #tk-sum-h[tabindex="-1"]:focus,
+.tk-sheet[role="dialog"][tabindex="-1"]:focus { outline:0!important; }
+#tk-layers .n14-reconcile .n14-help { margin-top:10px; font-size:16px; line-height:1.5; }
+#tk-layers .n14-reconcile .n14-help summary { cursor:pointer; padding:10px 0; min-height:44px; }
+#tk-layers .n14-reconcile .n14-help a { color:#ffdfa2; display:inline-block; min-height:44px; padding:9px 0; }
+#tk-layers .n14-reconcile :is(a,summary,button):focus-visible { outline:2px solid #ffdfa2;outline-offset:2px; }
+#tk-layers .c14-tk.n14-pass.ct14.t-vip .ct-cover { box-shadow:inset 0 1px #777,inset 1px 0 #626262,inset -1px 0 #626262; }
+body .tk-sum-cover.n14-opening { display:grid; place-items:center; padding:24px; text-align:center; font:500 20px/1.5 var(--n14-sans, sans-serif); color:#f5d7a1; }
+#tk-layers [data-n14-transfer-busy] { min-height:44px; font-size:16px!important; color:#f2d59d!important; opacity:1!important; white-space:normal; }
+.tk-sheet .tk-camtxt { font-size:17px!important; line-height:1.45; }
+#tk-layers .p14 .sc:has(.n14-prior:not([hidden])) { justify-content:flex-start; }
+#tk-layers .p14 .sc .n14-prior:not([hidden]) { flex-shrink:0; padding:10px 12px; margin:7px auto 10px; max-width:460px; }
