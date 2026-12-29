@@ -213,7 +213,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
 <link id="n14-theme" rel="stylesheet" href="ticket-noir-0214-test.css?v=11a">
 <link rel="stylesheet" href="ticket-collector-0214-test.css?v=2">
-<script defer src="ticket-collector-0214-test.js?v=2"></script>
+<script defer src="ticket-collector-0214-test.js?v=3"></script>
 <style>
 /* This fallback must remain legible even if both ticket resources are offline. */
 #screen-merch #n14-shop-boot {
@@ -15862,7 +15862,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
   var done = false, loading = false, failed = false, pendingTimer = 0, slow = false;
   var direct = /[?&]concert=0214(?:&|$)/.test(location.search) &&
     !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
-  var ticketModule = "ticket-ui-0214-test.js?v=12b";
+  var ticketModule = "ticket-ui-0214-test.js?v=12c";
   var style = document.getElementById("n14-theme");
   function checkStyle() {
     if (!style || style.dataset.retry || getComputedStyle(document.documentElement).getPropertyValue("--n14-black").trim()) return;

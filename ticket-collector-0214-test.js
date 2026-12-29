@@ -75,7 +75,7 @@
   function attach(sh, pay, en, amount, pulse) {
     if (!available() || !w.PointerEvent || !w.requestAnimationFrame) return null;
     var move = null, frame = 0, allow = false, alt = false, renewed = false, closed = false;
-    var lastPointer = -Infinity, cueTimer = 0, fingers = new Set(), watch = [];
+    var lastPointer = -Infinity, cueTimer = 0, fingers = new Set(), watch = [], wasBusy = false;
     var tr = function (a,b) { return en ? b : a; };
     var mode = doc.createElement("button");
     mode.className = "s14-mode"; mode.type = "button";
@@ -213,13 +213,18 @@
     return {
       tick:function (renew, busy) {
         if (closed) return;
-        mode.disabled = !!busy;
+        // Restore once after processing. A recurring timer must not rewrite the
+        // focused button and its accessible name after every rejected card.
+        var was = wasBusy;
+        wasBusy = !!busy;
+        if (was !== wasBusy) mode.disabled = wasBusy;
         if (busy) {
+          if (was) return;
           pay.setAttribute("aria-label", tr("付款處理中","Processing payment") + " " + amount);
           say(""); return;
         }
         if (renewed !== renew) { cancel(); renewed = renew; labels(); }
-        else if (!move && pay.__pm != null && !pay.classList.contains("pm-busy") && !pay.querySelector(".pm-t")) labels();
+        else if (was && !move) labels();
       },
       destroy:function () {
         closed = true; stop(); clearTimeout(cueTimer);

@@ -2307,6 +2307,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         o.amount != null && Number(lo.amt) > 0 && n14Count(o.amount) !== Number(lo.amt)) return null;
     return Object.assign({ eventId: lo.evId }, o);
   }
+  function n14BeforeBatch(pin, evId) {
+    var snapshot = pin && pin.n14Batch;
+    if (!snapshot || snapshot.no !== pin.no || snapshot.e !== evId || !Array.isArray(snapshot.ids) ||
+        snapshot.ids.length > 100 || !snapshot.ids.every(function (id) { return typeof id === 'string' && !!id; }) ||
+        new Set(snapshot.ids).size !== snapshot.ids.length || !Number.isFinite(snapshot.at) || snapshot.at <= 0 ||
+        snapshot.at > Date.now() || Date.now() - snapshot.at >= 3 * 3600e3) return null;
+    return snapshot.ids;
+  }
   function n14Purchased(lo, status, prior) {
     if (!n14SameOrder(lo) || !status || status.late || status.dup || status.paid !== true || status.ticket !== "issued" || S.stale) return [];
     var qty = Number(lo.tq || status.qty || 1), links = Array.isArray(status.ticketIds) ? status.ticketIds : null;
@@ -2317,13 +2325,15 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       if (refs.some(function (ref) { return ref !== lo.no; })) return false;
       if (links && links.indexOf(t.id) < 0) return false;
       if (refs.length || links) return true;
-      /* Older responses do not link a ticket number. Only use a same-tab,
+      /* Older responses do not link a ticket number. Only use an order-bound
          pre-payment snapshot, a known timestamp and an exact new batch. */
       var at = Date.parse(t.issuedAt);
       return Array.isArray(prior) && Number.isFinite(at) && at >= Number(lo.t) - 60000 && at <= Date.now() + 60000;
     });
     var linked = mine.filter(function (t) { return links || t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo); });
-    if (linked.length === qty) mine = linked;
+    // When the feed supplies references for part of a batch, wait for the rest.
+    // A second newly added, unlinked ticket could be a separate purchase.
+    if (linked.length) mine = linked;
     if (mine.length !== qty || new Set(mine.map(function (t) { return t.qr; })).size !== qty) return [];
     var ids = mine.map(function (t) { return t.id; });
     return new Set(ids).size === qty ? ids : [];
@@ -2515,13 +2525,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     // pre-checkout ID set attached to THIS saved order, never an unrelated tab.
     // It is a negative filter only. Payment, issuance and a fresh wallet are
     // still checked independently. No QR or holder information is copied.
-    var snapshot = guarded && pin.n14Batch;
-    if (snapshot && snapshot.no === pin.no && snapshot.e === evId && Array.isArray(snapshot.ids) &&
-        snapshot.ids.length <= 100 && snapshot.ids.every(function (id) { return typeof id === "string" && !!id; }) &&
-        new Set(snapshot.ids).size === snapshot.ids.length && snapshot.at > 0 &&
-        Date.now() >= snapshot.at && Date.now() - snapshot.at < 3 * 3600e3) {
-      prior = snapshot.ids; before = prior.length;
-    }
+    var snapshot = guarded && n14BeforeBatch(pin, evId);
+    if (snapshot) { prior = snapshot; before = prior.length; }
     if (prevB >= 0) before = Math.min(before, prevB);
     if (kind !== "pp" && S.done) S.done.before = before;
     if (guarded && dn) { dn.prior = prior; dn.orderNo = pin.no; }
@@ -2774,14 +2779,22 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return null;
   }
   function n14ViewedOrder(pin, status) {
-    var tier = pin.tier || status.tier, mine = ticketsFor(pin.evId).filter(function (t) { return !tier || t.tier === tier; });
+    // Use the same evidence at bank return and in the wallet. A pass already in
+    // the account before this order must never dismiss its pending check.
+    if (pin.n14Batch) return n14Purchased(pin, status, n14BeforeBatch(pin, pin.evId)).length > 0;
+    var tier = pin.tier || status.tier, mine = ticketsFor(pin.evId).filter(function (t) {
+      return (!tier || t.tier === tier) && t.status === 'valid' && !t.expired && !t.transferPending &&
+        !(t.buy && t.buy.given) && !!t.id && n14HasCode(t);
+    });
     var linked = Array.isArray(status.ticketIds) || mine.some(function (t) {
       return t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo);
     });
     // Use the exact receipt match when the server supplies links. Only older, fully unlinked
     // responses need the tier-count fallback after a fresh, paid and issued status.
     if (linked) return n14Purchased(pin, status, null).length > 0;
-    return mine.length >= Number(pin.tq || status.qty || 1);
+    return mine.length === Number(pin.tq || status.qty || 1) &&
+      new Set(mine.map(function(t) { return t.id; })).size === mine.length &&
+      new Set(mine.map(function(t) { return t.qr; })).size === mine.length;
   }
   var unT = 0, unTop = "";
   function unLook() {   // 停在看得到結果的頁面 1 秒以上才算看到
@@ -6239,12 +6252,15 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
      quote. Closing / escaping records a visit only. Never submit from here. */
   function o14Terms(ask) {
     var b = S.buy, offer = b && b.n14Offer, note = b && { event:b.evId, version:R14.v,
-      en:sxEN(), identity:n14Reads.account, until:performance.now() + 300000 };
+      en:sxEN(), identity:n14Reads.account, until:0 };
     var consent = !!(b && o14On() && offer && !b.tOk);
     var page = r14Open(R14, false, b ? function () {
       if (S.buy !== b || !o14On() || note.identity !== n14Reads.account) return;
       var ev = buyEvent(b.evId), tier = o14Tier();
       if (note.version === R14.v && note.en === sxEN()) b.tSeen = true;
+      // The five-minute handover starts when the buyer explicitly agrees.
+      // Reading the rules is not timed. Revalidate the live quote before checking the box.
+      if (consent && page && page.__read) note.until = performance.now() + 300000;
       if (consent && page && page.__read && n14SameRules(note, ev) &&
           !b.tOk && !o14Busy() && !b.n14Checking && tier && o14Cap(ev, tier) >= Number(b.tq || 1) &&
           offer === b.n14Offer && offer === n14Quote(tier, b)) {
