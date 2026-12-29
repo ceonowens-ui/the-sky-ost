@@ -972,7 +972,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function emSuggest(em) {
     var at = em.lastIndexOf("@"); if (at < 1) return "";
-    var dom = em.slice(at + 1); if (EM_DOMAINS.indexOf(dom) >= 0) return "";
+    var dom = em.slice(at + 1).toLowerCase();
+    // A real regional mailbox must not be "corrected" to a different destination.
+    // These are exemptions only, not new suggestions for unrelated addresses.
+    if (EM_DOMAINS.indexOf(dom) >= 0 || /^yahoo\.(?:co|com)\.[a-z]{2}$/.test(dom) ||
+        /^(?:qq|mail|email|mac)\.com$/.test(dom)) return "";
     var best = "", bd = 3;
     EM_DOMAINS.forEach(function (x) { var dd = emDist(dom, x); if (dd < bd) { bd = dd; best = x; } });
     return best && bd <= 2 ? em.slice(0, at + 1) + best : "";
@@ -7329,7 +7333,12 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (cp) cp.classList.toggle("wait", !!coWaitCls(b));
   }
   function coRules() { var b = S.buy, L = layerEl("checkout"), el = L && L.querySelector(".tkc-terms"); if (!b) return; b.tOpen = b.tSeen = true; coTermsSync(); if (el) try { el.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {} }   // 頁首「活動與入場規則」：打開同一份須知
-  function coTermsMsgOff() { var m = $("#tk-bmsg"); if (m && /購票須知/.test(m.textContent)) { m.textContent = ""; m.className = "tk-msg"; } }
+  function coTermsMsgOff() {
+    var m = $("#tk-bmsg");
+    if (m && /^(?:請勾選同意購票須知，才能付款。|請先看過購票須知，再勾選同意才能付款。|Please tick to agree to the ticket rules\.)$/.test(m.textContent.trim())) {
+      m.textContent = ""; m.className = "tk-msg";
+    }
+  }
   function coTermsTap() { var b = S.buy; if (!b) return; b.tOpen = !b.tOpen; if (b.tOpen) b.tSeen = true; hap(8); coTermsSync(); coTermsMsgOff(); }
   function coAgreeAsk() {   // 還沒點開：替他打開、帶到須知開頭。點開過沒勾：帶到勾選的地方
     var b = S.buy; if (!b) return; var L = layerEl("checkout"), first = !b.tSeen, el;
