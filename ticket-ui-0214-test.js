@@ -2402,7 +2402,11 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (!snapshot || snapshot.no !== pin.no || snapshot.e !== evId || !Array.isArray(snapshot.ids) ||
         snapshot.ids.length > 100 || !snapshot.ids.every(function (id) { return typeof id === 'string' && !!id; }) ||
         new Set(snapshot.ids).size !== snapshot.ids.length || !Number.isFinite(snapshot.at) || snapshot.at <= 0 ||
-        snapshot.at > Date.now() || Date.now() - snapshot.at >= 3 * 3600e3) return null;
+        snapshot.at > Date.now()) return null;
+    // This is a list of old IDs to exclude. Its relevance depends on when the
+    // order started, not when a buyer comes back to read the receipt.
+    var started = Number.isFinite(pin.t) && pin.t > 0 ? pin.t : Date.now();
+    if (started - snapshot.at >= 3 * 3600e3 || snapshot.at > started + 60000) return null;
     return snapshot.ids;
   }
   /* A paid/issued reply proves the state of an order. Only ticketIds or an
@@ -2883,7 +2887,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (!status || status.paid !== true || status.ticket !== "issued" || status.dup || status.late ||
         status.ticketIds != null || !n14SameOrder(pin) || !pin.tier || S.stale) return null;
     var before = n14BeforeBatch(pin,pin.evId), qty = Number(pin.tq);
-    if (!before || !Number.isSafeInteger(qty) || qty < 1 || qty > 5) return null;
+    if (!before || !Number.isSafeInteger(qty) || qty < 1 || qty > 5 ||
+        !Number.isFinite(pin.t) || pin.t <= 0 || pin.t > Date.now() + 60000) return null;
     var group = ticketsFor(pin.evId).filter(function (t) {
       return t.tier === pin.tier && before.indexOf(t.id) < 0 && t.buy !== null && !(t.buy && t.buy.given);
     });
@@ -2895,6 +2900,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       // from a matching price or clock. Leave the ticket itself accessible.
       var issued = Date.parse(t.issuedAt), unit = b && n14Count(b.price);
       if (!Number.isFinite(issued) || issued < pin.n14Batch.at - 60000 || issued > Date.now() + 60000 ||
+          issued - pin.n14Batch.at >= 3 * 3600e3 ||
           !unit || unit * qty !== n14Count(pin.amt) || !a || !t.id || !n14HasCode(t) || t.status !== "valid" || t.expired || t.transferPending || t._out ||
           t.orderNo || t.tradeNo || b.orderNo || b.tradeNo || Number(b.of) !== qty ||
           !Number.isInteger(Number(b.n)) || b.n < 1 || b.n > qty || (i && a !== stamp)) return null;
