@@ -23,6 +23,7 @@
   overflow-wrap:anywhere; text-align:left; letter-spacing:.02em;
 }
 #tk-layers .c14-tk.n14-pass.ct14.t-vip {
+  outline:1px solid #989898; outline-offset:-1px;
   --ct-stock:#000; --ct-ink:#fff; --ct-metal:#eee; --ct-line:#818181;
   --ct-cover:url("shop-assets/concert-0214/collector/vip.webp?v=2");
   --ct-paper:url("shop-assets/concert-0214/collector/vip-paper.webp?v=2");
@@ -306,7 +307,7 @@ body #ecpg-sheet.ecpg-14 .ecpg-pay.s14-pay:not(.pm-busy):active {opacity:1;trans
   background:none; border:0; border-radius:4px; color:#edce94; text-decoration:underline; text-underline-offset:4px; cursor:pointer;
 }
 #ecpg-sheet .s14-mode:disabled {opacity:.5;cursor:default}
-#ecpg-sheet .s14-feedback {color:#f7ecd8; font:500 16px/1.42 var(--n14-sans,sans-serif)}
+#ecpg-sheet .s14-feedback {position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap;}
 #ecpg-sheet .s14-feedback:empty {display:none}
 @media (max-width:365px) {
   #screen-merch .sv14 #sv3-tickets .n14-action.on:has(> .s14-art),
@@ -358,7 +359,7 @@ html.n14-reader :is(#screen-merch,#tk-layers .o14,#tk-layers .n14-detail,#ecpg-s
   opacity:.21;
 }
 #tk-layers .tk-sum .ct14 .ct-cover.s14-issuing {
-  overflow:hidden; background:#0e0b07; perspective:800px;
+  overflow:hidden; background:#0e0b07; background-image:none!important; perspective:800px;
 }
 #tk-layers .tk-sum .ct14 .ct-cover.s14-issuing .ct-logo,
 #tk-layers .tk-sum .ct14 .ct-cover.s14-issuing b {animation:s14-lift .89s .2s cubic-bezier(.2,.84,.16,1) both}
@@ -411,5 +412,4 @@ html.n14-reader :is(#screen-merch,#tk-layers .o14,#tk-layers .n14-detail,#ecpg-s
   }
   html:not(.n14-reader) body #ecpg-sheet.ecpg-14:has(.s14-mode) .ecpg-safe.compact > span:first-child {display:none}
   html:not(.n14-reader) body #ecpg-sheet.ecpg-14 .s14-pay {clear:both}
-  html:not(.n14-reader) body #ecpg-sheet.ecpg-14:has(.s14-feedback:not(:empty)) .ecpg-safe.compact {float:none;max-width:none}
 }

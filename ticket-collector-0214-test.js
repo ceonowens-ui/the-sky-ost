@@ -72,10 +72,10 @@
       '<span class="s14-lights">' + marks + '</span></span></span>';
   }
   var art = shape();
-  function attach(sh, pay, en, amount, pulse) {
+  function attach(sh, pay, en, amount, pulse, checkout) {
     if (!available() || !w.PointerEvent || !w.requestAnimationFrame) return null;
-    var move = null, frame = 0, allow = false, alt = false, renewed = false, closed = false;
-    var lastPointer = -Infinity, cueTimer = 0, fingers = new Set(), watch = [], wasBusy = false;
+    var move = null, frame = 0, allow = false, alt = !!(checkout && checkout.n14Tap), renewed = false, closed = false;
+    var lastPointer = -Infinity, fingers = new Set(), watch = [], wasBusy = false;
     var tr = function (a,b) { return en ? b : a; };
     var mode = doc.createElement("button");
     mode.className = "s14-mode"; mode.type = "button";
@@ -115,8 +115,11 @@
       }
     }
     function say(t) {
-      clearTimeout(cueTimer); hint.textContent = t;
-      if (t) cueTimer = setTimeout(function() { hint.textContent = ""; }, 2800);
+      hint.textContent = t;
+      // Keep feedback where the buyer is looking, without pushing the
+      // payment control out from under the next press.
+      if (cue() && t) cue().textContent = t;
+      else if (!t && !sh.__busy && !move) labels();
     }
     function stop(text) {
       var g = move;
@@ -154,13 +157,15 @@
       node.addEventListener(name, fn, !!capture);
       watch.push(function () { node.removeEventListener(name, fn, !!capture); });
     }
+    function oneFinger() { stop(); say(tr("未送出，請放開其他手指","Not sent. Use one finger.")); }
     observe(doc, "pointerdown", function (e) {
       fingers.add(e.pointerId);
-      if (move) cancel();
+      if (move) oneFinger();
     }, true);
     observe(pay, "pointerdown", function (e) {
       lastPointer = performance.now();
-      if (e.button !== 0 || !e.isPrimary || fingers.size !== 1 || !usable()) return;
+      if (e.button !== 0 || !usable()) return;
+      if (!e.isPrimary || fingers.size !== 1) { oneFinger(); return; }
       if (renewed !== (Date.now() >= sh.__holdEnd)) { sh.__holdTick(); return; }
       say("");
       move = { id:e.pointerId, x:e.clientX, y:e.clientY, since:lastPointer,
@@ -176,7 +181,7 @@
       fingers.delete(e.pointerId);
       if (!move || move.id !== e.pointerId) return;
       if (!unchanged(move) || !inside(e)) { cancel(); return; }
-      if (!move.ready) return stop(tr("未送出，請按到亮滿","Hold until full"));
+      if (!move.ready) return stop(tr("未送出，請按到亮滿","Not sent. Hold until full."));
       stop(); say("");
       // One activation. Consume the browser's compatibility click below.
       allow = true;
@@ -206,8 +211,9 @@
     observe(doc,"keydown",function (e) { if (move && e.key === "Escape") cancel(); },true);
     observe(mode,"click",function () {
       if (sh.__busy || sh.__closed || closed) return;
-      stop(); alt = !alt; labels();
-      say(alt ? tr("已改用點按","Tap enabled") : tr("已改用按住","Hold enabled"));
+      if (move || fingers.size) { oneFinger(); return; }
+      stop(); alt = !alt; if (checkout) checkout.n14Tap = alt; labels();
+      hint.textContent = alt ? tr("已改用點按","Tap enabled") : tr("已改用按住","Hold enabled");
     });
     labels();
     return {
@@ -227,7 +233,7 @@
         else if (was && !move) labels();
       },
       destroy:function () {
-        closed = true; stop(); clearTimeout(cueTimer);
+        closed = true; stop();
         watch.forEach(function (off) { off(); }); watch.length = 0; fingers.clear();
       }
     };

@@ -6779,7 +6779,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     if (g.had > 0) line("p14-had", o14L("你已經有 " + g.had + " 張票，這次再買 " + qn + " 張。", "You already have " + g.had + (g.had > 1 ? " tickets" : " ticket") + ". This adds " + qn + " more."));
     if (S.p14Note && Date.now() - S.p14Note < 30000) line("p14-note", o14L("剛剛沒有付成功，沒有扣款。" + (S.p14Why && !/^(付款)?(沒有成功|失敗)$/.test(S.p14Why) ? "銀行回覆：" + S.p14Why + "。" : "") + "可以換一張卡再試。", "That payment did not go through and you were not charged. You can try another card.")).setAttribute("role", "alert"); S.p14Note = 0;
     var h = document.createElement("div"); h.className = "p14-hold"; h.innerHTML = '<span></span><b></b>'; pay.parentNode.insertBefore(h, sh.querySelector(".ecpg-safe"));
-    if (window.n14Seal) sh.__seal = window.n14Seal.attach(sh, pay, sxEN(), nt(g.amount), hap);
+    if (window.n14Seal) sh.__seal = window.n14Seal.attach(sh, pay, sxEN(), nt(g.amount), hap, b);
     var tick = function () {
       if (!sh.isConnected || document.getElementById("ecpg-sheet") !== sh || sh.__closed) return clearInterval(tm);
       if (Date.now() >= dead && !sh.__busy && !pay.classList.contains("pm-busy")) { clearInterval(tm); return endFn && endFn(); }
@@ -6826,7 +6826,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   }
   function p14Miss(sum, why, sure) {   /* why：dup＝別的視窗付好了、replaced＝換到別的視窗付、expired＝保留時間過了，其他＝賣完了 */
     var bt = function (k, zh, en, l) { return '<button type="button" class="go' + (l ? " l" : "") + '" data-p="' + k + '">' + o14L(zh, en) + '</button>'; }, two = bt("a", "重新選票", "Choose again") + bt("h", "回演唱會主頁", "Back to the concert page", 1);
-    var o = why === "dup" ? { nav: o14L("已經買好", "Already booked"), ic: "ok", h: o14L("你已經買好了", "You already have this ticket"), p: [o14L("你在另一個視窗已經付款成功。", "You already paid in another window."), o14L("這裡沒有扣款。", "You were not charged here.")], f: bt("w", "看我的票", "My tickets") }
+    var o = why === "dup" ? { nav: o14L("已經買好", "Already booked"), ic: "ok", h: o14L("你已經買好了", "You already have this ticket"), p: [o14L("上一筆已付款成功。", "Your previous payment succeeded."), o14L("這裡沒有扣款。", "You were not charged here.")], f: bt("w", "看我的票", "My tickets") }
       : why === "replaced" ? { nav: o14L("付款", "Payment"), ic: "clock", h: o14L("付款換到另一個視窗了", "Your payment moved to another window"), p: sure ? [o14L("你後來又開了一次付款，請在那邊付。", "You opened a newer payment. Please finish it there."), o14L("這裡沒有扣款。", "You were not charged here.")] : [o14L("目前的訂單已變更。", "The current order changed."), o14L("如果剛送出付款，請先查詢結果。", "If you just paid, check the result first.")], f: bt("b", "回到選票", "Back to tickets") }
       : why === "expired" ? { nav: o14L("保留時間到了", "Time is up"), ic: "clock", h: o14L("保留時間過了，沒有扣款", "Your hold ended. No charge"), p: [o14L("名額已經放開，票可能還有。", "Your place was released. There may still be tickets."), o14L("請重新選一次。", "Please choose again.")], f: two }
       : { nav: o14L("沒有買到", "Not booked"), ic: "tk", h: o14L("名額沒有了，沒有扣款", "No places left, no charge"), p: [o14L("這次沒有送出刷卡，", "Your card was not charged,"), o14L("也沒有幫你換成別種票。", "and we did not switch your ticket type.")], f: two };
