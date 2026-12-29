@@ -1459,6 +1459,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
             return text;
           }
           if (path !== "/ecpg/pay" && path !== "/ecpay/create") return text;
+          // A creation failure is distinct from a submitted card authorization.
+          // Never display gateway HTML or let it start a payment.
+          if (path === "/ecpay/create" && r.status >= 500) {
+            var reason;
+            try { reason = JSON.parse(text); } catch (ignore) {}
+            if (reason && reason.ok === false && !reason.ecpg && !reason.paid && !reason.threeD &&
+                !reason.error && !n14UnclearPayment(reason) && /忙碌|busy/i.test(reason.message || ""))
+              throw new Error("create_busy");
+            throw new Error("create_gateway");
+          }
           var o = JSON.parse(text);
           if (!o || o.ok !== false || o.error != null && typeof o.error !== "string" ||
               o.ecpg || o.threeD || o.paid && o.error !== "prev_paid") throw new Error("response");
@@ -2200,7 +2210,14 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         try { var tno = (f.querySelector('[name="MerchantTradeNo"]') || {}).value || ""; if (tno) localStorage.setItem("tk:lastorder", JSON.stringify({ no: tno, hold: seatHold(ev), seats: pp ? null : b.seats || null, seatNames: pp ? null : b.seatNames || null, ck: form.getAttribute("data-claim") || "", email: email, evId: b.evId, kind: b.kind, tier: snap ? snap.tier : b.tier || "", tq: snap ? snap.qty : pp ? 1 : tQ(b, (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]), pp: !!(!pp && !mc && b.pp), mc: mc || "", mq: mc ? mQ(ev.id, b) : 0, amt: snap ? snap.amount : (function () { try { var T0 = (ev.tiers || []).filter(function (x) { return x.key === b.tier; })[0]; return T0 ? coTotal(ev, T0, b) : 0; } catch (e) { return 0; } })(), t: Date.now() })); } catch (e) {}   /* B357T：訂單編號＋下單 email，回來時查付款狀態用 */   /* B354T：記下「正在付款」，從綠界回來時（主畫面 App 的綠界頁是另一層）用 */
         if (test14) return n14Hosted(f, b, ev, email, snap, bad, cpb);
         document.body.appendChild(f); pmGo(cpb, function () { f.submit(); });
-      }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; } bad(o14On() && un ? o14L("暫時無法確認上一筆付款。請檢查連線，重試時會先查單。", "Could not confirm the last payment. Check your connection. Retrying checks the previous order first.") : o14On() ? o14L("無法開啟付款頁。請檢查連線後再試。", "Could not open checkout. Check your connection and try again.") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
+      }).catch(function (err) { flightEnd(); if (S.payAtt !== att || test14 && !liveNow()) return; if (test14 && err && err.message === "another_tab") { bad(n14Occupied()); return; }
+        if (test14 && !un && err && /^create_(busy|gateway)$/.test(err.message)) {
+          bad(err.message === "create_busy"
+            ? o14L("後台忙碌中，這次尚未送出刷卡。請稍後再按「保留並填卡」。", "The payment service is busy. No card details were sent this time. Try again shortly.")
+            : o14L("暫時無法開啟付款頁。這次尚未送出刷卡，請稍後再試。", "Checkout is temporarily unavailable. No card details were sent this time. Try again shortly."));
+          return;
+        }
+        bad(o14On() && un ? o14L("暫時無法確認上一筆付款。請檢查連線，重試時會先查單。", "Could not confirm the last payment. Check your connection. Retrying checks the previous order first.") : o14On() ? o14L("無法開啟付款頁。請檢查連線後再試。", "Could not open checkout. Check your connection and try again.") : "付款頁開不起來，請稍後再試"); }).finally(function () { if (gate) gate.settle(); });
   }
   /* B518T（付款檢查 11/12，D2 的前端）：後台 m70 建立付款前先問綠界，上一筆其實已經付成功就回 prev_paid（不建第二筆）。
      這不是失敗：說一句「不用再付一次」，把訂單編號記成那一筆，走跟「回來查到已付款」同一條成功的路 */
@@ -5966,7 +5983,12 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       label = o14L("已售完", "Sold out");
     } else if (st.notOpen) {
       var ready = valid && S.session && n14Details() && b.tSeen && b.tOk;
+      var missing = [];
+      if (!S.session) missing.push(o14L("登入", "sign in"));
+      if (!n14Details()) missing.push(o14L("姓名和手機", "name and phone"));
+      if (!b.tSeen || !b.tOk) missing.push(o14L("同意須知", "accept the rules"));
       note = ready ? o14L("已準備好，開賣時請按下方按鈕", "Ready. Tap below when sales open.") :
+        valid && missing.length ? o14L("還差", "Still needed") + (sxEN() ? " · " : "　") + missing.join(sxEN() ? ", " : "、") :
         saleAt14() ? saleShort(sxEN()) : o14L("開賣時間待公布，可先準備資料", "Sale date coming soon. Prepare your details now.");
       countdown = !!saleAt14(); label = o14L("尚未開賣", "Not on sale yet");
     } else if (!valid) {
