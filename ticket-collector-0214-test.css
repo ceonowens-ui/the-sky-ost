@@ -192,3 +192,8 @@ html.n14-reader #tk-layers .aw-pass .n14-pass.ct14 .ct-stub::after { display:non
   }
   #tk-layers .aw-pass .n14-pass.ct14.is-in .ct-stub .ct-side { grid-row:3; }
 }
+
+/* The legacy large-type spacer belongs to tickets without their own cover. */
+html.n14-reader #tk-layers :is(.tk-sum,.aw-pass) .n14-pass.ct14 .ph.ct-cover {
+  padding:0; background-position:center top;
+}

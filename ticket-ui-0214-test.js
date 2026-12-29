@@ -1424,15 +1424,19 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function n14UnclearPayment(o) {
     return !!(o && (o.pending || o.unknown || o.processing || o.uncertain ||
       /^(pending|processing|unknown|uncertain)$/i.test(o.status || "") ||
+      /^(pending|processing|unknown|uncertain)$/i.test(o.ticket || "") ||
       o.paid === false && (o.ticket === "issued" || o.ticketIds && o.ticketIds.length)));
   }
   function n14PaymentError(status, o) {
     if (!o || o.ok !== false || o.paid != null && o.paid !== false || o.threeD || o.ticket === "issued" ||
-        o.ticketIds && o.ticketIds.length || n14UnclearPayment(o) || n14UnclearPayment(o.order)) return false;
+        o.ticketIds && o.ticketIds.length || n14UnclearPayment(o) || n14UnclearPayment(o.order) ||
+        o.order && (o.order.paid || o.order.ticket === "issued" || o.order.ticketIds && o.order.ticketIds.length)) return false;
     if (status === 409) return typeof o.error === "string" && /^(expired|soldout|dup|replaced)$/.test(o.error);
     if (status === 503) return o.error === "unavailable";
-    return status === 402 && !o.error && typeof o.message === "string" && !!o.message.trim() &&
-      !/確認中|處理中|已付款|已扣款|待確認|待查|尚未確認|查詢|不確定|未知|unknown|pending|processing|uncertain|unconfirmed|already charged|already paid|check (?:your |the )?(?:payment|status)/i.test(o.message);
+    // A 402 alone cannot establish a decline. Keep uncertain replies on the order lookup path.
+    if (status !== 402 || o.error || typeof o.message !== "string" ||
+        /確認中|處理中|已付款|已扣款|待確認|待查|尚未確認|無法確認|未完成|查詢|不確定|未知|unknown|pending|processing|uncertain|unconfirmed|unavailable|not confirmed|cannot confirm|already charged|already paid|check (?:your |the )?(?:payment|status)/i.test(o.message)) return false;
+    return /換(?:一張|張|其他|別張)?(?:信用)?卡|(?:銀行|交易|付款|刷卡|信用卡).{0,10}(?:拒絕|未通過|被拒|未成功|失敗)|(?:try|use) (?:a different|another) card|(?:card|payment|transaction) (?:was |has been |is )?(?:declined|rejected)|(?:bank|issuer) (?:has )?declined/i.test(o.message);
   }
   function n14Request(path, init, ms, said) {
     if (!n14TestApi()) return Promise.reject(new Error("stage_required"));
@@ -1447,6 +1451,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         return r.text().then(function (text) {
           // Never turn a gateway error into a new payment, a bank form or a refund promise.
           if (r.status === 200) {
+            if (path === "/ticket/order" && n14UnclearPayment(JSON.parse(text))) throw new Error("response");
             if (path === "/ecpg/pay") {
               var result = JSON.parse(text);
               if (!result || result.ok !== true) throw new Error("response");
@@ -2216,7 +2221,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function prevPaidTicket(b, j, email, quiet) {
     S.backTok = null; S.coNote = ""; S.paying = null; S.done = null; try { sessionStorage.removeItem("tk225:bf"); } catch (e) {}   /* B638T（票務線查到）：票早就出好了，付款前張數已經把它算進去，會一直等「再多一張」等到 3 分鐘 → 不用張數判斷，照後台說的 */
     try { var l = JSON.parse(localStorage.getItem("tk:lastorder") || "null");
-      if (j.no && (!l || l.no !== j.no)) { l = Object.assign(l && l.evId === b.evId ? l : { evId: b.evId, kind: b.kind, tier: b.tier || "" }, { no: String(j.no), email: email, t: Date.now() }); delete l.ck; localStorage.setItem("tk:lastorder", JSON.stringify(l)); } } catch (e) {}
+      if (j.no && (!l || l.no !== j.no || l.evId !== b.evId || n14Identity(l.email) !== n14Identity(email))) {
+        // The paid order may originate on a different phone with a different selection.
+        // Only the order lookup can supply its tier, quantity and amount.
+        l = { evId: b.evId, kind: b.kind, no: String(j.no), email: email, t: Date.now() };
+        localStorage.setItem("tk:lastorder", JSON.stringify(l));
+      } } catch (e) {}
     if (!quiet) { toast(sxTr(j.message || PREV_PAID_TX)); hap(20); }
     if (S.layers.indexOf("checkout") >= 0) renderLayer("checkout");   // 付款鈕不留在轉圈
     awaitPurchase(b.evId, b.kind);
@@ -2702,6 +2712,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     } catch (e) {}
     return null;
   }
+  function n14ViewedOrder(pin, status) {
+    var tier = pin.tier || status.tier, mine = ticketsFor(pin.evId).filter(function (t) { return !tier || t.tier === tier; });
+    var linked = Array.isArray(status.ticketIds) || mine.some(function (t) {
+      return t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo);
+    });
+    // Use the exact receipt match when the server supplies links. Only older, fully unlinked
+    // responses need the tier-count fallback after a fresh, paid and issued status.
+    if (linked) return n14Purchased(pin, status, null).length > 0;
+    return mine.length >= Number(pin.tq || status.qty || 1);
+  }
   var unT = 0, unTop = "";
   function unLook() {   // 停在看得到結果的頁面 1 秒以上才算看到
     var u = myEmail() && unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || unT && unTop === top || !/^(bought|wallet|pass|done)$/.test(top || "")) return;
@@ -2713,10 +2733,10 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         if (!pin || pin.no !== u.no || !n14CurrentSession() || !n14SameOrder(pin)) return;
         orderStatus(u.evId).then(function (o) {
           if (!same() || !o || !o.paid || !n14CurrentSession() || !n14SameOrder(pin)) return;
-          /* 後台不會說這筆是哪幾張票（重開 App 後對不出來）：畫面已經寫「付款完成，票已開立」，或票夾裡有這種票，就算看到了，可以再買 */
+          /* 確認頁已交代本單結果，或票夾可核對已出票的整筆票，才解除待查。 */
           var given = o.ticket === "issued" && !o.dup && !o.late;
           if (top === "done" ? S.done && S.done.orderNo === u.no && (given ? S.done.pending === "issued" : o.ticket === "failed" && (o.dup || o.late)) :
-              given && !S.stale && ticketsFor(u.evId).filter(function (t) { return !pin.tier || t.tier === pin.tier; }).length >= (Number(pin.tq) || 1)) {
+              given && !S.stale && n14ViewedOrder(pin, o)) {
             drop(); if (o14On()) { S.buy.tOk = false; o14Sync(true); }
           }
         });
@@ -5528,7 +5548,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     /* 選票卡片上的短寫，內容要跟 cmp 一樣 */
     has: { vvip: [["一對一 60\u00a0秒", "1:1 for 60\u00a0sec"], ["看試音", "soundcheck"], ["特卡＋海報", "special card + poster"], ["散場擊掌", "high five"], ["看演出", "the show"], ["大合照", "group photo"]], vip: [["特卡 2\u00a0張", "2 special cards"], ["散場擊掌", "high five"], ["看演出", "the show"], ["大合照", "group photo"]], ga: [["看演出", "the show"], ["大合照", "group photo"]] },
     /* 比較票種那張表：一列一項，1 是有、沒寫是沒有；內容要跟 cmp 一樣 */
-    tab: [["典藏票與黑封", "Keepsake & sleeve", { vvip: 1 }], ["看整場演出", "The full show", { vvip: 1, vip: 1, ga: 1 }], ["一對一", "One-to-one", { vvip: ["60 秒", "60 sec"] }], ["看試音", "Sound\u00adcheck", { vvip: ["最後 10\u00a0分鐘", "last 10\u00a0min"] }], ["特卡", "Special card", { vvip: ["基本款", "standard"], vip: ["2 張", "2 cards"] }], ["海報", "Poster", { vvip: 1 }], ["散場和成晞擊掌", "High five after the show", { vvip: 1, vip: 1 }], ["全場大合照", "Group photo", { vvip: 1, vip: 1, ga: 1 }]],
+    tab: [["典藏票與黑封", "Keepsake & sleeve", { vvip: 1 }], ["看整場演出", "The full show", { vvip: 1, vip: 1, ga: 1 }], ["一對一", "One-to-one", { vvip: ["60 秒含約 10 秒換人", "60 sec incl. ~10 sec for changeover"] }], ["看試音", "Sound\u00adcheck", { vvip: ["最後 10\u00a0分鐘", "last 10\u00a0min"] }], ["特卡", "Special card", { vvip: ["基本款", "standard"], vip: ["2 張", "2 cards"] }], ["海報", "Poster", { vvip: 1 }], ["散場和成晞擊掌", "High five after the show", { vvip: 1, vip: 1 }], ["全場大合照", "Group photo", { vvip: 1, vip: 1, ga: 1 }]],
     mail: "heartbeats0693@gmail.com",
     tbd: { ga: 1 },   /* 張數還沒定的票種（跟購票須知一樣寫「待定」）；CÉON 定了就把那一個拿掉 */
     doors: { vvip: "15:40", vip: "17:00", ga: "17:10" },
@@ -5615,6 +5635,9 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     if (!tier) return;
     var online = !n14EvState() && !laState(ev).soldOut && !laState(ev).notOpen;
     var amount = Number(tier.price), price = Number.isSafeInteger(amount) && amount > 0 ? esc(nt(amount)) : "";
+    var tierSold = !n14EvState() && Number(tierLeft(tier)) === 0;
+    var soldNote = tierSold ? '<p class="ed-availability" role="status">' +
+      o14L("1V1 已售完", "1V1 sold out") + '</p>' : "";
     var printed = {vvip:4880, vip:2880, ga:1480}, date = n14Date(ev);
     var currentArt = date.year === "2027" && date.date === "02.14" && date.time === "17:45" &&
       ev.tiers.length === 3 && Object.keys(printed).every(function (key) {
@@ -5627,14 +5650,14 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       '</button><button type="button" data-ed="digital" aria-pressed="false">' + o14L("三款電子票", "Digital tickets") + '</button></div>' +
       '<section data-view="paper"><div class="ed-media"><img src="' + n14Art('sleeve.webp') + '" width="1200" height="900" alt="' + alt + '">' +
       '<button type="button" class="ed-play"><span aria-hidden="true">▶</span> ' + o14L("播放 6 秒短片", "Play 6s film") + '</button></div>' +
-      '<div class="ed-info"><h3>' + o14L("十瓣金鑽", "Gold Diamond") + '</h3><strong>' + o14L("1V1 席", "1V1") + '　' + price + '</strong></div>' +
+      '<div class="ed-info"><h3>' + o14L("十瓣金鑽", "Gold Diamond") + '</h3><strong>' + o14L("1V1 席", "1V1") + '　' + price + '</strong></div>' + soldNote +
       '<p>' + o14L("每張 1V1 席附一張獨立編號的典藏票與黑色封套。請於 15:40 前報到，現場領取。", "Each 1V1 ticket includes one numbered keepsake in a black sleeve. Check in by 15:40 to collect yours.") + '</p>' +
       '<p class="ed-entry">' + o14L("實體票僅供收藏。入場請出示電子票 QR。", "Show your digital QR for entry. The keepsake is not valid for admission.") + '</p>' +
       '<img loading="lazy" src="' + n14Art("detail.webp") + '" width="1200" height="720" alt="' + o14L("CHANCE 立體金鑽字細節", "Close-up of the faceted CHANCE lettering") + '">' +
       '<p>' + o14L("十片花瓣紀念出道十年。票側的 CHANCE 字樣以金邊勾勒，光線掠過時，切面一一亮起。", "Ten petals mark ten years. Light catches each facet of the gold-edged CHANCE lettering.") + '</p>' +
       '<img loading="lazy" src="' + n14Art("front.webp") + '" width="1800" height="600" alt="' + o14L("典藏票正面", "Keepsake front") + '"><p class="ed-note">' +
       o14L("畫面為設計示意，紙張與加工效果以實品為準。", "Design preview. Paper and finish may vary.") + '</p></section>' +
-      '<section data-view="digital" hidden><p class="ed-entry">' + o14L("每張電子票都有自己的入場 QR。購票後到「我的票」查看，入場時一人一碼。", "Each ticket has its own entry QR in My tickets. Show one code per person.") +
+      '<section data-view="digital" hidden>' + soldNote + '<p class="ed-entry">' + o14L("每張電子票都有自己的入場 QR。購票後到「我的票」查看，入場時一人一碼。", "Each ticket has its own entry QR in My tickets. Show one code per person.") +
       '</p>' + (currentArt ? '<img loading="lazy" src="' + n14Art(sxEN() ? "three-en.webp" : "three.webp") + '" width="1200" height="1260" alt="' + o14L("金鑽、冰銀與玫瑰金三款電子票設計", "Gold diamond, silver and rose gold ticket designs") + '">' : "") +
       '<dl>' + (ev.tiers || []).map(function (t) {
         return '<div><dt>' + esc(o14Name(t)) + '</dt><dd>' + esc(t.key === "vvip" ? o14L("15:40 前報到", "Check in by 15:40") : o14L(c14Doors(t.key) + " 進場", "Doors " + c14Doors(t.key))) + '</dd><dd>' + esc(nt(t.price)) + '</dd></div>';
@@ -5754,7 +5777,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     return options.map(function (o) {
       var t = o.t, s = o.s, on = !!s.cap && b.tier === t.key;
       var time = t.key === "vvip" ? o14L("15:40 前報到", "Arrive before 15:40") : o14L(c14Doors(t.key) + " 進場", "Doors " + c14Doors(t.key));
-      var more = t.key === "vvip" ? o14L("一對一 60 秒、看試音、特卡、海報、散場擊掌", "60 sec one-to-one, soundcheck, special card, poster and high five") :
+      var more = t.key === "vvip" ? o14L("一對一 60 秒（含約 10 秒換人）、看試音、特卡、海報、散場擊掌", "60 sec one-to-one (includes about 10 sec for changeover), soundcheck, special card, poster and high five") :
         t.key === "vip" ? o14L("特卡 2 張、散場擊掌", "2 special cards and high five") : "";
       var note = s.reason || (s.left <= 10 && !laState(ev).notOpen ? o14L("剩 " + s.left + " 張", s.left + " left") : "");
       var price = Number.isSafeInteger(Number(t.price)) && t.price > 0 ? nt(t.price) : "—";
