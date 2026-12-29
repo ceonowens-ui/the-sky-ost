@@ -1306,3 +1306,16 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
   flex:0 0 59%; display:block; aspect-ratio:390/333; background-size:cover; background-position:50% 50%;
   mask-image:linear-gradient(to right,transparent,#000 9%); -webkit-mask-image:linear-gradient(to right,transparent,#000 9%);
 }
+
+/* This notice belongs to the ticket wallet only. It never occupies the QR area. */
+#tk-layers .n14-reconcile {
+  margin:16px 0 22px; padding:17px 18px; text-align:left;
+  color:#fff8e9; background:#1e1a14; border-left:3px solid #dfbc7e;
+  font: 400 17px/1.45 var(--n14-sans, sans-serif); overflow-wrap:anywhere;
+}
+#tk-layers .n14-reconcile strong {font-size:19px;line-height:1.38;color:#ffdfa2}
+#tk-layers .n14-reconcile p {margin:6px 0 11px;color:#f7f0e4;font-size:17px}
+#tk-layers .n14-reconcile button {
+  appearance:none; background:#f1d29b; color:#19130b; min-height:46px; padding:8px 18px;
+  border:0; border-radius:5px; font:600 17px/1.4 var(--n14-sans,sans-serif);
+}
