@@ -28,7 +28,7 @@
     var show = p.time ? '<span>' + html(p.time) + (p.en ? " Show" : " 開演") + '</span>' : '';
     var included = p.k === "vvip" && p.state === "ok" && !p.pending && p.show;
     var keepsake = included ? '<div class="ct-pickup">' +
-      (p.en ? "Collect your keepsake and sleeve at check-in. Show this QR for entry."
+      (p.en ? "Get your collector’s ticket and sleeve at check-in. Show this QR for entry."
         : "報到時領取典藏票與黑封。入場請出示此 QR。") + '</div>' : "";
     var title = p.en ? "CHANCE 10th Anniversary · First Solo Concert" : "CHANCE 出道十年 首場演唱會";
     return '<article class="tk-pass c14-tk n14-pass ct14 t-' + p.k + ' is-' + html(p.state) +

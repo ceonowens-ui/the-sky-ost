@@ -211,9 +211,9 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <script>/* 12/13 測試站：登入入口＋Face ID 的英文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"買過的專輯、票、SIGNAL 會自動打開。":"Albums, tickets and SIGNAL you bought open automatically.","用 Face ID 登入":"Sign in with Face ID","或用 Email 收驗證碼":"Or get a code by email","下次用 Face ID 登入？":"Use Face ID next time?","不用再收驗證碼，看一下手機就登入。":"No more codes. Just look at your phone to sign in.","好":"OK","先不要":"Not now","Face ID 登入":"Face ID sign-in","已開啟，看一下手機就登入":"On. Look at your phone to sign in","還沒開啟":"Not turned on","關掉 Face ID 登入？":"Turn off Face ID sign-in?","之後用 Email 收驗證碼登入。":"You'll sign in with an email code instead.","關掉":"Turn off","Face ID 設定好了":"Face ID is set up","下次打開登入，看一下手機就好。":"Next time, just look at your phone to sign in.","Face ID 沒有設定成功":"Face ID wasn't set up","這次還是用 Email 登入，之後可以在 OWN 再開。":"You're signed in with email. You can turn it on later in OWN.","Face ID 登入已關掉":"Face ID sign-in is off","再按一次「用 Face ID 登入」":"Tap \"Sign in with Face ID\" again","Face ID 沒有成功，請用 Email 收驗證碼":"Face ID didn't work. Get a code by email instead","沒有完成 Face ID，可以再試一次，或用 Email 收驗證碼":"Face ID wasn't finished. Try again or get a code by email","帳號":"Account","登入好了":"You're signed in","開啟後，下次看一下手機就登入。":"Turn it on and next time just look at your phone to sign in.","開啟 Face ID 登入":"Turn on Face ID sign-in"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
-<link id="n14-theme" rel="stylesheet" href="ticket-noir-0214-test.css?v=11g">
+<link id="n14-theme" rel="stylesheet" href="ticket-noir-0214-test.css?v=11h">
 <link rel="stylesheet" href="ticket-collector-0214-test.css?v=5">
-<script defer src="ticket-collector-0214-test.js?v=4"></script>
+<script defer src="ticket-collector-0214-test.js?v=5"></script>
 <style>
 /* This fallback must remain legible even if both ticket resources are offline. */
 #screen-merch #n14-shop-boot {
@@ -15862,7 +15862,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
   var done = false, loading = false, failed = false, pendingTimer = 0, slow = false;
   var direct = /[?&]concert=0214(?:&|$)/.test(location.search) &&
     !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
-  var ticketModule = "ticket-ui-0214-test.js?v=12m";
+  var ticketModule = "ticket-ui-0214-test.js?v=12n";
   var style = document.getElementById("n14-theme");
   function checkStyle() {
     if (!style || style.dataset.retry || getComputedStyle(document.documentElement).getPropertyValue("--n14-black").trim()) return;

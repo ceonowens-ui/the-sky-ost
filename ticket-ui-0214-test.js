@@ -5883,7 +5883,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     /* 選票卡片上的短寫，內容要跟 cmp 一樣 */
     has: { vvip: [["一對一 60\u00a0秒", "1:1 for 60\u00a0sec"], ["看試音", "soundcheck"], ["特卡＋海報", "special card + poster"], ["散場擊掌", "high five"], ["看演出", "the show"], ["大合照", "group photo"]], vip: [["特卡 2\u00a0張", "2 special cards"], ["散場擊掌", "high five"], ["看演出", "the show"], ["大合照", "group photo"]], ga: [["看演出", "the show"], ["大合照", "group photo"]] },
     /* 比較票種那張表：一列一項，1 是有、沒寫是沒有；內容要跟 cmp 一樣 */
-    tab: [["典藏票與黑封", "Keepsake & sleeve", { vvip: 1 }], ["看整場演出", "The full show", { vvip: 1, vip: 1, ga: 1 }], ["一對一", "One-to-one", { vvip: ["60 秒含約 10 秒換人", "60 sec incl. ~10 sec for changeover"] }], ["看試音", "Sound\u00adcheck", { vvip: ["最後 10\u00a0分鐘", "last 10\u00a0min"] }], ["特卡", "Special card", { vvip: ["基本款", "standard"], vip: ["2 張", "2 cards"] }], ["海報", "Poster", { vvip: 1 }], ["散場和成晞擊掌", "High five after the show", { vvip: 1, vip: 1 }], ["全場大合照", "Group photo", { vvip: 1, vip: 1, ga: 1 }]],
+    tab: [["典藏票與黑封", "Collector’s ticket & sleeve", { vvip: 1 }], ["看整場演出", "The full show", { vvip: 1, vip: 1, ga: 1 }], ["一對一", "1V1 time", { vvip: ["60 秒含約 10 秒換人", "60 sec incl. ~10 sec to switch"] }], ["看試音", "Sound check", { vvip: ["最後 10\u00a0分鐘", "last 10\u00a0min"] }], ["特卡", "Special card", { vvip: ["基本款", "Basic"], vip: ["2 張", "2 cards"] }], ["海報", "Poster", { vvip: 1 }], ["散場和成晞擊掌", "High five after the show", { vvip: 1, vip: 1 }], ["全場大合照", "Group photo", { vvip: 1, vip: 1, ga: 1 }]],
     mail: "heartbeats0693@gmail.com",
     tbd: { ga: 1 },   /* 張數還沒定的票種（跟購票須知一樣寫「待定」）；CÉON 定了就把那一個拿掉 */
     doors: { vvip: "15:40", vip: "17:00", ga: "17:10" },
@@ -5982,13 +5982,13 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var alt = o14L("十瓣金鑽典藏票與黑色封套", "Gold collector’s ticket and black sleeve");
     var e = r14Page(o14L("票券預覽", "Ticket preview"),
       '<div class="n14-edition">' +
-      '<div class="ed-tabs"><button type="button" data-ed="paper" aria-pressed="true">' + o14L("1V1 實體票", "1V1 keepsake") +
+      '<div class="ed-tabs"><button type="button" data-ed="paper" aria-pressed="true">' + o14L("1V1 典藏票", "Collector’s ticket") +
       '</button><button type="button" data-ed="digital" aria-pressed="false">' + o14L("三款電子票", "Digital tickets") + '</button></div>' +
       '<section data-view="paper"><div class="ed-media"><img src="' + n14Art('sleeve.webp') + '" width="1200" height="900" alt="' + alt + '">' +
       '<button type="button" class="ed-play"><span aria-hidden="true">▶</span> ' + o14L("播放 6 秒短片", "Play 6s film") + '</button></div>' +
       '<div class="ed-info"><h3>' + o14L("十瓣金鑽", "Gold Diamond") + '</h3><strong>' + o14L("1V1 席", "1V1") + '　' + price + '</strong></div>' + soldNote +
       '<p>' + o14L("每張 1V1 席附一張獨立編號的典藏票與黑色封套。請於 15:40 前報到，現場領取。", "Each 1V1 ticket includes one numbered collector’s ticket in a black sleeve. Check in by 15:40 to collect yours.") + '</p>' +
-      '<p class="ed-entry">' + o14L("實體票僅供收藏。入場請出示電子票 QR。", "Show your digital QR for entry. The physical ticket is for collection only.") + '</p>' +
+      '<p class="ed-entry">' + o14L("典藏票僅供收藏。入場請出示電子票 QR。", "Show your digital QR for entry. The collector’s ticket is a souvenir.") + '</p>' +
       '<img loading="lazy" src="' + n14Art("detail.webp") + '" width="1200" height="720" alt="' + o14L("CHANCE 立體金鑽字細節", "Close-up of the faceted CHANCE lettering") + '">' +
       '<p>' + o14L("十片花瓣紀念出道十年。票側的 CHANCE 字樣以金邊勾勒，光線掠過時，切面一一亮起。", "Ten petals mark ten years. Light catches each facet of the gold-edged CHANCE lettering.") + '</p>' +
       '<img loading="lazy" src="' + n14Art("front.webp") + '" width="1800" height="600" alt="' + o14L("典藏票正面", "Collector’s ticket front") + '"><p class="ed-note">' +
@@ -6539,13 +6539,13 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var ev = buyEvent((S.buy || {}).evId) || buyEv(); if (!ev || !o14On() || o14Busy()) return; o14Css(); r14Css();
     var ts = ev.tiers || [], cell = function (v) { return v === 1 ? '<td><i class="y" role="img" aria-label="' + o14L("有", "Yes") + '">✓</i></td>' : v ? '<td>' + esc(o14L(v[0], v[1])) + '</td>' : '<td><i class="n" role="img" aria-label="' + o14L("沒有", "No") + '">—</i></td>'; };
     var row = function (h, g) { return '<tr><th scope="row">' + esc(h) + '</th>' + ts.map(g).join("") + '</tr>'; };
-    var e = r14Page(o14L("比較票種", "Compare tickets"), '<table class="c14-cmp"><thead><tr><th scope="col" class="n14-unit">' + o14L("票價", "Price") + '<span>NT$</span></th>' + ts.map(function (t) { return '<th scope="col"><b>' + esc(o14Name(t).replace(/ Standing$/, "")) + '</b><span>' + nt(t.price).replace(/^NT\$\s*/, "") + '</span></th>'; }).join("") + '</tr></thead><tbody>' +
+    var e = r14Page(o14L("比較票種", "Compare tickets"), '<table class="c14-cmp" lang="' + (sxEN() ? "en" : "zh-Hant") + '"><thead><tr><th scope="col" class="n14-unit">' + o14L("票價", "Price") + '<span>NT$</span></th>' + ts.map(function (t) { return '<th scope="col"><b>' + esc(o14Name(t).replace(/ Standing$/, "")) + '</b><span>' + nt(t.price).replace(/^NT\$\s*/, "") + '</span></th>'; }).join("") + '</tr></thead><tbody>' +
       row(o14L("到場", "Arrival"), function (t) { return '<td>' + esc(t.key === "vvip" ? o14L("15:40 前報到", "by 15:40") : c14Doors(t.key)) + '</td>'; }) +
-      row(o14L("站的位置", "Where you stand"), function (t) { return '<td>' + esc(o14Spot(t.key)) + '</td>'; }) +
+      row(o14L("站的位置", "Position"), function (t) { return '<td>' + esc(o14L(o14Spot(t.key), ({ vvip: "By stage", vip: "Front", ga: "Back" })[t.key] || o14Spot(t.key))) + '</td>'; }) +
       C14.tab.map(function (r) { return row(o14L(r[0], r[1]), function (t) { return cell(r[2][t.key]); }); }).join("") +
       row(o14L("總名額", "Capacity"), function (t) { return '<td>' + esc(C14.tbd[t.key] ? o14L("待定", "TBA") : o14L(t.cap + " 張", String(t.cap))) + '</td>'; }) +
       '<tr class="pk"><th scope="row">' + o14L("選這一種", "Choose") + '</th>' + ts.map(function (t) { var no = n14Supply(ev, t).short; return '<td><button type="button" data-k="' + esc(t.key) + '" aria-label="' + esc(no || o14L("選", "Choose ") + o14Name(t)) + '"' + (no ? ' disabled' : '') + '>' + (no || o14L("選擇", "Choose")) + '</button></td>'; }).join("") + '</tr></tbody></table>' +
-      '<p class="c14-cn">' + o14L("一對一 15:50 開始，可以和成晞拍照、簽名、聊天、握手。每人 60 秒，含換人約 10 秒。", "One-to-one starts at 15:50: photo, autograph, chat or handshake with Chance. 60 seconds each, including about 10 to change over.") + '</p><p class="c14-cn">' + o14L("全場站立，不選位，同一區先到先站。", "All standing, no seats. First come, first served in each area.") + '</p>',
+      '<p class="c14-cn">' + o14L("一對一 15:50 開始，可以和成晞拍照、簽名、聊天、握手。每人 60 秒，含換人約 10 秒。", "1V1 sessions start at 15:50. Take a photo, get an autograph, chat or shake hands with Chance. Each turn lasts 60 seconds, including about 10 seconds for the changeover.") + '</p><p class="c14-cn">' + o14L("全場站立，不選位，同一區先到先站。", "All standing, no seats. First come, first served in each area.") + '</p>',
       '<button type="button" class="go" data-r14>' + o14L("回到選票", "Back to tickets") + '</button>');
     e.addEventListener("click", function (v) { var k = v.target.closest("[data-k]"); if (!k || k.disabled) return; o14Tap(k.getAttribute("data-k")); r14Shut(); });
   }

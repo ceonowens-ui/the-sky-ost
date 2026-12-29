@@ -885,6 +885,13 @@ html:has(#tk-test-banner) #tk-layers .tk-sum:has(.n14-receipt) {
 }
 #r14 .c14-cmp .n14-unit { text-align:left; font:500 16px/1.35 var(--n14-sans); }
 #r14 .c14-cmp .n14-unit span { display:block; }
+/* Keep the English benefit names intact without shrinking the three price columns. */
+#r14 .c14-cmp[lang="en"] .n14-unit { width:30%; }
+#r14 .c14-cmp[lang="en"] th[scope="row"] { font-size:16px; line-height:1.35; letter-spacing:-.012em; }
+@media (max-width:380px) {
+  #r14 .c14-cmp[lang="en"] button { font-size:16px; padding-inline:0; letter-spacing:-.02em; }
+  #r14 .c14-cmp[lang="en"] td { letter-spacing:-.012em; }
+}
 #r14 .c14-cmp th[scope="col"]:not(.n14-unit) span { letter-spacing:0; }
 #screen-merch #sv3-mine { scroll-margin-block-start: calc(env(safe-area-inset-top, 0px) + 54px); }
 #tk-layers .n14-receipt #tk-sum-h { letter-spacing: .02em; }
