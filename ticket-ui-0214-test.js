@@ -418,7 +418,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
       var mask = document.querySelector(".ecpg-mask"); if (mask) mask.remove();
     }
     if (qrIsOpen()) qrClose(true);
-    clearTimeout(unT); unT = 0;
+    clearTimeout(unT); unT = 0; n14ReceiptReview = null;
     payCover(false); p14Off(); p14QuitOff(); r14Shut();
     closeSheet(); sumStop(); ecpgBannerOff();
     while (S.layers.length && /^(pass|wallet|bought|done|v2qr|mcode)$/.test(S.layers[S.layers.length - 1])) popLayer(true);
@@ -2405,26 +2405,22 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         snapshot.at > Date.now() || Date.now() - snapshot.at >= 3 * 3600e3) return null;
     return snapshot.ids;
   }
+  /* A paid/issued reply proves the state of an order. Only ticketIds or an
+     exact order reference on EACH pass can put its QR on this receipt. */
   function n14Purchased(lo, status, prior) {
     if (!n14SameOrder(lo) || !status || status.late || status.dup || status.paid !== true || status.ticket !== "issued" || S.stale) return [];
     var qty = Number(lo.tq || status.qty || 1), links = Array.isArray(status.ticketIds) ? status.ticketIds : null;
-    if (!Number.isSafeInteger(qty) || qty < 1 || links && (links.length !== qty || new Set(links).size !== qty)) return [];
+    if (!Number.isSafeInteger(qty) || qty < 1 || status.ticketIds != null && !links ||
+        links && (links.length !== qty || new Set(links).size !== qty ||
+        !links.every(function (id) { return typeof id === "string" && !!id.trim(); }))) return [];
     var mine = ticketsFor(lo.evId).filter(function (t) {
-      if (!t.id || !n14HasCode(t) || t.expired || t.transferPending || t.status !== "valid" || t.buy && t.buy.given || lo.tier && t.tier !== lo.tier || Array.isArray(prior) && prior.indexOf(t.id) >= 0) return false;
+      if (!t.id || !n14HasCode(t) || t.expired || t.transferPending || t._out || t.status !== "valid" ||
+          t.buy === null || t.buy && t.buy.given || lo.tier && t.tier !== lo.tier || Array.isArray(prior) && prior.indexOf(t.id) >= 0) return false;
       var refs = [t.orderNo, t.tradeNo, t.buy && t.buy.orderNo, t.buy && t.buy.tradeNo].filter(Boolean);
       if (refs.some(function (ref) { return ref !== lo.no; })) return false;
-      if (links && links.indexOf(t.id) < 0) return false;
-      if (refs.length || links) return true;
-      /* Older responses do not link a ticket number. Only use an order-bound
-         pre-payment snapshot, a known timestamp and an exact new batch. */
-      var at = Date.parse(t.issuedAt);
-      return Array.isArray(prior) && Number.isFinite(at) && at >= Number(lo.t) - 60000 && at <= Date.now() + 60000;
+      return links ? links.indexOf(t.id) >= 0 : refs.length > 0;
     });
-    var linked = mine.filter(function (t) { return links || t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo); });
-    // When the feed supplies references for part of a batch, wait for the rest.
-    // A second newly added, unlinked ticket could be a separate purchase.
-    if (linked.length) mine = linked;
-    if (mine.length !== qty || new Set(mine.map(function (t) { return t.qr; })).size !== qty) return [];
+    if (mine.length !== qty || new Set(mine.map(function (t) { return t.qr.trim(); })).size !== qty) return [];
     var ids = mine.map(function (t) { return t.id; });
     return new Set(ids).size === qty ? ids : [];
   }
@@ -2483,6 +2479,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     /* The payment is confirmed, even if the ticket feed is behind.
        Keep the link to the wallet instead of guessing which QR to show. */
     if (tries >= 2) {
+      dn.n14WalletOnly = !!(fresh && os.ticketIds == null && ticketsFor(pin.evId).some(function(t) {
+        return t.tier === pin.tier && !t.orderNo && !t.tradeNo && !(t.buy && (t.buy.orderNo || t.buy.tradeNo)) &&
+          !t._out && !t.expired && !t.transferPending && t.status === "valid" && n14HasCode(t) &&
+          t.buy !== null && !(t.buy && t.buy.given) && (!prior || prior.indexOf(t.id) < 0);
+      }));
+      if (dn.n14WalletOnly) n14RecordReview(pin,os,null);
       dn.pending = "issued"; n14FollowOrder(dn);
       renderLayer("done"); return true;
     }
@@ -2671,7 +2673,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var mine = ticketsFor(d.evId), rec = sumRec(d), ids = rec && rec.ticketIds;
     if (d.n14Ids) return mine.filter(function (t) {
       if (d.n14Ids.indexOf(t.id) < 0 || !n14HasCode(t) || t.expired || t.transferPending ||
-          t.status !== "valid" || t.buy && t.buy.given || d.n14Tier && t.tier !== d.n14Tier) return false;
+          t.status !== "valid" || t.buy === null || t.buy && t.buy.given || d.n14Tier && t.tier !== d.n14Tier) return false;
       return [t.orderNo, t.tradeNo, t.buy && t.buy.orderNo, t.buy && t.buy.tradeNo].every(function (v) { return !v || v === d.n14OrderNo; });
     }).sort(seatCmp);
     if (ids && ids.length) { var by = mine.filter(function (t) { return ids.indexOf(t.id) >= 0; }); if (by.length) return by.sort(seatCmp); }
@@ -2869,26 +2871,81 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     return null;
   }
   function n14ViewedOrder(pin, status) {
-    // Use the same evidence at bank return and in the wallet. A pass already in
-    // the account before this order must never dismiss its pending check.
-    if (pin.n14Batch) return n14Purchased(pin, status, n14BeforeBatch(pin, pin.evId)).length > 0;
-    var tier = pin.tier || status.tier, mine = ticketsFor(pin.evId).filter(function (t) {
-      return (!tier || t.tier === tier) && t.status === 'valid' && !t.expired && !t.transferPending &&
-        !(t.buy && t.buy.given) && !!t.id && n14HasCode(t);
+    return n14Purchased(pin, status, n14BeforeBatch(pin,pin.evId)).length > 0;
+  }
+  /* The older service confirms payment and issuance but does not return
+     ticketIds. Never pick an admission code from timestamps, URL flags or
+     the number of passes. The buyer can review their wallet individually.
+     This in-memory check only permits a local acknowledgement after viewing
+     the entire group. It cannot create, redeem or tie a ticket to an order. */
+  var n14ReceiptReview = null;
+  function n14UnlinkedGroup(pin, status) {
+    if (!status || status.paid !== true || status.ticket !== "issued" || status.dup || status.late ||
+        status.ticketIds != null || !n14SameOrder(pin) || !pin.tier || S.stale) return null;
+    var before = n14BeforeBatch(pin,pin.evId), qty = Number(pin.tq);
+    if (!before || !Number.isSafeInteger(qty) || qty < 1 || qty > 5) return null;
+    var group = ticketsFor(pin.evId).filter(function (t) {
+      return t.tier === pin.tier && before.indexOf(t.id) < 0 && t.buy !== null && !(t.buy && t.buy.given);
     });
-    var linked = Array.isArray(status.ticketIds) || mine.some(function (t) {
-      return t.orderNo || t.tradeNo || t.buy && (t.buy.orderNo || t.buy.tradeNo);
-    });
-    // Use the exact receipt match when the server supplies links. Only older, fully unlinked
-    // responses need the tier-count fallback after a fresh, paid and issued status.
-    if (linked) return n14Purchased(pin, status, null).length > 0;
-    return mine.length === Number(pin.tq || status.qty || 1) &&
-      new Set(mine.map(function(t) { return t.id; })).size === mine.length &&
-      new Set(mine.map(function(t) { return t.qr; })).size === mine.length;
+    if (group.length !== qty) return null;
+    var parts = new Set(), keys = new Set(), stamp;
+    for (var i = 0; i < group.length; i++) {
+      var t = group[i], b = t.buy, a = t.agree && t.agree.at;
+      // No order identifier here. Reject incompatible tickets, never infer a link
+      // from a matching price or clock. Leave the ticket itself accessible.
+      var issued = Date.parse(t.issuedAt), unit = b && n14Count(b.price);
+      if (!Number.isFinite(issued) || issued < pin.n14Batch.at - 60000 || issued > Date.now() + 60000 ||
+          !unit || unit * qty !== n14Count(pin.amt) || !a || !t.id || !n14HasCode(t) || t.status !== "valid" || t.expired || t.transferPending || t._out ||
+          t.orderNo || t.tradeNo || b.orderNo || b.tradeNo || Number(b.of) !== qty ||
+          !Number.isInteger(Number(b.n)) || b.n < 1 || b.n > qty || (i && a !== stamp)) return null;
+      stamp = a; parts.add(Number(b.n)); keys.add(t.id);
+    }
+    if (parts.size !== qty || keys.size !== qty || new Set(group.map(function (t) { return t.qr.trim(); })).size !== qty) return null;
+    return { ids:Array.from(keys), signature:JSON.stringify([stamp,group.map(function(t) { return JSON.stringify([t.id,t.ver,t.issuedAt,t.buy.n,t.buy.price]); }).sort()]) };
+  }
+  function n14ReviewFor(pin, status) {
+    var g = n14UnlinkedGroup(pin,status);
+    if (!g || !n14ReceiptReview || n14ReceiptReview.no !== pin.no || n14ReceiptReview.account !== n14Reads.account || n14ReceiptReview.signature !== g.signature) return null;
+    return n14ReceiptReview;
+  }
+  function n14RecordReview(pin, status, selected) {
+    var g = n14UnlinkedGroup(pin,status);
+    if (!g || !n14CurrentSession()) return;
+    var note = n14ReviewFor(pin,status);
+    if (!note) note = n14ReceiptReview = { no:pin.no, account:n14Reads.account, signature:g.signature, seen:new Set(), status:{paid:true, ticket:"issued"} };
+    if (!selected || selected !== S.sel || g.ids.indexOf(selected) < 0 || S.layers[S.layers.length-1] !== "pass") return;
+    var c = document.querySelector('.tk-layer[data-layer="pass"] .aw-pass canvas[data-v2]');
+    if (c && c.offsetWidth && c.getAttribute("data-v2") === selected) note.seen.add(selected);
+  }
+  function n14ConfirmReceived(button) {
+    var d = n14WalletDelivery(), note = d && n14ReceiptReview && n14ReviewFor(d.pin,n14ReceiptReview.status);
+    if (!note || note.busy || !button || !button.isConnected || !d.u.confirmed ||
+        note.seen.size !== Number(d.pin.tq) || S.layers[S.layers.length-1] !== "wallet") return;
+    note.busy = true; button.disabled = true;
+    function active() {
+      var current = n14WalletDelivery();
+      return current && current.pin.no === d.pin.no && n14ReceiptReview === note && note.account === n14Reads.account &&
+        !document.hidden && S.layers[S.layers.length-1] === "wallet" && n14CurrentSession();
+    }
+    function failed() {
+      if (active()) {
+        toast(o14L("暫時無法核對，請更新進度。請勿再付。","Can’t verify this yet. Refresh the status. Do not pay again."));
+        renderLayer("wallet");
+      }
+    }
+    Promise.all([orderStatus(d.pin.evId,5000),loadMine(true,true)]).then(function (result) {
+      if (!active()) return;
+      var os = result[0];
+      if (result[1] !== true || S.stale || !os || !n14AcceptStatus(os,d.pin) ||
+          !(n14ViewedOrder(d.pin,os) || n14ReviewFor(d.pin,os) === note)) return failed();
+      n14ClearSent(d.pin.no); n14ReceiptReview = null;
+      renderLayer("wallet"); if (o14On()) { S.buy.tOk = false; o14Sync(true); }
+    },failed).then(function () { note.busy = false; if (button.isConnected) button.disabled = false; });
   }
   var unT = 0, unTop = "";
   function unLook() {   // 停在看得到結果的頁面 1 秒以上才算看到
-    var u = myEmail() && unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || unT && unTop === top || !/^(bought|wallet|pass|done)$/.test(top || "")) return;
+    var u = myEmail() && unGet(myEmail()), top = S.layers[S.layers.length - 1]; if (!u || C.demo || unT && unTop === top && top !== "pass" || !/^(bought|wallet|pass|done)$/.test(top || "")) return;
+    var selected = top === "pass" ? S.sel : null;
     clearTimeout(unT); unTop = top; unT = setTimeout(function () {   /* 確認頁還在數的時候換成成功頁：重新數，不然成功頁永遠不算看到，再買一張會被擋 */
       unT = 0; var same = function () { return !document.hidden && S.layers[S.layers.length - 1] === top; }, drop = function () { if ((unGet() || {}).no === u.no) lsSet("tk:unseen", null); };
       if (!same()) return; if (top === "bought") { if (S.sum && S.sum.evId === u.evId && S.sum.no === u.no) drop(); return; }
@@ -2899,6 +2956,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           if (!same() || !o || !o.paid || !n14CurrentSession() || !n14SameOrder(pin)) return;
           /* 付款成功不等於 QR 到齊。只在已交代退款或整筆票都能核對後解除待查。 */
           var given = o.ticket === "issued" && !o.dup && !o.late;
+          if (given && !S.stale && selected) n14RecordReview(pin,o,selected);
           if (top === "done" ? S.done && S.done.orderNo === u.no && o.ticket === "failed" && (o.dup || o.late) :
               given && !S.stale && n14ViewedOrder(pin, o)) {
             drop(); if (top === "wallet" && !S.walletMerch) renderLayer("wallet");
@@ -3934,7 +3992,7 @@ function coverClockKey() {
     if (name === "wallet") S.walletMerch = !!opts.merch;
     if (name === "mcode") S.mcode = opts.no;
     if (name === "v2qr") S.v2z = opts.id;
-    if (name === "pass") { ++n14PassStep; S.sel = opts.sel || S.sel; }
+    if (name === "pass") { ++n14PassStep; S.sel = opts.sel || S.sel; n14DeliveryWatch = null; }
     if (name === "detail") S.detail = opts.key;
     if (S.layers.indexOf(name) >= 0) { renderLayer(name); var at = S.layers.indexOf(name) + 1; if (opts.front && at < S.layers.length) { S.navTo = at; try { history.go(at - S.layers.length); } catch (e) {} } return; }   /* B638T：我的票的「去購票」：下面已經有購票頁 → 退回那一頁（以前按了沒反應） */
     if (!S.layers.length) { try { var scm = document.getElementById("screen-merch"); S.shopScroll = { el: scm ? scm.scrollTop : 0, win: window.scrollY || 0 }; } catch (e) {} }   // B415T：記住 SHOP 捲到哪
@@ -4026,6 +4084,17 @@ function coverClockKey() {
     if (name === "dcl") document.body.classList.remove("dcl-open");   /* B309T */
     if (name === "cxl") document.body.classList.remove("cxl-open");
     var el = layerEl(name); if (el) { if (instant) el.remove(); else { el.classList.remove("in"); el.classList.add("out"); if (el.hasAttribute("data-n14-layer")) el.inert = true; setTimeout(function () { el.remove(); }, el.hasAttribute("data-n14-layer") ? 238 : 440); } } n14RestoreFocus(el);
+    if (name === "pass" && newTop && S.layers[S.layers.length-1] === "wallet" && !S.walletMerch && n14WalletDelivery()) {
+      var panel = n14ReceiptReview && n14ReceiptReview.seen.size && newTop.querySelector(".n14-reconcile");
+      if (panel) {
+        panel.outerHTML = n14DeliveryHTML();
+        var acknowledge = newTop.querySelector('[data-act="n14-confirm-received"]');
+        if (acknowledge) requestAnimationFrame(function () {
+          if (acknowledge.isConnected && S.layers[S.layers.length-1] === "wallet") newTop.scrollTop = 0;
+        });
+      }
+      n14FollowDelivery();
+    }
     if (name === "done" && o14Top()) o14Sync(true);
     if (!S.layers.length) { document.body.classList.remove("tk-open"); render(); restoreShopScroll(); }
   }
@@ -4402,6 +4471,15 @@ function coverClockKey() {
       });
       if (seen.size && seen.size < need) missing = need - seen.size;
     }
+    var review = u.confirmed && n14ReceiptReview && n14ReviewFor(pin,n14ReceiptReview.status);
+    if (review) {
+      var checked = review.seen.size === need, tier = r14Tn(pin.tier, ({ vvip:"1V1 席", vip:"前區", ga:"後區" })[pin.tier]);
+      var label = checked ? o14L("我已核對，票已收齊", "I received all my tickets") : o14L("更新進度", "Check status");
+      var note = checked ? o14L("確認收齊再點下方按鈕。這不會核銷入場。", "Confirm only if you have all your tickets. This does not check you in.") :
+        o14L("請打開票券，逐張核對入場 QR。請勿重複付款。","Open each ticket and check its QR. Do not pay again.");
+      return '<section class="n14-reconcile" role="status"><strong>' + esc(o14L("已付款 · ", "Paid · ") + tier + " × " + need) +
+        '</strong><p>' + esc(note) + '</p><button type="button" data-act="' + (checked ? "n14-confirm-received" : "n14-reconcile-check") + '">' + esc(label) + '</button></section>';
+    }
     var heading = u.confirmed ? o14L("已收到付款，票券正在送達", "Payment received. Tickets on the way") :
       o14L("正在確認上筆付款", "Checking your last payment");
     var note = missing ? o14L("還有 " + missing + " 張票正在送達，請勿重複購買。",
@@ -4432,6 +4510,8 @@ function coverClockKey() {
           if (os.payFailed && !os.paid || os.paid && (os.dup || os.late)) {
             finish(); n14CheckSent(d.pin.evId); return;
           }
+          if (n14ReceiptReview && n14ReceiptReview.no === d.pin.no && !n14ReviewFor(d.pin,os)) n14ReceiptReview = null;
+          if (fresh && os.paid && os.ticket === "issued") n14RecordReview(d.pin,os,null);
           if (fresh && os.paid && os.ticket === "issued" && n14ViewedOrder(d.pin,os)) {
             n14ClearSent(job.no); finish(); renderLayer("wallet"); return;
           }
@@ -6965,8 +7045,11 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
       return p14HTML(o);
     }
     if (dn.pending === "issued" && os && os.paid) {
-      o.h = o14L("付款成功，票券正在送達", "Paid. Tickets on the way");
-      o.p = [o14L("可到「我的票」查看進度，或在這裡更新。", "Track delivery in My tickets or refresh here."), o14L("不用重新付款。", "No need to pay again.")];
+      var walletOnly = dn.n14WalletOnly && !os.dup && !os.late && os.ticket === "issued";
+      if (walletOnly) o.ic = "ok";
+      o.h = walletOnly ? o14L("付款完成，票券已發出", "Paid. Tickets issued") : o14L("付款成功，票券正在送達", "Paid. Tickets on the way");
+      o.p = [walletOnly ? o14L("請在「我的票」核對票種、張數與入場 QR。", "Check your ticket type, quantity and entry QR in My tickets.") :
+        o14L("可到「我的票」查看進度，或在這裡更新。", "Track delivery in My tickets or refresh here."), o14L("不用重新付款。", "No need to pay again.")];
       o.f = '<button type="button" class="go" data-act="done-wallet">' + o14L("查看我的票", "My tickets") + '</button><button type="button" class="go l" data-act="done-repoll">' + o14L("更新票券", "Refresh tickets") + '</button>';
       return p14HTML(o);
     }
@@ -8713,6 +8796,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "co-m") return coMToggle(b.getAttribute("data-k"));
     if (act === "m-open") { e.stopPropagation(); if (S.mx) S.mx.only = null; return mOpen(b.getAttribute("data-ev")); }
     if (act === "m-open-k") { e.stopPropagation(); var mev = b.getAttribute("data-ev"), mk = b.getAttribute("data-k"); mOpen(mev); if (S.mx && S.mx.evId === mev && !mOwned(mev, mk)) { if (S.mx.only !== mk) S.mx.mq = 1; ["b", "h", "s"].forEach(function (x) { S.mx["m" + x] = x === mk; }); S.mx.only = mk; S.mx.err = ""; S.mx.bad = ""; mSheet(); } return; }   // B380T：換商品時數量回到 1，不帶上一個商品的數量   // B361T：SHOP 點哪個周邊就先選好哪個；B379T：購買頁只顯示這一個（組合已含海報組，不再並列）
+    if (act === "n14-confirm-received") return n14ConfirmReceived(b);
     if (act === "n14-reconcile-check") { var d = n14WalletDelivery(); return d ? n14CheckSent(d.pin.evId) : renderLayer("wallet"); }
     if (act === "done-wallet") return landOn(function () { S.tab = "up"; openLayer("wallet"); });
     if (act === "done-close") return landOn(function () {});
