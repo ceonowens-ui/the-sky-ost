@@ -6774,6 +6774,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
         s <= 120 ? o14L("保留時間即將結束", "Your hold ends soon") :
         o14L("名額保留到 " + hm(new Date(end).toISOString()), "Held until " + hm(new Date(end).toISOString()) + " (Taipei time)");
       var y = s ? ("0" + Math.floor(s / 60)).slice(-2) + ":" + ("0" + s % 60).slice(-2) : "";
+      safe.classList.toggle("compact", !!s && !sh.__busy && !pay.classList.contains("pm-busy"));
       if (sh.__seal) sh.__seal.tick(!s, sh.__busy || pay.classList.contains("pm-busy"));
       if (sh.__busy || pay.classList.contains("pm-busy")) {
         x = o14L("正在處理付款", "Processing payment"); y = "";
@@ -6783,7 +6784,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
         if (!sh.__seal && pay.firstElementChild && pay.firstElementChild.textContent !== label) pay.firstElementChild.textContent = label;
         pay.classList.toggle("n14-renew", !s);
         if (!s) sfx(o14L("將先確認是否還有名額。", "We will check availability again."), o14L("有名額才會送出付款。", "Payment proceeds only if available."));
-        else sfx(o14L("請在倒數結束前完成付款。", "Pay before the timer ends."), o14L("卡號交由綠界處理。", "ECPay handles your card details."));
+        else sfx(o14L("請在倒數結束前完成付款。", "Pay before the timer ends."), o14L("卡號由綠界處理", "Card via ECPay"));
       }
       if (t.textContent !== x) t.textContent = x;
       if (n.textContent !== y) n.textContent = y;

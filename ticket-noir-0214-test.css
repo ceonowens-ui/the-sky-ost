@@ -180,7 +180,7 @@ body:has(#screen-merch.active .sv14, .c14h, .o14, .c14-tk, .ecpg-14) #tk-test-re
   #screen-merch .sv14 #sv3-tickets .sv3-block-h { margin-bottom: 6px; }
   #screen-merch .sv14 #sv3-tickets .n14-action { min-height: 49px; }
 }
-@media (max-height:560px) {
+@media (max-height:525px) {
   #tk-layers .n14-detail .c14-pic { min-height: 226px; }
   #tk-layers .n14-detail .c14-top { position: static; flex: none; padding: calc(47px + var(--st)) 12px 0; }
   #tk-layers .n14-detail .c14-tx { margin-top: 8px; }
@@ -1320,4 +1320,23 @@ html.n14-reader #screen-merch .sv14 #sv3-mine .sv3-mine-all {
 #tk-layers .n14-reconcile button {
   appearance:none; background:#f1d29b; color:#19130b; min-height:46px; padding:8px 18px;
   border:0; border-radius:5px; font:600 17px/1.4 var(--n14-sans,sans-serif);
+}
+
+/* Reserve the playing/paused dock in SHOP without hiding pause or shifting
+   the nav. Use the actual safe areas on both standalone and browser screens. */
+@media (orientation:portrait) {
+  body.has-mini #screen-merch .sv14 #sv3-tickets .n14-portrait {
+    margin-bottom:-16px;
+    height:clamp(138px,calc(100svh - 328px - var(--dock-mini-h,60px) - var(--safe) - var(--extra) - var(--timer)),604px);
+    height:clamp(138px,calc(100cqh - 328px - var(--dock-mini-h,60px) - var(--safe) - var(--extra) - var(--timer)),604px);
+  }
+}
+@media (max-height:640px) and (min-height:526px) and (orientation:portrait) {
+  html:not(.n14-reader) #tk-layers .n14-detail .c14-pic {min-height:144px;margin-top:calc(46px + var(--st))}
+  html:not(.n14-reader) #tk-layers .n14-detail .c14-ft {padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+  html:not(.n14-reader) #tk-layers .n14-detail .c14-tx {margin-block:4px 6px;}
+}
+
+@media(max-height:630px) and (orientation:portrait) {
+  body.has-mini #screen-merch .sv14 #sv3-tickets .n14-portrait { margin-top:-26px; }
 }

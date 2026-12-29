@@ -388,3 +388,28 @@ html.n14-reader :is(#screen-merch,#tk-layers .o14,#tk-layers .n14-detail,#ecpg-s
   .s14-sleeve,#ecpg-sheet .s14-pay .s14-art:after {display:none}
   #tk-layers .tk-sum .ct14 .ct-cover.s14-issuing > * {animation:none!important}
 }
+
+/* Short Safari viewports. Keep the secure fields in document flow.
+   Only remove repetition in the normal state, never hide a payment warning. */
+@media (max-height:740px) and (orientation:portrait) {
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14:not(.n14-typing) {
+    max-height:calc(100dvh - env(safe-area-inset-top,0px));padding:4px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  }
+  body #ecpg-sheet.ecpg-14 .ecpg-sum {margin:3px 0 0}
+  body #ecpg-sheet.ecpg-14 .p14-sum {padding:5px 10px;border-radius:9px}
+  body #ecpg-sheet.ecpg-14 .p14-sum p {font-size:16px;line-height:1.22}
+  body #ecpg-sheet.ecpg-14 .p14-sum b {font-size:16px;line-height:1.25}
+  body #ecpg-sheet.ecpg-14 .p14-sum strong {font-size:20px;line-height:1.22}
+  body #ecpg-sheet.ecpg-14 .ecpg-box {margin:2px 0}
+  body #ecpg-sheet.ecpg-14 .p14-hold {padding:5px 9px;margin:2px 0 3px;gap:7px; border-radius:8px}
+  body #ecpg-sheet.ecpg-14 .ecpg-safe {font-size:16px;line-height:1.3;margin:5px 0}
+  body #ecpg-sheet.ecpg-14 .s14-options {margin-bottom:1px}
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14 .ecpg-pay.s14-pay:not(.pm-busy) {min-height:76px; padding-block:4px 5px;}
+  html:not(.n14-reader) #ecpg-sheet.ecpg-14 .s14-pay .s14-art {--diam:50px}
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14:has(.s14-mode) .ecpg-safe.compact {
+    float:left;max-width:53%;margin:11px 0 5px; text-align:left;
+  }
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14:has(.s14-mode) .ecpg-safe.compact > span:first-child {display:none}
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14 .s14-pay {clear:both}
+  html:not(.n14-reader) body #ecpg-sheet.ecpg-14:has(.s14-feedback:not(:empty)) .ecpg-safe.compact {float:none;max-width:none}
+}
