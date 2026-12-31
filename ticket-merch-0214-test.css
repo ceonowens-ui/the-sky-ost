@@ -1,0 +1,81 @@
+/* 2/14 演唱會周邊：SHOP 首頁的一區＋商品頁。顏色、字體沿用 ticket-noir-0214-test.css 的 --n14-*。最小的字 16px。 */
+#screen-merch .sv14 .wm14 { margin: 34px 0 40px; }
+#screen-merch .sv14 .wm14-hero { margin: 0 calc(-1 * var(--gut)); overflow: hidden; }
+#screen-merch .sv14 .wm14-hero img {
+  display: block; width: 100%; height: auto; aspect-ratio: 1.24; object-fit: cover;
+  -webkit-mask-image: linear-gradient(transparent, #000 13%, #000 66%, transparent 99%);
+  mask-image: linear-gradient(transparent, #000 13%, #000 66%, transparent 99%);
+}
+#screen-merch .sv14 .wm14-hd { position: relative; margin: -46px 0 22px; }
+#screen-merch .sv14 .wm14-hd h2 { margin: 0 0 8px; }
+#screen-merch .sv14 .wm14-hd p { margin: 0; font: 400 17px/1.55 var(--n14-sans); color: var(--n14-muted); }
+#screen-merch .sv14 .wm14-hd .wm14-when { font-weight: 500; font-size: 18px; color: var(--n14-gold); }
+#screen-merch .sv14 .wm14-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#screen-merch .sv14 .wm14-it {
+  all: unset; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; background: #141413; box-shadow: inset 0 0 0 1px #454038; color: var(--n14-ink);
+  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s ease-out;
+}
+#screen-merch .sv14 .wm14-it:active { transform: scale(.975); }
+#screen-merch .sv14 .wm14-it:focus-visible { outline: 2px solid var(--n14-ink); outline-offset: 2px; }
+#screen-merch .sv14 .wm14-it img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; background: #b9b9bf; }
+#screen-merch .sv14 .wm14-it-t { display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 14px; }
+#screen-merch .sv14 .wm14-it b { font: 400 19px/1.35 var(--n14-serif); word-break: keep-all; text-wrap: balance; }
+#screen-merch .sv14 .wm14-it em { font: 400 22px/1.2 var(--n14-roman); color: var(--n14-gold); letter-spacing: .01em; }
+#screen-merch .sv14 .wm14-it-t > span { font: 400 16px/1.4 var(--n14-sans); color: var(--n14-muted); }
+
+#tk-layers .tk-layer[data-layer=wm14] { padding: 0!important; background: var(--n14-black)!important; overscroll-behavior: contain; }
+#tk-layers .wm14d {
+  --gut: clamp(16px, 5.6vw, 32px); --st: env(safe-area-inset-top, 0px);
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%;
+  max-width: 680px; margin: 0 auto; padding-top: var(--st); color: var(--n14-ink); font: 400 17px/1.6 var(--n14-sans);
+}
+#tk-layers .wm14d-back {
+  position: fixed; z-index: 3; top: calc(var(--st) + 10px); margin-left: 12px; display: flex; align-items: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 0 13px; border: 1px solid #655d4e; border-radius: 22px;
+  background: rgba(8,8,7,.94); color: var(--n14-ink); font: 400 16px/1.25 var(--n14-sans); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#tk-layers .wm14d-back i { font-style: normal; font-size: 24px; line-height: 1; margin-top: -3px; }
+#tk-layers .wm14d-pics { display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; background: #b9b9bf; }
+#tk-layers .wm14d-pics::-webkit-scrollbar { display: none; }
+#tk-layers .wm14d-pics img { flex: 0 0 100%; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; scroll-snap-align: center; scroll-snap-stop: always; }
+#tk-layers .wm14d-dots { display: flex; justify-content: center; gap: 9px; margin-top: 14px; }
+#tk-layers .wm14d-dots i { width: 8px; height: 8px; border-radius: 50%; background: #5a554b; transition: background-color .18s; }
+#tk-layers .wm14d-dots i.on { background: var(--n14-gold); }
+#tk-layers .wm14d-tx { flex: 1 0 auto; padding: 22px var(--gut) 20px; }
+#tk-layers .wm14d-dots + .wm14d-tx { padding-top: 12px; }
+#tk-layers .wm14d :is(h1,h2,p,dl,dt,dd) { margin: 0; }
+#tk-layers .wm14d h1 { font: 400 clamp(27px, 7.4vw, 36px)/1.3 var(--n14-serif); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+#tk-layers .wm14d-tag { margin-top: 4px!important; color: var(--n14-muted); }
+#tk-layers .wm14d-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 14px!important; }
+#tk-layers .wm14d-price b { font: 400 38px/1.15 var(--n14-roman); color: var(--n14-gold); letter-spacing: .01em; }
+#tk-layers .wm14d-price span { font-size: 18px; color: var(--n14-ink); }
+#tk-layers .wm14d-later { margin-top: 2px!important; font-size: 18px; color: var(--n14-muted); }
+#tk-layers .wm14d-size { margin-top: 24px; }
+#tk-layers .wm14d-size h2 { font: 500 17px/1.5 var(--n14-sans); }
+#tk-layers .wm14d-size > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 10px; }
+#tk-layers .wm14d-size button {
+  min-height: 52px; padding: 0; border: 1px solid #5b5446; border-radius: 12px; background: transparent; color: var(--n14-ink);
+  font: 500 19px/1 var(--n14-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .16s, color .16s, border-color .16s;
+}
+#tk-layers .wm14d-size button[aria-checked=true] { background: var(--n14-gold); border-color: var(--n14-gold); color: #14120e; }
+#tk-layers .wm14d-size p { color: var(--n14-muted); word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+#tk-layers .wm14d-rows { margin-top: 26px!important; border-top: 1px solid var(--n14-line); }
+#tk-layers .wm14d-rows > div { padding: 13px 0; border-bottom: 1px solid var(--n14-line); }
+#tk-layers .wm14d-rows dt { font-weight: 500; color: var(--n14-gold); }
+#tk-layers .wm14d-rows dd { color: var(--n14-ink); white-space: pre-line; text-wrap: pretty; }
+#tk-layers .wm14d-note { margin-top: 14px!important; font-size: 16px; color: var(--n14-muted); }
+#tk-layers .wm14d-foot {
+  position: sticky; bottom: 0; z-index: 2; padding: 22px var(--gut) calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, var(--n14-black) 20px);
+}
+#tk-layers .wm14d-cta {
+  display: block; width: 100%; min-height: 56px; padding: 12px 18px; border: 1px solid transparent; border-radius: 14px;
+  background: var(--n14-gold); color: #14120e; font: 600 18px/1.4 var(--n14-sans);
+}
+#tk-layers .wm14d-cta[disabled] { background: #211e18; border-color: #6b5f48; color: var(--n14-gold); opacity: 1; }
+#tk-layers .wm14d :is(button,.wm14d-pics):focus-visible { outline: 2px solid var(--n14-ink); outline-offset: 2px; }
+html.n14-reader #screen-merch .sv14 .wm14-grid { grid-template-columns: minmax(0, 1fr); }
+html.n14-reader #tk-layers .wm14d-size > div { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 700px) { #screen-merch .sv14 .wm14-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { #screen-merch .sv14 .wm14-it, #tk-layers .wm14d * { transition: none!important; } }

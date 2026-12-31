@@ -7206,6 +7206,7 @@ window.ALBUM_SWITCH = {
   /* ---------- 狀態 ---------- */
   var pos = lsGet(LS.pos, {});
   /* B489T：跟正式版 B181 一樣——新歌插在 THE SKY 第一首，舊的播放位置往後移一格（只做一次，存檔帶 v:181），續播時間才不會套到別首 */
+  if (CFG.albumId === "the-sky" && pos && pos.v === 619) { pos = { v: 181 }; lsSet(LS.pos, pos); }   /* B622：退回後少了第一首〈無字天書〉，B619／B621 存的位置會對到別首 → 清一次 */
   if (CFG.albumId === "the-sky" && pos && typeof pos.cur === "number" && !pos.v) { pos.cur = pos.cur + 1; pos.v = 181; lsSet(LS.pos, pos); }
   /* 12/13（CÉON：「每次進去都是一樣的歌，有點無聊」）：THE SKY 每次打開 App，第一首從新專輯用抽的，
      主打歌籤多一點，而且跟上一次打開時的第一首不同；之後照專輯順序播，下一首／上一首不變。分享連結 ?track= 照舊。 */
@@ -15056,7 +15057,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B620</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B622</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16124,7 +16125,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     el.innerHTML = '<div class="ag-dim"></div><div class="ag-card">' +
       '<span class="ag-pill">' + T("新版本", "UPDATE") + '</span>' +
       '<h2 class="ag-t">' + T("更新到新版", "Update to the new version") + '</h2>' +
-      '<p class="ag-s">' + T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版、聖誕節的 PLAY（下雪、播放鍵戴聖誕帽），還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\", a Christmas PLAY with snow and a Santa hat, and the new song's album cover.") + '</p>' +
+      '<p class="ag-s">' + T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版，還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\" and the new song's album cover.") + '</p>' +
       '<div class="ag-docs" tabindex="0">' +
         '<section><h3 class="ag-h">' + T("App 使用規則", "App Rules") + '</h3>' + D.rules + '</section>' +
         '<section><h3 class="ag-h">' + T("購買須知", "Purchase Terms") + '</h3>' + D.terms + '</section>' +
@@ -16144,7 +16145,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       set(KEY, V); set(KEY + ":at", String(Date.now()));
       send();
       /* V2 更新卡那一套：更新中＋進度條（一步一步）→ ✓ 更新完成 → 開始使用 */
-      var steps = EN ? ["Saving your agreement", "Getting the new song ready", "Bringing Christmas to PLAY", "Putting up the new cover"] : ["正在記錄你的同意", "正在準備新歌", "正在換上聖誕節的 PLAY", "正在換上新歌封面"];   /* B612T：跟這次更新的內容一致（原本寫的是 12/02 那次的 OWN、Email、LIVE） */
+      var steps = EN ? ["Saving your agreement", "Getting the new song ready", "Putting up the new cover"] : ["正在記錄你的同意", "正在準備新歌", "正在換上新歌封面"];   /* B612T：跟這次更新的內容一致（原本寫的是 12/02 那次的 OWN、Email、LIVE） */
       swap(card, '<span class="ag-pill">' + T("新版本", "UPDATE") + '</span><h2 class="ag-t">' + T("更新中", "Updating") + '</h2><p class="ag-s" id="ag-now">' + steps[0] + '</p><div class="ag-track"><i></i></div><div class="ag-pr"><span>' + T("進度", "Progress") + '</span><span id="ag-pc">0%</span></div>');
       var bar = card.querySelector(".ag-track i"), pc = card.querySelector("#ag-pc"), now = card.querySelector("#ag-now"), t0 = Date.now(), DUR = 2600;
       (function tick() {
@@ -18353,60 +18354,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 #b605-new .nn-go:active { transform:scale(.96); opacity:.85; }
 @media (prefers-reduced-motion:reduce) { #b605-new { transition:none; } }
 </style>
-<style id="b609t-css">
-/* B609T（CÉON 12/21「主頁會下雪，開始有聖誕節的感覺，播放器的按鍵戴一頂聖誕帽」） */
-#xm-snow { position:fixed; inset:0; width:100vw; height:100vh; z-index:3; pointer-events:none; opacity:0; transition:opacity .6s ease; }
-#xm-snow.on { opacity:1; }
-#screen-player .np-controls #btn-play { position:relative; overflow:visible !important; }   /* 帽子跟著播放鍵（原本 cp-ready 把按鈕設成 static） */
-#btn-play .xm-hat { position:absolute; left:50%; top:-55px; width:80px; height:67px; margin-left:-40px; pointer-events:none; transform:rotate(-6deg); transform-origin:50% 92%;
-  filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); animation:xmHat 3.2s ease-in-out infinite; }   /* CÉON 12/21「帽子應該夠大，放在正上方」 */
-#btn-play .xm-hat svg, #screen-player.cp-ready:not(.cp-immersive) .np-controls #btn-play .xm-hat svg { display:block; width:100% !important; height:100% !important; }   /* 不被播放鍵圖示的 34px 規則縮小 */
-@keyframes xmHat { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(2deg); } }
-#screen-player #cm-btn { visibility:hidden !important; pointer-events:none !important; }   /* CÉON 12/21「comment 那個東西可以先讓它不見，因爲聖誕節嘛」：聖誕期間 PLAY 主畫面不顯示 COMMENTS（位置留著，畫面不跳） */
-@media (prefers-reduced-motion:reduce) { #btn-play .xm-hat { animation:none; } }
-</style>
-<script id="b609t">
-/* B609T：PLAY 主畫面下雪＋播放鍵戴聖誕帽。只在 PLAY 主畫面、App 在前景時下雪；點擊完全穿透（不擋任何按鈕）。
-   手機設定「減少動態效果」→ 雪變少、變慢。關掉：把 ON 改成 false。 */
-(function () {
-  var ON = true; if (!ON) return;
-  function hat() {
-    var b = document.getElementById("btn-play"); if (!b || b.querySelector(".xm-hat")) return;
-    var s = document.createElement("span"); s.className = "xm-hat"; s.setAttribute("aria-hidden", "true");
-    s.innerHTML = '<svg viewBox="0 0 60 50"><path d="M9 38 C12 21 23 9 37 7.5 C45.5 6.6 51 12 50.5 20.5 C47.5 15.5 43 14.5 40 16.5 C36.5 19.5 44 30 51 38 Z" fill="#C8262E"/>' +
-      '<path d="M37 7.5 C45.5 6.6 51 12 50.5 20.5 C47.5 15.5 43 14.5 40 16.5 C38 18 38.5 22 41 27 C35 21 33 12 37 7.5 Z" fill="#9E1A22" opacity=".55"/>' +
-      '<rect x="5" y="35" width="50" height="12" rx="6" fill="#FBF6EC"/><circle cx="50.5" cy="21" r="5.6" fill="#FBF6EC"/></svg>';
-    b.appendChild(s);
-  }
-  function snow() {
-    var c = document.createElement("canvas"); c.id = "xm-snow"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c);
-    var x = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0, F = [], last = 0, raf = 0;
-    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, N = calm ? 18 : 46;
-    function size() { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function mk(top) { var r = 1 + Math.random() * 2.4; return { x: Math.random() * W, y: top ? -10 - Math.random() * H : Math.random() * H, r: r, v: (calm ? 10 : 18) + r * (calm ? 6 : 12), a: .45 + Math.random() * .45, p: Math.random() * 6.28, s: .4 + Math.random() * .9 }; }
-    size(); for (var i = 0; i < N; i++) F.push(mk(false));
-    window.addEventListener("resize", size);
-    function show() {
-      var sp = document.getElementById("screen-player");
-      return document.visibilityState === "visible" && sp && sp.classList.contains("active") && !sp.classList.contains("cp-lyr") && !document.body.classList.contains("so-on");
-    }
-    function tick(t) {
-      raf = requestAnimationFrame(tick);
-      var on = show(); c.classList.toggle("on", on); if (!on) { last = t; return; }
-      var dt = Math.min(.05, ((t - last) || 16) / 1000); last = t;
-      x.clearRect(0, 0, W, H);
-      for (var i = 0; i < F.length; i++) {
-        var f = F[i]; f.y += f.v * dt; f.p += f.s * dt; f.x += Math.sin(f.p) * 12 * dt;
-        if (f.y > H + 8) { F[i] = mk(true); F[i].y = -8; continue; }
-        x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.2832); x.fillStyle = "rgba(255,255,255," + f.a + ")"; x.fill();
-      }
-    }
-    raf = requestAnimationFrame(tick);
-  }
-  function go() { hat(); snow(); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
-})();
-</script>
+<!-- B621：聖誕節的下雪和聖誕帽（B609T）拿掉了，COMMENTS 回來；下次聖誕要用，從 git 的 B609T 拿回來 -->
 <style id="b608t-css">
 /* B603T（CÉON 12/20：「香檳白底、深色字 OK」「以後都是按這個方法在通知用戶」）：App 內通知第 2 版。
    頂端置中一顆膠囊（重點＋主要動作），有詳情才點開；收起後不擋播放器。五種狀態：可更新／更新中／更新完成／更新內容／需重開 */
@@ -18472,9 +18420,8 @@ window.skyUpd = (function () {
     star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 4l2.3 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.8 2.7 1.1-5.4-4-3.7 5.4-.6L12 4z"/></svg>'
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B620", rows: [
+  var WN = { V: "B622", rows: [
     ["star", "LIVE 多了 Shooting Star 遊戲，買過專輯或 SIGNAL 的人都能玩。", "New in LIVE: the Shooting Star game, for everyone with the album or SIGNAL."],
-    ["snow", "聖誕節到了：PLAY 會下雪，播放鍵也戴上聖誕帽。", "It's Christmas: snow on PLAY, and a Santa hat on the play button."],
     ["heart", "有新歌的時候，專輯封面會換成新歌的封面。", "When there's a new song, the album shows its cover."]
   ] };
   function kill(id) { var e = document.getElementById(id); if (e && e.__api) e.__api.hide(); else if (e) e.remove(); }

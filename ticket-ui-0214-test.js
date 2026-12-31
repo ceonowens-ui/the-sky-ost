@@ -4080,7 +4080,7 @@ function render() {
       '</span></span></button>' +
       (firstPass ? '<button type="button" class="n14-wallet" data-act="open-mine-pass" data-id="' + esc(firstPass.id) + '">' +
         (showCode ? o14L("出示我的票 · 共 " + totalPasses + " 張", "Show my tickets (" + totalPasses + ")") : o14L("查看我的票 · 共 " + totalPasses + " 張", "View tickets (" + totalPasses + ")")) + n14InCount(shownPasses) + '<span aria-hidden="true">›</span></button>' : "") +
-      '</section><div class="sv3-divide"></div>' + cxHomeHTML() + myHomeHTML() +
+      '</section><div class="sv3-divide"></div>' + (window.skyMerch0214 ? window.skyMerch0214.home(sxEN()) : "") + cxHomeHTML() + myHomeHTML() +   /* B652T：2/14 演唱會周邊（微風六樣），畫面在 ticket-merch-0214-test.js */
       '</div></div>';
   }
 
@@ -4494,6 +4494,7 @@ function coverClockKey() {
         el.addEventListener("focusin", function (e) { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) setTimeout(function () { try { e.target.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {} }, 320); }); }
       if (name === "cxd") el.innerHTML = cx9DetailHTML(); else el.innerHTML = cx9CheckoutHTML();
     }
+    if (name === "wm14" && window.skyMerch0214) { var wmT = window.skyMerch0214.paint(el, S.wm14, sxEN()); el.setAttribute("data-n14-layer", ""); n14Dialog(el, wmT); }   /* B652T：演唱會周邊的商品頁（只看，不能買） */
     if (name === "ppstaff") { if (PPS.cam && el.querySelector("#pps-cam")) ppsPaint(); else { el.innerHTML = staffHTML(); ppsCamStart(); } }
     if (/^(bought|wallet|pass|done)$/.test(name)) unLook();
     if (name === "mcode" || name === "bought") mqDraw(el);
@@ -9051,6 +9052,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     if (act === "eremind") { e.stopPropagation(); var ev = eventById(b.getAttribute("data-ev")); preLogin(ev || { id: b.getAttribute("data-ev") }); return; }
     if (act === "mremind") { e.stopPropagation(); setRemind("merch-" + b.getAttribute("data-key")); renderLayer("merch"); renderLayer("detail"); return; }
     if (act === "mbuy") { e.stopPropagation(); return merchBuy(b.getAttribute("data-key")); }
+    if (act === "wm14-open") { e.stopPropagation(); if (!window.skyMerch0214 || !window.skyMerch0214.has(id)) return; S.wm14 = id; return openLayer("wm14"); }   /* B652T */
     if (act === "shop-buy") { e.stopPropagation(); return cxOpen(); }
     if (act === "cxl-pack") { e.stopPropagation(); return cxOpenPack(); }
     if (act === "cx-recheck") { e.stopPropagation(); return cxReturn(); }   // B416T
