@@ -1454,29 +1454,20 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (!o || o.ok !== false || o.paid != null && o.paid !== false || o.threeD || o.ticket === "issued" ||
         o.ticketIds && o.ticketIds.length || n14UnclearPayment(o) || n14UnclearPayment(o.order) ||
         o.order && (o.order.paid || o.order.ticket === "issued" || o.order.ticketIds && o.order.ticketIds.length)) return false;
-    // A suggested alternative card is not proof when the payload also
-    // describes an authorization, a pending ticket or a successful charge.
+    // Any field that describes a charge or a pending ticket overrides a refusal.
     function conflict(x) {
       return x && (x.charged || x.authorized || x.approved || x.success || x.paidAt || x.threeD ||
-        /處理中|確認中|待確認|已授權|已付款|已扣款|尚未扣款|pending|processing|already paid|approved|authorized|already charged/i.test(x.message || "") ||
         x.status != null && !/^(declined|rejected|failed|expired|soldout|dup|replaced|unavailable|canceled|cancelled)$/i.test(x.status) ||
         x.ticket != null && x.ticket !== "failed");
     }
     if (conflict(o) || conflict(o.order)) return false;
     if (status === 409) return typeof o.error === "string" && /^(expired|soldout|dup|replaced)$/.test(o.error);
     if (status === 503) return o.error === "unavailable";
-    // Only a complete decline response in the checkout's two languages
-    // qualifies. Extra clauses and new bank wording go through order status.
-    if (status !== 402 || o.error || typeof o.message !== "string" ||
+    if (status !== 402 || o.error || typeof o.message !== "string" || !o.message.trim() ||
         o.payFailed != null && o.payFailed !== true || o.order && o.order.payFailed != null && o.order.payFailed !== true) return false;
-    var msg = o.message.trim().replace(/\s+/g, " ");
-    var zhReason = /^(?:本次|這筆)?(?:銀行|發卡銀行|發卡行|信用卡|卡片|刷卡|付款|交易)(?:拒絕(?:交易|授權|付款)?|未通過|授權失敗|未成功|失敗|被拒絕?)(?:[，, ]+(?:沒有|並未)扣款)?(?:[。，, ]+(?:請|可以)換一張(?:信用)?卡(?:再試)?)?[。！!]?$/;
-    // A request to contact the issuer or an unfinished challenge by itself
-    // is not a decline. Require an explicit refusal and no additional text.
-    if (/^(?:本次交易未通過|發卡銀行拒絕交易|銀行拒絕(?:交易|授權))(?:[，,。 ]+請?洽發卡銀行查詢|[（(]3D *驗證未完成[）)])(?:[。，, ]+(?:可以|請)換一張(?:信用)?卡再試)?[。！!]?$/.test(msg) ||
-        /^(?:Your )?(?:card|transaction) was declined\. (?:Please )?contact your (?:card issuer|bank)\.?$/i.test(msg)) return true;
-    return zhReason.test(msg) || /^(?:請|可以)換一張(?:信用)?卡(?:再試)?[。！!]?$/.test(msg) ||
-      /^(?:(?:your |the )?(?:card|payment|transaction) (?:was |has been |is )?(?:declined|rejected)(?:[.,] (?:please )?(?:try|use) (?:a different|another) card)?|(?:please )?(?:use|try) (?:a different|another) card)[.!]?$/i.test(msg);
+    /* 402 而且沒有 error ＝ 銀行已經回了拒絕代碼，後台也再問過綠界一次、確定沒扣到。結果不明的，後台會另外標 error:"unknown"。
+       拒絕原因每家銀行寫法不同（額度不足、卡片過期、請聯繫發卡行…），英文版又是另一句：不能比對字句，認不得就會把沒扣款的人鎖住。 */
+    return !/處理中|確認中|待確認|已授權|已付款|已扣款|pending|processing|already (?:paid|charged)/i.test(o.message);
   }
   // Only /create can use this contract. Some stage inventory refusals are
   // just {ok:false, message}. Never echo server text, or use it as a bank result.
@@ -1734,7 +1725,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   }
   function n14AlertOnReset() {
     if (!(S.payBusy && o14On() || document.querySelector("#ecpg-sheet.ecpg-14,#p14-ov[data-n14-bank]") ||
-        S.buy && S.buy.n14Releasing || n14Pending("meet-20270214"))) return false;
+        S.buy && S.buy.n14Releasing || n14Blocks("meet-20270214"))) return false;
     toast(o14L("請先關閉刷卡視窗或查詢付款結果，再重新測試。", "Close the card form or check your payment before resetting."));
     return true;
   }
@@ -2237,7 +2228,8 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   function payNow() {
     var b = S.buy; if (!b) return;
     var test14 = is14(b.evId) && b.kind === "meet";
-    if (test14 && n14Pending(b.evId)) return n14CheckSent(b.evId);
+    if (test14 && n14Blocks(b.evId)) return n14CheckSent(b.evId);
+    if (test14) n14ClearSent((n14Pending(b.evId) || {}).no);   // 上一筆已付款、票也開好了：再買一張就不用再提醒那一筆
     if (test14 && (S.payBusy || document.querySelector("#ecpg-sheet.in"))) return;
     /* B563T：等後台回付款表單的這幾秒，人如果離開了結帳頁、打開座位圖、換了座位，或又按了一次付款，這一筆就不送去綠界
        （以前照樣跳去付舊的那幾個位子，手機裡記的卻是新位子）。S.payBusy＝這一筆還在等後台 */
@@ -2355,7 +2347,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     apiT("/ticket/order", { no: u.no, email: u.email }, 7000).then(function (j) {
       var o = j && j.ok === true && !j.error && n14OrderReply(j.order, lastOrder(u.evId)), en = sxEN(), t = S.layers[S.layers.length - 1]; if (!o || !o.paid || (lastOrder(u.evId) || {}).no !== u.no || (unGet() || {}).no !== u.no || t) return;
-      if (is14(u.evId)) n14Paid(u.no);
+      if (is14(u.evId)) n14Paid(u.no);   // 這裡只跳提示，人還沒看到票：先不放行，按「查詢付款結果」看過才能再買
       var bad = o.ticket === "failed" || o.dup || o.late, ok = !bad && o.ticket === "issued";
       if (banner && banner.el && banner.el.isConnected) {
         banner.set(bad ? o14L("上筆付款有新消息","Payment update") : o14L("已收到付款","Payment received"),
@@ -2554,6 +2546,13 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var u = unGet(myEmail());
     return u && u.evId === evId && !u.retry ? u : null;
   }
+  /* 會擋下一次購票的，只有「還不知道結果」「票還沒開好」或「付好了但人還沒看到」的那一筆。
+     issued＝完成頁或我的票已經讓他看到票開好了：照樣提醒他核對，但不擋他再買一張。 */
+  function n14Blocks(evId) {
+    var u = n14Pending(evId);
+    return u && !(u.confirmed && u.issued) ? u : null;
+  }
+  function n14Given(os) { return os.ticket === "issued" && !os.late && !os.dup; }
   function n14ClearSent(no) {
     if (no && (unGet(myEmail()) || {}).no === no) lsSet("tk:unseen", null);
   }
@@ -2567,9 +2566,9 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (lo && lo.no === no && lo.tier === b.tier && Number(lo.tq) === Number(b.tq)) { b.again = false; b.tSeen = b.tOk = true; }
   }
   /* 後台說付成功了 → 鎖回去，不讓他再付 */
-  function n14Paid(no) {
+  function n14Paid(no, issued) {
     var u = myEmail() && unGet(myEmail());
-    if (u && u.no === no && (!u.confirmed || u.retry)) lsSet("tk:unseen", JSON.stringify(Object.assign({}, u, { confirmed: true, retry: undefined })));
+    if (u && u.no === no && (!u.confirmed || u.retry || issued && !u.issued)) lsSet("tk:unseen", JSON.stringify(Object.assign({}, u, { confirmed: true, issued: issued || u.issued || undefined, retry: undefined })));
   }
   function n14CheckSent(evId) {
     var u = n14Pending(evId), lo = lastOrder(evId);
@@ -2618,13 +2617,16 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     }
     landOn(function () { reopenTicket(d.evId, lo.tier); p14Again(); });
   }
-  /* An unpaid lookup is a snapshot, not a final rejection. A bank can settle
-     after the lookup. Submitted orders (including 3DS) stay on the status path.
-     Only n14Result's explicit payFailed or the strict /pay cases permit retry. */
+  /* An unpaid lookup is a snapshot, not a final rejection. A card sent without a
+     clear answer stays on the status path: only an explicit payFailed or the strict
+     /pay cases permit a retry.
+     去過銀行驗證頁又回來的人不一樣：驗證沒做完，銀行就不會扣。後台連三次說還沒付就讓他再付，跟線上測試站同一條規則。
+     記號留著（retry）：下一次付款前後台會先問綠界這一筆，萬一付過了就直接給票。 */
   function n14Unpaid(dn, pin, os, tries) {
     if (!os || os.paid !== false || os.payFailed || tries < 2) return false;
     var marker = unGet(pin.email);
-    if (marker || dn.sent || (S.ost && S.ost.paid)) return false;
+    var fromBank = marker && marker.no === pin.no && marker.bank && !marker.confirmed;
+    if (!fromBank && (marker || dn.sent) || S.ost && S.ost.paid) return false;
     // A reservation that never submitted a payment may return to checkout.
     n14Reopen(pin.no);
     backUnpaid({ kind: "ticket", evId: pin.evId, no: pin.no, email: pin.email, tier: pin.tier || "" }, function () {
@@ -2645,7 +2647,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     var u = n14Pending(pin.evId);
     if (u && u.no !== pin.no) return false;
     if (!os.paid && (S.ost && S.ost.paid || u && u.confirmed === true)) return false;
-    if (os.paid) n14Paid(pin.no);
+    if (os.paid) n14Paid(pin.no, n14Given(os));
     return true;
   }
   function n14FollowOrder(dn) {
@@ -3171,7 +3173,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
           /* 付款成功不等於 QR 到齊。只在已交代退款或整筆票都能核對後解除待查。 */
           var given = o.ticket === "issued" && !o.dup && !o.late;
           if (given && !S.stale && view && view.account === n14Reads.account) {
-            n14Paid(pin.no);
+            n14Paid(pin.no, true);
             n14RecordReview(pin,o,selected,view);
             if (wallet && n14ReviewFor(pin,o)) renderLayer("wallet");
             if (shop) n14QuickReview(page);
@@ -6573,7 +6575,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var st = laState(ev), supply = n14Supply(ev, T), valid = supply.cap > 0;
     var held = valid && o14HeldIs(ev, T, b), q = valid ? tQ(b, T) : 0;
     var note = "", act = "", label, meta = "", countdown = false;
-    if (n14Pending(ev.id)) {
+    if (n14Blocks(ev.id)) {
       note = o14L("上筆付款已送出，請先查看結果", "Check your previous payment before paying again.");
       act = "n14-check"; label = o14L("查詢付款結果", "Check payment");
     } else if (b.n14Closed) {
@@ -7859,7 +7861,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   function startPayment() {                                                                                              // hook：付款一律走伺服器 /ecpay/create
     if (o14On()) {
       if (S.buy.n14Checking || S.buy.n14Releasing || S.buy.n14ReleaseNote || o14Busy() || S.layers[S.layers.length - 1] !== "checkout" || document.querySelector("#r14, #ecpg-sheet")) return;
-      if (n14Pending(S.buy.evId)) return n14CheckSent(S.buy.evId);
+      if (n14Blocks(S.buy.evId)) return n14CheckSent(S.buy.evId);
       if (n14BuyBlock()) { o14Sync(true); return; }
       var oT = o14Tier(), oE = buyEvent(S.buy.evId), order = S.buy;
       if (!oT || !oE || !tierBuyable(oE, oT) || o14Cap(oE, oT) < Number(order.tq || 1) ||
