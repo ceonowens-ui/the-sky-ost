@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="test-gate.js?v=1"></script><!-- B653T：測試頁只給自己人開，要放在最前面 -->
 <meta name="robots" content="noindex,nofollow"><!-- test-open.html：唯一的測試頁（CÉON 12/23：改的都放同一個網址）。App＋2/14 演唱會售票都在這裡，連測試後台；正式站 index.html 沒動。轉正時：2/14 的部分（ticket-ui-0214-test.js、venue3d-0214.html、shop-assets/concert-0214）要 CÉON 說才搬 -->
 <script>window.SKY_SW = "sw.js"; window.SKY_SW_SCOPE = "./"; window.SKY_PUSH_SRC = "test";</script><!-- B602：推播用哪一支背景程式、訂閱記成哪一群（測試頁記 test；這頁 pushOk 照舊只認 test.html，所以不會訂閱推播） -->
 <meta charset="utf-8">
@@ -24,24 +25,18 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/startup/launch-640x1136.png?v=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#08060C">
-<title>CHANCE 出道十年 首場演唱會｜測試版</title>
-<meta name="description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）· 測試版購票頁">
+<!-- B653T：連結的預覽不寫活動內容；原本的標題和預覽圖在 B652T，轉正時再搬到正式站 -->
+<title>CHANCE</title>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CHANCE">
-<meta property="og:title" content="CHANCE 出道十年 首場演唱會｜測試版">
-<meta property="og:description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）">
-<meta property="og:url" content="https://chance1228.com/test-open.html?concert=0214">
-<meta property="og:image" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
-<meta property="og:image:secure_url" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
+<meta property="og:title" content="CHANCE">
+<meta property="og:image" content="https://chance1228.com/assets/images/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="CHANCE 出道十年首場演唱會，側臉和鑽石十週年主視覺">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="CHANCE 出道十年 首場演唱會｜測試版">
-<meta name="twitter:description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）">
-<meta name="twitter:image" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
-<meta name="twitter:image:alt" content="CHANCE 出道十年首場演唱會，側臉和鑽石十週年主視覺">
+<meta name="twitter:title" content="CHANCE">
+<meta name="twitter:image" content="https://chance1228.com/assets/images/og.jpg">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="assets/images/icon-180.png">
 <link rel="manifest" href="manifest-skytest.webmanifest"><!-- B325T：iPhone 主畫面 App 要有 manifest 才能收推播（只有 test.html 有；沒設 start_url，加入主畫面照舊用當下網址） -->
 <style>html{background:#08060C}</style><!-- B478T：整頁最早就是黑底；頁面很大，開場出來之前 Safari 不會先閃白 -->
@@ -15545,7 +15540,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B652T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B653T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -19533,4 +19528,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B652T-->
+<!--sky-build:B653T-->
