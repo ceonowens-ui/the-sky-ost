@@ -5846,7 +5846,7 @@ Somewhere beyond the skyline,
 floating out of sight
 雲層之上 有一頁沒有字的 light
 A silent scripture drifting in the night
-翻開瞬間 整個世界 rewrite
+翻開 瞬間 整個世界 rewrite
 
 Pages turning slowly out of time
 沒有文字 卻有聲音 inside
@@ -6189,6 +6189,8 @@ const THE_SKY = {
   tracks: [
     /* B489T：test.html 補上正式版 B181（10/30 轉正）就有的新歌：放第 1 首，曲號 n=4（1–3 不能改：留言、?track= 分享、單曲卡都用曲號）；完整版在正式音檔空間 sky/shooting-star-demo.mp3（主 Worker 白名單 10/30 已加）；歌詞打點 CÉON 11/11 提供（34 句） */
     /* B594 轉正（CÉON 12/01「你幫我把它放到正式站，歌詞跟打點的內容」）：新歌〈無視〉放第 1 首，曲號 n=5（1–4 不能改）；完整版要付費才聽，正式音檔空間 sky/wushi-demo.mp3，從正式後台播（白名單 12/01 加上）；中英文歌詞同一組打點；英文歌名 PAY NO MIND */
+    /* B649T（CÉON 12/31「放架新歌到 App，先上測試站」）：新歌〈無字天書〉放第 1 首，曲號 n=6（1–5 不能改）；歌詞時間：先用電腦對的，之後換成 CÉON 親手打的（43 句）；轉正前完整版從測試後台播 */
+    { n: 6, title: "無字天書", subtitle: "無字的書 Writing the stars tonight", free: false, audioPath: null, protectedPath: "sky/wuzi-tianshu.mp3", testApi: true, newAt: "2026-12-31", lyricsPath: null, lyricsText: SKY_LYRICS[7], lyricsTime: [22.40,24.10,25.50,28.40,31.50,34.35,36.80,39.25,42.20,49.15,51.90,54.85,60.35,66.80,68.10,69.55,71.00,76.60,78.20,79.50,80.80,82.20,87.80,90.15,93.20,95.65,98.60,101.35,104.30,106.90,109.75,112.90,115.00,116.55,118.10,119.70,120.90,122.50,134.50,140.10,145.80,160.30,166.00], lyricsFull: true, artwork: "assets/wuzi-tianshu-cover.jpg" },
     { n: 4, title: "you broke my heart like a shooting star", subtitle: "埋在雪裡的愛 還沒有融化", free: false, audioPath: null, protectedPath: "sky/shooting-star.mp3", testApi: true, newAt: "2026-12-21", lyricsPath: null, lyricsText: SKY_LYRICS[11], lyricsTime: [18.83,22.90,26.88,30.69,34.68,42.72,44.97,50.32,54.33,58.68,62.92,66.17,70.03,74.40,78.37,81.35,85.47,89.30,113.33,121.23,123.72,129.10,133.12,137.43,141.38,144.98,148.78,153.13,157.13,160.22,164.34,168.35,172.95,175.85], lyricsFull: true, artwork: "assets/you-broke-my-heart-cover.jpg" },
     { n: 5, title: "無視", titleEn: "PAY NO MIND", subtitle: "無視枷鎖 無視節奏", subtitleEn: "Past the chains, past the beat.", free: false, audioPath: null, protectedPath: "sky/wushi-demo.mp3", lyricsPath: null, lyricsText: SKY_LYRICS[12], lyricsTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsEn: EN_LYRICS.wushi, lyricsEnTime: [6.19,9.64,13.18,15.92,20.93,29.01,33.15,36.55,39.59,43.06,46.39,49.36,52.89,55.75,58.13,62.80,69.15,73.45,75.29,78.55,81.72,84.62,88.48,92.06,94.67,100.13,108.33,111.69,114.10,117.93,120.78,125.81,133.66], lyricsFull: true, artwork: "assets/pay-no-mind-cover.jpg?v=2" },
     { n: 1, title: "I'm Sorry",           subtitle: "把所有訊號收回成一句來不及的道歉",   free: false, audioPath: null,                 protectedPath: "sky/03.mp3", lyricsPath: "assets/lyrics/sky/03.txt", lyricsText: SKY_LYRICS[10], lyricsTime: [2.16,6.91,11.56,16.88,21.84,26.71,31.66,34.42,36.60,39.37,42.20,44.63,47.01,49.05,51.39,53.89,56.42,58.86,61.43,63.84,66.28,68.81,71.25,73.90,76.20,78.70,81.17,83.84,86.07,88.85,91.61,93.98,96.55,98.96,101.50,104.04,106.24,108.31,111.63,113.98,116.55,118.86,120.80,125.56,130.61,135.41,140.53,143.35,145.38,148.16,153.05,158.06,170.92], lyricsFull: true, artwork: "assets/im-sorry-cover.jpg" },
@@ -7481,7 +7483,7 @@ window.ALBUM_SWITCH = {
   if (CFG.albumId === "the-sky" && pos && typeof pos.cur === "number" && !pos.v) { pos.cur = pos.cur + 1; pos.v = 181; lsSet(LS.pos, pos); }
   /* 12/13（CÉON：「每次進去都是一樣的歌，有點無聊」）：THE SKY 每次打開 App，第一首從新專輯用抽的，
      主打歌籤多一點，而且跟上一次打開時的第一首不同；之後照專輯順序播，下一首／上一首不變。分享連結 ?track= 照舊。 */
-  var FIRST_WEIGHTS = { 1: 3, 5: 3, 2: 2, 3: 2, 4: 2 };   /* THE SKY 歌的 n → 籤數：I'm Sorry(n1)、無視(n5) 各 3；The SKY、Don't Wanna Wake Up、shooting star 各 2 */
+  var FIRST_WEIGHTS = { 6: 3, 1: 3, 5: 3, 2: 2, 3: 2, 4: 2 };   /* THE SKY 歌的 n → 籤數：無字天書(n6)、I'm Sorry(n1)、無視(n5) 各 3；The SKY、Don't Wanna Wake Up、shooting star 各 2 */
   var FIRST_OLD = "classics", FIRST_OLD_W = 1;            /* 舊專輯 BEFORE THE SKY 每首 1 籤（新歌還是比較常抽到） */
   /* B617T（CÉON 12/22 更新：不要換成別首）：更新前正在聽的歌（sky:updRet，換新版前存的）→ 停在同一首、同一秒，不重新抽歌，也不會一碰螢幕就自己播 */
   var UPD_RET = null; try { UPD_RET = JSON.parse(sessionStorage.getItem("sky:updRet") || "null"); if (UPD_RET && Date.now() - UPD_RET.at > 60e3) UPD_RET = null; } catch (e) { UPD_RET = null; }
@@ -7498,7 +7500,7 @@ window.ALBUM_SWITCH = {
     try { last = localStorage.getItem(key) || ""; } catch (e) {}
     /* B605T（CÉON 12/21「這首歌要放到第一首」）：Shooting Star 正式版上架後，每支手機第一次打開 App 先播它；之後照舊用抽的 */
     try {
-      var NK = NS + ":newFirst:ss-20261221", ni = TRACKS.findIndex(function (t) { return t.n === 4; });
+      var NK = NS + ":newFirst:wztx-20261231", ni = TRACKS.findIndex(function (t) { return t.n === 6; });   /* B649T：換成〈無字天書〉 */
       if (ni >= 0 && !localStorage.getItem(NK)) { localStorage.setItem(NK, "1"); localStorage.setItem(key, "the-sky:" + ni); window.__firstSong = { album: "the-sky", i: ni, last: last }; return ni; }
     } catch (e) {}
     var pool = [], sum = 0;
@@ -7578,6 +7580,7 @@ window.ALBUM_SWITCH = {
     2: { src: "assets/preview/the-sky-30s.m4a", start: 74.8 },
     3: { src: "assets/preview/dont-wanna-wake-up-30s.m4a", start: 84.6 },
     4: { src: "assets/preview/shooting-star-30s.mp3", start: 40.0 },   /* B605T：正式版（Master）的試聽，一樣從 0:40.0 起 30 秒（跟 demo 同一段，比對過位置沒變） */
+    6: { src: "assets/preview/wuzi-tianshu-30s.mp3", start: 66.3 },   /* B649T：〈無字天書〉試聽＝第一段副歌「無字的書」起 30 秒 */
     5: { src: "assets/preview/wushi-30s.mp3", start: 84.3 }   /* V2-40：〈無視〉試聽＝第二段副歌「無視枷鎖，無視對錯」起 30 秒（從原曲 1:24.3 切） */
   };
   function skyPreview(t) { return !!t && CFG.albumId === "the-sky" && !!SKY_PREVIEW[t.n] && isLocked(t); }
@@ -15542,7 +15545,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B647T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B649T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -16799,7 +16802,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
     el.innerHTML = '<div class="ag-dim"></div><div class="ag-card">' +
       '<span class="ag-pill">' + (first ? T("歡迎", "WELCOME") : T("新版本", "UPDATE")) + '</span>' +
       '<h2 class="ag-t">' + (first ? T("歡迎來到 THE SKY", "Welcome to THE SKY") : T("更新到新版", "Update to the new version")) + '</h2>' +
-      '<p class="ag-s">' + (first && GIFT ? T("朋友送你一張票。<br>先看過使用規則，下一步就能收票。", "A friend sent you a ticket.<br>Read the rules first, then you can accept it.") : first ? T("Chance 的歌、票和消息都在這裡。開始前，請先看過使用規則。", "Chance's music, tickets and news, all in one place. Please read the rules before you start.") : T("這次新增：Chance 新歌〈you broke my heart like a shooting star〉正式版、聖誕節的 PLAY（下雪、播放鍵戴聖誕帽），還有新歌的專輯封面。", "New: Chance's new song \"you broke my heart like a shooting star\", a Christmas PLAY with snow and a Santa hat, and the new song's album cover.")) + '</p>' +
+      '<p class="ag-s">' + (first && GIFT ? T("朋友送你一張票。<br>先看過使用規則，下一步就能收票。", "A friend sent you a ticket.<br>Read the rules first, then you can accept it.") : first ? T("Chance 的歌、票和消息都在這裡。開始前，請先看過使用規則。", "Chance's music, tickets and news, all in one place. Please read the rules before you start.") : T("這次新增：Chance 新歌〈無字天書〉，還有新歌的專輯封面。", "New: Chance's new song 〈無字天書〉 and its album cover.")) + '</p>' +
       '<div class="ag-docs" tabindex="0">' +
         '<section><h3 class="ag-h">' + T("App 使用規則", "App Rules") + '</h3>' + D.rules + '</section>' +
         '<section><h3 class="ag-h">' + T("購買須知", "Purchase Terms") + '</h3>' + D.terms + '</section>' +
@@ -16907,7 +16910,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       send();
       if (first) { close(el); return; }
       /* V2 更新卡那一套：更新中＋進度條（一步一步）→ ✓ 更新完成 → 開始使用 */
-      var steps = EN ? ["Saving your agreement", "Getting the new song ready", "Bringing Christmas to PLAY", "Putting up the new cover"] : ["正在記錄你的同意", "正在準備新歌", "正在換上聖誕節的 PLAY", "正在換上新歌封面"];   /* B612T：跟這次更新的內容一致（原本寫的是 12/02 那次的 OWN、Email、LIVE） */
+      var steps = EN ? ["Saving your agreement", "Getting the new song ready", "Putting up the new cover"] : ["正在記錄你的同意", "正在準備新歌", "正在換上新歌封面"];   /* B612T：跟這次更新的內容一致（原本寫的是 12/02 那次的 OWN、Email、LIVE） */
       swap(card, '<span class="ag-pill">' + T("新版本", "UPDATE") + '</span><h2 class="ag-t">' + T("更新中", "Updating") + '</h2><p class="ag-s" id="ag-now">' + steps[0] + '</p><div class="ag-track"><i></i></div><div class="ag-pr"><span>' + T("進度", "Progress") + '</span><span id="ag-pc">0%</span></div>');
       var bar = card.querySelector(".ag-track i"), pc = card.querySelector("#ag-pc"), now = card.querySelector("#ag-now"), t0 = Date.now(), DUR = 2600;
       (function tick() {
@@ -17086,7 +17089,7 @@ body.sky-agree-on #a2tip{visibility:hidden}
       };
     });
     var sky = albums.filter(function (a) { return a.id === "the-sky"; })[0];
-    var today = byTitle("the-sky", "you broke my heart like a shooting star") || byTitle("the-sky", "PAY NO MIND") || (sky && sky.tracks[0]) || null;   /* B605T：Shooting Star 正式版上架，今日推薦、新歌第一首都是它 */
+    var today = byTitle("the-sky", "無字天書") || byTitle("the-sky", "you broke my heart like a shooting star") || byTitle("the-sky", "PAY NO MIND") || (sky && sky.tracks[0]) || null;   /* B605T：Shooting Star 正式版上架，今日推薦、新歌第一首都是它 */
     var newRel = sky ? sky.tracks.slice() : [];
     if (today) newRel.sort(function (a, b) { return (b.i === today.i) - (a.i === today.i); });   /* 今日推薦那首排第一 */
     var popular = [["the-sky", "PAY NO MIND"], ["classics", "受不了"], ["the-sky", "I'm Sorry"], ["classics", "6FPS"], ["classics", "Stay With Me"]]
@@ -19138,60 +19141,7 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
 #b605-new .nn-go:active { transform:scale(.96); opacity:.85; }
 @media (prefers-reduced-motion:reduce) { #b605-new { transition:none; } }
 </style>
-<style id="b609t-css">
-/* B609T（CÉON 12/21「主頁會下雪，開始有聖誕節的感覺，播放器的按鍵戴一頂聖誕帽」） */
-#xm-snow { position:fixed; inset:0; width:100vw; height:100vh; z-index:3; pointer-events:none; opacity:0; transition:opacity .6s ease; }
-#xm-snow.on { opacity:1; }
-#screen-player .np-controls #btn-play { position:relative; overflow:visible !important; }   /* 帽子跟著播放鍵（原本 cp-ready 把按鈕設成 static） */
-#btn-play .xm-hat { position:absolute; left:50%; top:-55px; width:80px; height:67px; margin-left:-40px; pointer-events:none; transform:rotate(-6deg); transform-origin:50% 92%;
-  filter:drop-shadow(0 4px 6px rgba(0,0,0,.4)); animation:xmHat 3.2s ease-in-out infinite; }   /* CÉON 12/21「帽子應該夠大，放在正上方」 */
-#btn-play .xm-hat svg, #screen-player.cp-ready:not(.cp-immersive) .np-controls #btn-play .xm-hat svg { display:block; width:100% !important; height:100% !important; }   /* 不被播放鍵圖示的 34px 規則縮小 */
-@keyframes xmHat { 0%,100% { transform:rotate(-6deg); } 50% { transform:rotate(2deg); } }
-#screen-player #cm-btn { visibility:hidden !important; pointer-events:none !important; }   /* CÉON 12/21「comment 那個東西可以先讓它不見，因爲聖誕節嘛」：聖誕期間 PLAY 主畫面不顯示 COMMENTS（位置留著，畫面不跳） */
-@media (prefers-reduced-motion:reduce) { #btn-play .xm-hat { animation:none; } }
-</style>
-<script id="b609t">
-/* B609T：PLAY 主畫面下雪＋播放鍵戴聖誕帽。只在 PLAY 主畫面、App 在前景時下雪；點擊完全穿透（不擋任何按鈕）。
-   手機設定「減少動態效果」→ 雪變少、變慢。關掉：把 ON 改成 false。 */
-(function () {
-  var ON = true; if (!ON) return;
-  function hat() {
-    var b = document.getElementById("btn-play"); if (!b || b.querySelector(".xm-hat")) return;
-    var s = document.createElement("span"); s.className = "xm-hat"; s.setAttribute("aria-hidden", "true");
-    s.innerHTML = '<svg viewBox="0 0 60 50"><path d="M9 38 C12 21 23 9 37 7.5 C45.5 6.6 51 12 50.5 20.5 C47.5 15.5 43 14.5 40 16.5 C36.5 19.5 44 30 51 38 Z" fill="#C8262E"/>' +
-      '<path d="M37 7.5 C45.5 6.6 51 12 50.5 20.5 C47.5 15.5 43 14.5 40 16.5 C38 18 38.5 22 41 27 C35 21 33 12 37 7.5 Z" fill="#9E1A22" opacity=".55"/>' +
-      '<rect x="5" y="35" width="50" height="12" rx="6" fill="#FBF6EC"/><circle cx="50.5" cy="21" r="5.6" fill="#FBF6EC"/></svg>';
-    b.appendChild(s);
-  }
-  function snow() {
-    var c = document.createElement("canvas"); c.id = "xm-snow"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c);
-    var x = c.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0, F = [], last = 0, raf = 0;
-    var calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, N = calm ? 18 : 46;
-    function size() { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function mk(top) { var r = 1 + Math.random() * 2.4; return { x: Math.random() * W, y: top ? -10 - Math.random() * H : Math.random() * H, r: r, v: (calm ? 10 : 18) + r * (calm ? 6 : 12), a: .45 + Math.random() * .45, p: Math.random() * 6.28, s: .4 + Math.random() * .9 }; }
-    size(); for (var i = 0; i < N; i++) F.push(mk(false));
-    window.addEventListener("resize", size);
-    function show() {
-      var sp = document.getElementById("screen-player");
-      return document.visibilityState === "visible" && sp && sp.classList.contains("active") && !sp.classList.contains("cp-lyr") && !document.body.classList.contains("so-on");
-    }
-    function tick(t) {
-      raf = requestAnimationFrame(tick);
-      var on = show(); c.classList.toggle("on", on); if (!on) { last = t; return; }
-      var dt = Math.min(.05, ((t - last) || 16) / 1000); last = t;
-      x.clearRect(0, 0, W, H);
-      for (var i = 0; i < F.length; i++) {
-        var f = F[i]; f.y += f.v * dt; f.p += f.s * dt; f.x += Math.sin(f.p) * 12 * dt;
-        if (f.y > H + 8) { F[i] = mk(true); F[i].y = -8; continue; }
-        x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.2832); x.fillStyle = "rgba(255,255,255," + f.a + ")"; x.fill();
-      }
-    }
-    raf = requestAnimationFrame(tick);
-  }
-  function go() { hat(); snow(); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
-})();
-</script>
+<!-- B649T：聖誕節的下雪和聖誕帽（B609T）拿掉了，COMMENTS 回來；下次聖誕要用，從 git 的 B609T 拿回來 -->
 <style id="b608t-css">
 /* B603T（CÉON 12/20：「香檳白底、深色字 OK」「以後都是按這個方法在通知用戶」）：App 內通知第 2 版。
    頂端置中一顆膠囊（重點＋主要動作），有詳情才點開；收起後不擋播放器。五種狀態：可更新／更新中／更新完成／更新內容／需重開 */
@@ -19258,7 +19208,8 @@ window.skyUpd = (function () {
     face: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6.5A2.5 2.5 0 0 1 6.5 4H8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M20 16v1.5a2.5 2.5 0 0 1-2.5 2.5H16M8 20H6.5A2.5 2.5 0 0 1 4 17.5V16"/><path d="M9 9.5v1.2M15 9.5v1.2M12 9.5v3.6h-1M9.6 15.6a3.4 3.4 0 0 0 4.8 0"/></svg>'   /* B615T：Face ID */
   };
   /* 這次更新了什麼：換版本時改這裡（V 跟內文） */
-  var WN = { V: "B627T", rows: [
+  var WN = { V: "B649T", rows: [
+    ["note", "Chance 新歌〈無字天書〉上架了。", "New song from Chance: 〈無字天書〉."],
     ["note", "聽歌時可以去看 FEED，音樂不會斷；點開影片才會停。", "Music keeps playing while you browse FEED. It only stops when you open a video."],
     ["acct", "頭像和暱稱跟著帳號：登出、換手機，用 Email 或 Face ID 登入就回來。", "Your photo and nickname now follow your account. Sign in on any phone and they come back."],
     ["face", "登入更快：用 Email 登入一次，之後用 Face ID 就能進來。", "Faster sign-in: sign in with email once, then use Face ID."],   /* B615T（CÉON 12/21：Face ID 先在測試站測 OK，再搬到正式站） */
@@ -19487,23 +19438,23 @@ window.skyUpd = (function () {
 })();
 </script>
 <script id="b605t">
-/* B605T：Shooting Star 正式版上架通知（只在 test-open.html；不發推播）
+/* B605T 做法、B649T 換成〈無字天書〉：新歌上架通知（只在 test-open.html；不發推播）
    - 每支手機一次：打開 App、開場和其他視窗都收掉後，頂端跳「新歌上架」膠囊，〔去聽〕＝打開專輯頁停在這首並播放（沒買的人是 30 秒試聽，播完照 B604T 跳購買視窗）。10 秒自己收起，往上滑也能收。
    - 推播（鎖定畫面）那一則的字在 window.skyNewSong.push；真的要發等轉正，從 post.html「只發推播」由 CÉON 自己按。
    - 測試頁看樣子：?newsong=1（先跳一則跟鎖定畫面通知同樣字的預覽，再跳膠囊；不記次數、不發推播） */
 (function () {
   "use strict";
-  var ID = "ss-20261221", KEY = "sky:new-t2:" + ID;   /* B610T（CÉON 12/21「兩個都改」）：看過但還沒按〔去聽〕→ 下次打開再跳；按過就不再跳（換新的 key，之前看過的手機也會再跳） */
-  var PUSH = { title: "THE SKY", body: "Chance 新歌上架！〈you broke my heart like a shooting star〉正式版，快來聽" };
-  var PUSH_EN = { title: "THE SKY", body: "New from Chance: \"you broke my heart like a shooting star\" is out now. Tap to listen." };
+  var ID = "wztx-20261231", KEY = "sky:new-t2:" + ID;   /* B649T：換成〈無字天書〉，每支手機再跳一次 */   /* B610T（CÉON 12/21「兩個都改」）：看過但還沒按〔去聽〕→ 下次打開再跳；按過就不再跳（換新的 key，之前看過的手機也會再跳） */
+  var PUSH = { title: "THE SKY", body: "Chance 新歌〈無字天書〉上架，快來聽" };
+  var PUSH_EN = { title: "THE SKY", body: "New from Chance: 〈無字天書〉 is out now. Tap to listen." };
   function EN() { return window.SKY_LANG === "en"; }
   function L(z, e) { return EN() ? e : z; }
   var preview = /[?&]newsong=1(&|$)/.test(location.search);
   function seen() { try { return !!localStorage.getItem(KEY); } catch (e) { return true; } }
   function mark() { if (preview) return; try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
   function busy() { return !!document.querySelector("#sky-splash, #skyAgree, #a2unlock, #a2ok, #__nickWrap, #__langBar, .tk-layer.in, .tk-sheet.show, #skyWN, #b604-fl, #b604-buy, #a2ck, #b605-new, #__updWN, #__updBar, #__updDone, #a2tip"); }   /* 「放到主畫面」提示也等它收掉，不疊在一起 */
-  function track() {   /* 從原本的 SkyOpen 資料找 n=4（Shooting Star） */
-    try { var as = window.SkyOpen.data().albums || []; for (var k = 0; k < as.length; k++) if (as[k].id === "the-sky") for (var q = 0; q < as[k].tracks.length; q++) if (as[k].tracks[q].n === 4) return as[k].tracks[q]; } catch (e) {}
+  function track() {   /* 從原本的 SkyOpen 資料找 n=6（無字天書） */
+    try { var as = window.SkyOpen.data().albums || []; for (var k = 0; k < as.length; k++) if (as[k].id === "the-sky") for (var q = 0; q < as[k].tracks.length; q++) if (as[k].tracks[q].n === 6) return as[k].tracks[q]; } catch (e) {}
     return null;
   }
   function listen() {   /* CÉON 12/21「點了，通知應該直接跳到那首歌」：直接播這首、打開「正在播放」這首歌的頁面（不先停在專輯頁） */
@@ -19520,7 +19471,7 @@ window.skyUpd = (function () {
     var el = document.createElement("div"); el.id = "b605-new"; el.setAttribute("role", "status"); el.setAttribute("data-no-translate", "");
     el.innerHTML = '<span class="nn-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>' +
       '<span class="nn-t"></span><button type="button" class="nn-go"></button>';
-    el.querySelector(".nn-t").textContent = L("新歌上架：Shooting Star", "New song: Shooting Star");
+    el.querySelector(".nn-t").textContent = L("新歌上架：無字天書", "New song: 無字天書");
     el.querySelector(".nn-go").textContent = L("去聽", "Listen");
     document.body.appendChild(el);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("in"); }); });
