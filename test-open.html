@@ -24,25 +24,52 @@
 <link rel="apple-touch-startup-image" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/startup/launch-640x1136.png?v=1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#08060C">
-<title>Album App</title>
+<title>CHANCE 出道十年 首場演唱會｜測試版</title>
+<meta name="description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）· 測試版購票頁">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CHANCE">
-<meta property="og:title" content="CHANCE 生日會｜12.27 微風影城">
-<meta property="og:description" content="這一次，我們見面吧。12.27（日）14:30，微風影城 8 樓 A 廳。線上購票、選位。">
-<meta property="og:url" content="https://chance1228.com/">
-<meta property="og:image" content="https://chance1228.com/assets/images/og.jpg">
-<meta property="og:image:secure_url" content="https://chance1228.com/assets/images/og.jpg">
+<meta property="og:title" content="CHANCE 出道十年 首場演唱會｜測試版">
+<meta property="og:description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）">
+<meta property="og:url" content="https://chance1228.com/test-open.html?concert=0214">
+<meta property="og:image" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
+<meta property="og:image:secure_url" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="CHANCE — I'M SORRY">
+<meta property="og:image:alt" content="CHANCE 出道十年首場演唱會，側臉和鑽石十週年主視覺">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="CHANCE 生日會｜12.27 微風影城">
-<meta name="twitter:description" content="這一次，我們見面吧。12.27（日）14:30，微風影城 8 樓 A 廳。線上購票、選位。">
-<meta name="twitter:image" content="https://chance1228.com/assets/images/og.jpg">
+<meta name="twitter:title" content="CHANCE 出道十年 首場演唱會｜測試版">
+<meta name="twitter:description" content="2027.02.14（日）17:45 · NUZONE（統創企業大樓 2F）">
+<meta name="twitter:image" content="https://chance1228.com/shop-assets/concert-0214/share-cover-test.jpg">
+<meta name="twitter:image:alt" content="CHANCE 出道十年首場演唱會，側臉和鑽石十週年主視覺">
 <link id="apple-touch-icon" rel="apple-touch-icon" href="assets/images/icon-180.png">
 <link rel="manifest" href="manifest-skytest.webmanifest"><!-- B325T：iPhone 主畫面 App 要有 manifest 才能收推播（只有 test.html 有；沒設 start_url，加入主畫面照舊用當下網址） -->
 <style>html{background:#08060C}</style><!-- B478T：整頁最早就是黑底；頁面很大，開場出來之前 Safari 不會先閃白 -->
+<style>
+/* A ticket link must not paint the player while the rest of the app starts.
+   No waiting period is added. Remove the cover when the initial route is known. */
+html.n14-arriving {background-color:#060605}
+html.n14-arriving::before {
+  content:"CHANCE";position:fixed;inset:0;display:grid;place-items:center;z-index:2147483001;
+  background:#060605;color:#f2dfba;letter-spacing:.045em;font:400 clamp(28px,8vw,42px)/1.3 Didot,"Times New Roman",serif;
+}
+</style>
+<script>
+(function () {
+  if (!/[?&]concert=0214(?:&|$)/.test(location.search) ||
+      /[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search)) return;
+  var root = document.documentElement;
+  root.classList.add("n14-arriving");
+  function reveal() { root.classList.remove("n14-arriving"); }
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(reveal, 0); }, { once:true });
+  setTimeout(reveal,8000);
+  var poster = window.__n14Hero = new Image();
+  poster.alt = "";
+  poster.fetchPriority = "high";
+  poster.decoding = "async";
+  poster.src = "shop-assets/concert-0214/shop-portrait-test.jpg";
+})();
+</script>
 <script>/* CARD1（候選）：錢包卡連結 #skycard=<鑰匙>。整頁最早執行：讀進記憶體、立刻從網址拿掉（之後載入的統計程式、分享、加主畫面都看不到）；不寫進任何儲存。
    頁面已經開著、只換了 #（同一分頁再點一次卡）也要接得到：hashchange 時同樣先清網址，再通知 App（skycard 事件）。 */
 (function(){function grab(){try{var h=location.hash||"";if(h.indexOf("skycard=")<0)return null;var m=/(?:^#|&)skycard=(SC1\.[0-9a-f]{32}\.[0-9]{1,6}\.[0-9a-f]{64})(?=&|$)/.exec(h);
@@ -99,7 +126,7 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
   window.addEventListener("pageshow", function (e) { if (e.persisted) paySeen(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) paySeen(); });
   var el = document.getElementById("sky-splash"); if (!el) return;
-  var skip = false; try { skip = /[?&]nosplash=1\b/.test(location.search) || !!window.__SKY_NOSPLASH; } catch (e) {}
+  var skip = false; try { skip = /[?&]nosplash=1\b/.test(location.search) || !!window.__SKY_NOSPLASH || /[?&]concert=0214(?:&|$)/.test(location.search); } catch (e) {}
   if (skip) { el.parentNode.removeChild(el); return; }
   var ret = /[?&](tkbought|tkmerch|tkphoto|dcback)=/.test(location.search);   /* B469T（CÉON 11/09）：從綠界回來不播開場（不出 CHANCE／THE SKY），只留同色底擋住載入，結果一出來就收 */
   /* B498T（CÉON 11/11）：主畫面 App 去綠界付款，回來時 iPhone 會把 App 從頭打開、網址沒有 ?tkbought，以前會照常播開場影片（手放頭上那段）再跳到票。
@@ -184,6 +211,212 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <script>/* B582T：新的 iOS 通知橫幅的英文（放在這頁，不動共用字典） */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"點一下就更新，不用重新下載":"Tap to update — nothing to download","正在更新…":"Updating…","馬上好，畫面會自己重新整理":"Almost done — the app will refresh by itself","現在":"now"});</script>
 <script>/* 12/13 測試站：登入入口＋Face ID 的英文 */window.SKY_I18N_EN=Object.assign(window.SKY_I18N_EN||{},{"買過的專輯、票、SIGNAL 會自動打開。":"Albums, tickets and SIGNAL you bought open automatically.","用 Face ID 登入":"Sign in with Face ID","或用 Email 收驗證碼":"Or get a code by email","下次用 Face ID 登入？":"Use Face ID next time?","不用再收驗證碼，看一下手機就登入。":"No more codes. Just look at your phone to sign in.","好":"OK","先不要":"Not now","Face ID 登入":"Face ID sign-in","已開啟，看一下手機就登入":"On. Look at your phone to sign in","還沒開啟":"Not turned on","關掉 Face ID 登入？":"Turn off Face ID sign-in?","之後用 Email 收驗證碼登入。":"You'll sign in with an email code instead.","關掉":"Turn off","Face ID 設定好了":"Face ID is set up","下次打開登入，看一下手機就好。":"Next time, just look at your phone to sign in.","Face ID 沒有設定成功":"Face ID wasn't set up","這次還是用 Email 登入，之後可以在 OWN 再開。":"You're signed in with email. You can turn it on later in OWN.","Face ID 登入已關掉":"Face ID sign-in is off","再按一次「用 Face ID 登入」":"Tap \"Sign in with Face ID\" again","Face ID 沒有成功，請用 Email 收驗證碼":"Face ID didn't work. Get a code by email instead","沒有完成 Face ID，可以再試一次，或用 Email 收驗證碼":"Face ID wasn't finished. Try again or get a code by email","帳號":"Account","登入好了":"You're signed in","開啟後，下次看一下手機就登入。":"Turn it on and next time just look at your phone to sign in.","開啟 Face ID 登入":"Turn on Face ID sign-in"});</script>
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
+<link id="n14-theme" rel="stylesheet" href="ticket-noir-0214-test.css?v=11j">
+<link rel="stylesheet" href="ticket-collector-0214-test.css?v=6">
+<script defer src="ticket-collector-0214-test.js?v=7"></script>
+<style>
+/* This fallback must remain legible even if both ticket resources are offline. */
+#screen-merch #n14-shop-boot {
+  background:#060605; color:#faf8f3; font:400 18px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start;
+  padding:clamp(74px,12vh,130px) 7% 124px; box-sizing:border-box; min-height:100%;
+}
+#n14-shop-boot h2 { margin:0; font:400 36px/1.3 SkyBodoni,serif; letter-spacing:.05em; }
+#n14-shop-boot p { margin:16px 0 24px; }
+#n14-shop-boot button {
+  background:#ebcd93; border:0; border-radius:14px; min-height:54px; width:100%;
+  font:600 18px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; color:#17120b; padding:12px 16px;
+}
+body:has(#screen-merch.active #n14-shop-boot) :is(#__updDone,#b605-new),
+html.n14-basic body:has(#screen-merch.active) :is(#__updDone,#b605-new) { display:none!important; }
+html.n14-basic .sv14 { background:#070706!important;color:#faf8f3; }
+html.n14-basic .sv14 #sv3-tickets { padding:72px 6% 42px; }
+html.n14-basic .sv14 :is(.n14-when,.n14-venue,.n14-wallet,.n14-head,.n14-main,.n14-action,.sv3-block-h) {
+  font-size:18px;line-height:1.55;text-align:left;display:block;margin:0 0 12px;width:100%;color:#faf8f3;
+}
+html.n14-basic .sv14 :is(.n14-head,.n14-wallet,.n14-action) {
+  display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:18px;
+}
+html.n14-basic .sv14 .n14-head > span { font:400 29px/1.35 SkyBodoni,serif; }
+html.n14-basic :is(.sv14,.o14,.n14-pass) :is(button, input) { min-height:44px; font-size:16px; }
+html.n14-basic .sv14 #sv3-tickets .n14-action { background:#ebcd93;border-radius:14px;padding:10px 14px; color:#13110d; }
+html.n14-basic .n14-main .sv3-block-h { display:block;font-size:25px;margin-top:24px; }
+html.n14-basic .n14-main .n14-cost { margin-left:auto; }
+html.n14-basic :is(.n14-sr, .n14-action svg, .n14-plate) { display:none!important; }
+html.n14-basic .n14-portrait { display:block;position:relative;width:100%;height:min(40svh,84vw); }
+html.n14-basic .n14-portrait .n14-image, html.n14-basic .n14-detail .c14-pic .n14-image {
+  display:block;width:100%;height:100%;background-size:contain;background-repeat:no-repeat;background-position:center;
+}
+html.n14-basic .n14-portrait img { width:100%; height:100%;object-fit:contain; }
+html.n14-basic .n14-detail .c14-pic { position:relative;min-height:210px; }
+html.n14-basic .n14-detail .c14-pic .n14-image { position:absolute;inset:0; }
+html.n14-basic .n14-pass .c14-qr canvas { background:white;max-width:min(55vw,240px);height:auto; }
+html.n14-basic body:has(#screen-merch.active) #tk-test-banner {
+  color:#ebcd93!important; background:#211e19!important; border:1px solid #675537;font-size:16px!important;
+}
+html.n14-basic body:has(#screen-merch.active) #tk-test-reset {
+  background:transparent!important;color:white!important;min-height:44px;font-size:16px!important;
+}
+html.n14-basic body:has(#screen-merch.active) #nav .navbtn .navlbl {
+  color:#ede5d4!important;font:500 16px/1.2 -apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:0!important;
+}
+html.n14-basic .sv14 #sv3-tickets { min-height:100svh; }
+html.n14-basic .sv14 #sv3-tickets .n14-action :is(.n14-cost,.num) {
+  color:#17130d!important; font:500 17px/1.4 -apple-system,BlinkMacSystemFont,sans-serif!important;
+}
+/* Keep a scannable pass even without the optional theme. */
+html.n14-basic :is(.tk-qrs.c14-q,.tk-qrs.c14-q .qb,.aw-pass,.n14-index) {
+  color:#faf8f3!important; background:#080808!important; font:400 17px/1.4 -apple-system,sans-serif;
+}
+html.n14-basic .tk-qrs.c14-q .qb {
+  position:relative;box-sizing:border-box;border:0;width:100%;max-width:460px;max-height:100dvh;
+  padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom));overflow:auto;
+}
+html.n14-basic :is(.n14-index,.tk-qrs.c14-q,.aw-pass,.aw-top,.aw-seg) button {
+  color:#080808;background:#edce93;border-radius:12px;font:500 17px/1.25 -apple-system,sans-serif; min-width:44px;min-height:44px;
+}
+html.n14-basic .n14-index .cb-go { display:block;text-align:left;width:100%;padding:12px; }
+html.n14-basic .n14-index .aw-card { padding:0;margin:14px 0;height:auto; }
+html.n14-basic .n14-index .n14-pic { background:none!important; }
+html.n14-basic .n14-index .n14-pic>span,html.n14-basic #tk-layers .aw-pass .aw-sk {display:none}
+html.n14-basic .n14-index .cb-go :is(span,b,strong) { display:block;font-size:17px;color:#070707; }
+html.n14-basic .n14-index .n14-when { padding:12px; background:#111; border-radius:12px; margin:12px 0; }
+html.n14-basic .n14-index .n14-when p { margin:0; font-size:17px;line-height:1.45;color:#eae6df;overflow-wrap:anywhere; }
+html.n14-basic .n14-index .n14-when p:first-child { display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin-bottom:6px; }
+html.n14-basic .n14-index .n14-when :is(b,span){ color:#f5dba9;font-size:17px; }
+html.n14-basic #tk-layers .aw-top { display:flex; align-items:center;justify-content:space-between;flex-wrap:wrap; height:auto;min-height:56px;gap:8px;margin:6px 0 14px; }
+html.n14-basic #tk-layers .aw-top .aw-logo::after{content:none;}
+html.n14-basic #tk-layers .aw-top .aw-logo,html.n14-basic #tk-layers .aw-top .n14-extra {
+  position:static;display:inline-flex;align-items:center;gap:4px;color:#edcd91;background:transparent;font:500 17px/1.25 -apple-system,sans-serif;
+  min-width:48px;min-height:46px;width:auto;height:auto;white-space:normal;padding:0 4px;margin:0;
+}
+html.n14-basic #tk-layers .aw-top .aw-logo i {position:static;font:400 26px/1 sans-serif;color:inherit;}
+html.n14-basic #tk-layers .aw-top .aw-h1 {position:static;order:3;width:100%;margin:0;font:500 25px/1.25 -apple-system,sans-serif;white-space:normal;color:#f5f2ec;}
+html.n14-basic #tk-layers .aw .aw-seg {height:auto;display:flex;flex-wrap:wrap;gap:4px;background:#211f1c;padding:4px;}
+html.n14-basic #tk-layers .aw .aw-seg button {flex:1 1 42%;padding:6px 3px;background:transparent;color:#eeeae0;overflow-wrap:anywhere;white-space:normal;min-height:44px;height:auto;font:500 16px/1.3 -apple-system,sans-serif;}
+html.n14-basic #tk-layers .aw .aw-seg button.on {background:#edce93;color:#111;}
+html.n14-basic .n14-index .n14-cta {margin-top:6px;}
+html.n14-basic .tk-qrs.c14-q .qx {position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;margin:0;}
+html.n14-basic .n14-zoom { text-align:center;overflow-wrap:anywhere; }
+html.n14-basic .n14-qh { margin:0 50px 12px 0;text-align:left;min-height:44px; }
+html.n14-basic .n14-qh b { display:block;color:#efcf91;font-size:22px; }
+html.n14-basic .n14-white { background:white; width:min(100%,410px,55svh);margin:0 auto 10px;aspect-ratio:1;display:grid;place-items:center; }
+html.n14-basic .n14-white canvas {display:block;width:80%;height:auto;image-rendering:pixelated;}
+html.n14-basic .n14-steps { display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0; }
+html.n14-basic .n14-steps button { font-size:28px;min-width:52px; }
+html.n14-basic .n14-steps button:disabled { background:#252420;color:#bbb; }
+html.n14-basic #tk-layers .aw-pass {padding:58px 0 0;position:relative;}
+html.n14-basic #tk-layers .aw-pass .aw-back {position:absolute;top:2px;left:0;height:44px;padding:0 8px;}
+html.n14-basic #tk-layers .aw-pass .aw-pg { position:absolute;top:2px;right:0;display:flex;align-items:center;margin:0;min-height:44px;width:66%;gap:4px; }
+html.n14-basic #tk-layers .aw-pass .aw-pg span { font-size:16px;flex:1;min-width:0;text-align:center;white-space:normal;color:white; }
+html.n14-basic #tk-layers .aw-pass .n14-pass .bd,html.n14-basic #tk-layers .aw-pass .n14-pass .st {padding:8px 10px;font-size:16px;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr {display:block;width:fit-content;padding:16px;background:white;margin:auto;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .c14-qr canvas {display:block;width:min(55vw,31svh);height:auto;}
+html.n14-basic #tk-layers .aw-pass .n14-pass {margin:0 auto!important;}
+html.n14-basic #tk-layers .aw-pass .n14-day {display:flex;flex-wrap:wrap;gap:0 6px;}
+@media (max-height:480px) and (orientation:landscape) {
+  html.n14-basic #tk-layers .aw-pass .n14-pass {display:grid;grid-template-columns:1fr 1fr;}
+  html.n14-basic #tk-layers .aw-pass .n14-pass .st {grid-area:1/2/3/3;}
+  html.n14-basic .tk-qrs.c14-q .qb {max-width:740px;}
+  html.n14-basic .n14-zoom {display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  html.n14-basic .n14-white {grid-column:1;grid-row:1/4;width:min(100%,75svh);}
+}
+html.n14-basic #tk-layers .tk-layer.aw-t {padding-top:calc(48px + env(safe-area-inset-top,0px))!important;}
+html.n14-basic #skyAgree.n14-welcome .ag-card {
+  background:#131310; border:1px solid #514839; overflow-y:auto; padding:14px;
+}
+html.n14-basic #skyAgree.n14-welcome .ag-card::before,html.n14-basic #skyAgree.n14-welcome .ag-card::after { content:none; }
+html.n14-basic #skyAgree.n14-welcome .ag-card .ag-t { font-size:21px; }
+html.n14-basic #skyAgree.n14-welcome .ag-card :is(.ag-pill, .ag-thumb) {display:none;}
+html.n14-basic #skyAgree.n14-welcome .ag-card :is(.ag-docs, .ag-docs *, .ag-note, .ag-later, .ag-s) {font-size:16px;line-height:1.4;}
+html.n14-basic #skyAgree.n14-welcome .ag-card .ag-docs {padding:8px;min-height:110px;}
+html.n14-basic #skyAgree.n14-welcome .n14-legal {display:flex;flex-wrap:wrap;}
+html.n14-basic #skyAgree.n14-welcome .n14-legal button { flex:1;min-height:44px;padding:3px;border:0;background:#060605;color:#ebcd93;}
+html.n14-basic #skyAgree.n14-welcome .ag-later {min-height:44px;}
+/* Both large type and a failed theme need a fluid, code-first layout. */
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) {
+  display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px 6px;
+  align-items:center;padding-top:0;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > * { grid-column:1/-1;min-width:0; }
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-back {
+  position:static;grid-area:1/1;min-height:46px;height:auto;padding:4px 9px;line-height:1.2;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-back .chev {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) > .aw-pg {
+  position:static;grid-area:1/2;justify-self:end;margin:0;height:auto;width:min(100%,248px);max-width:100%;
+  padding:0;box-sizing:border-box;gap:0;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg span { line-height:1.16;overflow-wrap:anywhere; }
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg .n14-unit {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .bd .n14-caption {display:block;margin-bottom:8px;color:inherit;line-height:1.35;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph {
+  justify-content:center;min-height:clamp(88px,17svh,152px);height:auto;
+  padding:10px 4.5%;background-size:cover;background-position:right 18%;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass.t-vip .ph {background-position:right 44%;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph p {display:none;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph :is(b,b.en) {
+  position:static;max-width:57%;font-size:20px;font-weight:500;overflow-wrap:anywhere;line-height:1.18;text-shadow:0 2px 6px black;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph b.en {font-size:17px;}
+@media (orientation:portrait), (min-height:541px) {
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass { display:flex;flex-direction:column; }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .bd { order:3; border-top:1px dashed #5a5141;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st { order:2; border-top:0; }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st::before,html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st::after {display:none;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph { order:1; }
+}
+@media (max-height:640px) {
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st {display:flex;gap:6px;flex-direction:column;align-items:center;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass.is-ok .st .c14-qr {order:-1;}
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .st > * {margin-block:0;}
+}
+/* Paging stays centered even when the operating system scales glyphs. */
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button {
+  display:block;position:relative;text-indent:-200vw;overflow:hidden;flex:0 0 44px;
+  height:44px;min-height:44px;padding:0;
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button::after {
+  content:"";position:absolute;top:50%;left:50%;width:9px;height:9px;
+  border-top:2px solid currentColor;border-right:2px solid currentColor;
+  transform:translate(-65%,-50%) rotate(45deg);
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass:has(.n14-pass) .aw-pg button[data-d="-1"]::after {
+  transform:translate(-35%,-50%) rotate(-135deg);
+}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .n14-doors {text-wrap:balance;}
+html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph b.en {max-width:62%;font-size:17px;}
+@media (orientation:landscape) and (max-height:540px) {
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass:is(.t-vip,.t-vvip,.t-ga) .ph {
+    background-size:100% auto;background-position:top right;
+    padding:calc(63.334% + 8px) 6% 8px;height:auto;width:100%;
+  }
+  html:is(.n14-basic,.n14-reader) #tk-layers .aw-pass .n14-pass .ph :is(b,b.en) {max-width:100%;font-size:16px;}
+}
+html.n14-basic #tk-layers .aw-pass .aw-sk {display:none;}
+
+html.n14-basic #tk-layers .aw-pass .n14-pass .ph {display:flex;align-items:flex-start;flex-direction:column;box-sizing:border-box;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .st {text-align:center;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .st :is(.n14-doors, .n14-qr-hint) {display:block;}
+html.n14-basic #tk-layers .aw-pass .n14-pass .n14-serial {max-width:100%;overflow-wrap:anywhere;}
+html.n14-basic #tk-layers .tk-layer.aw-t:has(.n14-pass) {padding-top:calc(64px + env(safe-area-inset-top,0px))!important;}
+#tk-layers .tk-layer[data-n14-covered] {visibility:hidden;pointer-events:none!important;}
+/* On keyboard entry the page itself is focused before the first control.
+   Keep the cue visible even when the external concert stylesheet is offline. */
+#tk-layers .tk-layer[data-n14-layer]:focus-visible,
+#r14:focus-visible, #ecpg-sheet.ecpg-14:focus-visible,
+#p14-ov:focus-visible, #p14-q:focus-visible, .tk-qrs.c14-q:focus-visible,
+#skyAgree.n14-welcome:focus-visible, .tk-sheet.show:has(.o14-box):focus-visible {
+  outline:2px solid var(--n14-gold,#ebcd93)!important;
+  outline-offset:-2px;
+}
+#tk-layers .tk-layer[data-n14-layer] :focus-visible,
+#screen-merch .sv14 :focus-visible, #r14 :focus-visible,
+#skyAgree.n14-welcome :focus-visible, .tk-sheet.show .o14-box :focus-visible {
+  outline-color:var(--n14-gold,#ebcd93)!important;
+}
+</style>
 <script>/* V2-37（CÉON 12/01「英文版跟中文版都要一致」）：從 OWN 打開的頁面（Email 登入、驗證碼、Wallet 專輯卡、分享、轉讓、改綁 Email）原本只有中文。
    這裡補英文字典；畫面上的字由原本的翻譯程式自動換。錯誤訊息前面有「⚠ 」的，下面自動多一份 */
 (function () {
@@ -9931,6 +10164,8 @@ window.ALBUM_SWITCH = {
     if (a === "pkoffyes") { pkOff(); return; }
     /* B625T：登出的視窗（剛跳出來半秒內不算，免得連點兩下就直接登出） */
     if (/^out/.test(a) && Date.now() - PF.ask < 500) return;
+    if (a === "outcheck14") { osCheck14(); return; }
+    if (a === "outproceed14") { if (!osPayment14() || !b._same14 || !b._same14()) { a2UnlockClose(); return; } var why14 = osOutWhy(); if (why14) osOutShow(why14); else osSignOut(); return; }
     if (a === "outgo") { osSignOut(); return; }
     if (a === "outnow") { osSignOut(true); return; }
     if (a === "outsave") { try { localStorage.setItem(PFOK, "1"); } catch (x) {} pfTouch("av"); osSignOut(); return; }
@@ -10022,6 +10257,19 @@ window.ALBUM_SWITCH = {
     }
     if (state === "out") {   /* B625T（CÉON 12/22「按兩次都登出不了」）：按一次「登出」就跳這個視窗；還沒存進帳號的，也在這裡講清楚、直接選 */
       var EN = window.SKY_LANG === "en", y = opt.why || "", L = function (z, e) { return EN ? e : z; }, bt = function (u, t, c) { return '<button type="button" class="' + c + '" data-u="' + u + '">' + t + '</button>'; };
+      if (y === "checking14" || y === "issued14") {
+        var check = window.CHANCE_TICKETS && window.CHANCE_TICKETS.checkBeforeExit;
+        card.innerHTML = head + '<h3 id="a2u-t" class="m-t">' +
+          (y === "issued14" ? L("已付款，請先核對票券", "Paid. Check your tickets first") : L("上筆付款還在確認", "Payment still pending")) +
+          '</h3><p class="m-s pg-sub" style="font-size:17px;line-height:1.5">' +
+          L("登出會清除這支手機的查單提醒，無法取消交易。請勿換裝置重付。",
+            "Signing out clears the reminder on this phone. It won’t cancel payment. Don’t pay again on another device.") +
+          '</p><div class="m-b">' + bt("outcheck14", check ? L("查詢付款結果", "Check payment") : L("回 SHOP 查單", "Check in SHOP"), "pri") +
+          bt("outproceed14", L("仍要登出", "Sign out anyway"), "m-link") + '</div>';
+        var state14 = osPayment14("trade");
+        card.querySelector('[data-u="outproceed14"]')._same14 = function () { return state14 && state14 === osPayment14("trade") && y === osPayment14(); };
+        return;
+      }
       if (y === "busy") { card.innerHTML = '<span class="m-spin" aria-hidden="true"></span><h3 id="a2u-t" class="m-t">' + L("登出中", "Signing out") + '</h3><p class="m-s" aria-live="polite">' + L("先把東西存進帳號", "Saving your things first") + '</p>'; return; }
       card.innerHTML = head + '<h3 id="a2u-t" class="m-t">' + (y === "photo" ? L("頭像還沒存進帳號", "Your photo isn't saved yet") : y ? L("還沒存進帳號", "Not saved to your account yet") : L("要登出嗎？", "Sign out?")) + '</h3><p class="m-s pg-sub">' +
         (y === "email" ? L("現在登出，頭像和暱稱會不見。用 Email 登入一次就會存好。", "Your photo and nickname will be lost if you sign out now. Sign in with email once to save them.") :
@@ -10620,7 +10868,26 @@ window.ALBUM_SWITCH = {
   function osOutWhy() { return !pfDirty() ? "" : !acctSess() || PF.need ? "email" : PF.askAv ? "photo" : ""; }   /* 還有東西沒存進帳號：是哪一種 */
   function osOutShow(why) { if (a2UnlockEl()) a2UnlockPaint("out", { why: why }); else a2UnlockOpen({ state: "out", why: why, focus: false }); }
   function osWhoLeft() { return !!pfObj(lsGet("tk:who", null)).q; }   /* 購票填的姓名、手機還沒存進帳號 */
-  function osOutAsk() { if (PF.out || a2UnlockEl()) return; PF.ask = Date.now(); osOutShow(osOutWhy()); }
+  function osPayment14(mode) {
+    try {
+      var u = JSON.parse(localStorage.getItem("tk:unseen") || "null");
+      if (!u || u.evId !== "meet-20270214") return "";
+      if (mode === "wipe") return true;
+      if (!u.no || !u.email || u.retry || !acctSess() ||
+          String(u.email).trim().toLowerCase() !== acctKnownEmail()) return "";
+      if (mode === "trade") return u.no;
+      return u.confirmed ? "issued14" : "checking14";
+    } catch (e) { return ""; }
+  }
+  function osCheck14() {
+    a2UnlockClose(true);
+    var ticket = window.CHANCE_TICKETS;
+    if (ticket && ticket.checkBeforeExit && ticket.checkBeforeExit()) return;
+    // SHOP loads the ticket module on demand and restores the order notice.
+    var nav = document.querySelector('.navbtn[data-screen="merch"]');
+    if (nav) nav.click();
+  }
+  function osOutAsk() { if (PF.out || a2UnlockEl()) return; PF.ask = Date.now(); osOutShow(osPayment14() || osOutWhy()); }
   function osSignOut(force) {
     /* B619T：登出前先把頭像、暱稱這些存進帳號，存好才清手機；存不上去就先問，不直接清掉（B625T：改在視窗裡問） */
     var go = force === true;
@@ -10638,6 +10905,9 @@ window.ALBUM_SWITCH = {
     var had = !!acctSess() || !!lsGet(PFK, null);
       /* 只清這支手機記住的登入（跟票務的「登出票務」清一樣的東西） */
     try {
+      if (osPayment14("wipe")) localStorage.removeItem("tk:unseen");
+      try { if ((JSON.parse(localStorage.getItem("tk:ecpgE") || "null") || {}).evId === "meet-20270214") localStorage.removeItem("tk:ecpgE"); } catch (e) {}
+      try { sessionStorage.removeItem("tk:sent"); sessionStorage.removeItem("tk225:bf"); } catch (e) {}
       [ACCT_SK, ACCT_EK, "tk:phone", "tk:me", "tk:expired", "tk:tr", "tk:nick", "tk:who", "tk:inv", "tk:mxlast", "tk:lastorder", "tk:pending", "tk:paying", "dc:paying", "sky:acctSync"].forEach(function (k) { localStorage.removeItem(k); });
       /* V2-43（CÉON 12/01「登出之後人還是在上面，應該全部登出去」）：這支手機整個忘掉這個人——專輯、SIGNAL、影片的解鎖、頭像、暱稱、卡號都清掉。
          用 Email 登入（或兌換碼）就全部回來；抽到的卡留著。 */
@@ -15272,7 +15542,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B641T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B646T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15481,6 +15751,8 @@ window.skyServerBuild = (function () {
   document.addEventListener("error", function (e) {
     var el = e.target;
     if (!el || el.tagName !== "IMG") return;
+    // The concert portrait has its own connection-aware retry schedule.
+    if (el === window.__n14Hero && el.__n14Source) return;
     var raw = el.getAttribute("src") || "";
     if (!raw || raw.slice(0, 5) === "data:") return;
     var n = +(el.dataset.rt || 0);
@@ -15622,8 +15894,78 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
 <script>
 /* B223V：票務 JS（214KB）改成「進 SHOP 才載」。ticket-ui-shop.js 自己會檢查 readyState，晚載也能正常初始化。 */
 (function () {
-  var done = false;
-  function load() { if (done) return; done = true; var s = document.createElement("script"); s.src = "ticket-ui-0214-test.js?v=x041001";   /* B314T：SHOP 首頁精簡（t309 留著不動，回復改回這行） */   /* B309T：周邊列表＋寫給 Chance 的信（隱藏，?letters=1 預覽） */ s.onerror = function () { var h = document.getElementById("b318-shop-old-hide"); if (h) h.remove(); };   /* B318T：模組載不到（離線）才退回舊列表，不讓 SHOP 空白 */ document.body.appendChild(s); }
+  /* 2/14 test storefront. Never show the retired store if the ticket module fails.
+     A reload on a slow download keeps one copy of the payment listeners per page. */
+  var done = false, loading = false, failed = false, pendingTimer = 0, slow = false;
+  var direct = /[?&]concert=0214(?:&|$)/.test(location.search) &&
+    !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
+  var ticketModule = "ticket-ui-0214-test.js?v=12v";
+  var style = document.getElementById("n14-theme");
+  function checkStyle() {
+    if (!style || style.dataset.retry || getComputedStyle(document.documentElement).getPropertyValue("--n14-black").trim()) return;
+    document.documentElement.classList.add("n14-basic");
+    var link = document.createElement("link");
+    style.dataset.retry = "1";
+    link.rel = "stylesheet";
+    link.href = style.href + "&retry=1";
+    link.onload = function () {
+      if (getComputedStyle(document.documentElement).getPropertyValue("--n14-black").trim()) document.documentElement.classList.remove("n14-basic");
+    };
+    document.head.appendChild(link);
+  }
+  function status() {
+    var host = document.getElementById("screen-merch"), old = document.getElementById("n14-shop-boot");
+    if (!host) return;
+    if (done) { if (old) old.remove(); return; }
+    var en = window.SKY_LANG === "en", issue = failed || slow;
+    var bill = tkPend || /[?&](tkbought|tkmerch|tkphoto)=/.test(location.search);
+    var box = old || document.createElement("section");
+    box.id = "n14-shop-boot";
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-live", "polite");
+    box.innerHTML = '<h2>CHANCE</h2><p></p>';
+    box.querySelector("p").textContent = issue ?
+      (bill ? (en ? "Your payment status is unknown. Reload to check it before paying again." : "付款結果尚未確認。請重新載入查詢，先不要再次付款。") :
+        (en ? "Ticketing is taking longer than expected. Check your connection." : "票務頁暫時沒有回應，請檢查網路。")) :
+      (en ? "Loading tickets…" : "正在載入票務頁…");
+    if (issue) {
+      var retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = en ? "Reload tickets" : "重新載入票務頁";
+      retry.onclick = function () {
+        if (slow || window.CHANCE_TICKETS || document.getElementById("tk-root")) { location.reload(); return; }
+        failed = false;
+        load();
+      };
+      box.appendChild(retry);
+      if (bill && !host.classList.contains("active") && window.skyGo) window.skyGo("merch");
+    }
+    if (!old) host.prepend(box);
+  }
+  function load() {
+    if (done || loading || failed) return;
+    loading = true;
+    checkStyle();
+    status();
+    pendingTimer = setTimeout(function () { slow = true; status(); }, 8000);
+    var s = document.createElement("script");
+    function finish(ok) {
+      clearTimeout(pendingTimer);
+      done = ok;
+      slow = loading = false;
+      failed = !ok;
+      if (failed) s.remove();
+      status();
+    }
+    s.src = ticketModule;
+    s.onerror = function () { finish(false); };
+    s.onload = function () {
+      var ready = function () { finish(!!window.CHANCE_TICKETS && !!document.getElementById("tk-root")); };
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready, { once: true });
+      else ready();
+    };
+    document.body.appendChild(s);
+  }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest('.navbtn[data-screen="merch"]')) load(); }, true);
   document.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("#nav")) load(); }, { capture: true, passive: true });   /* B318T：一碰分頁島就先開始載 SHOP 模組，手指放開前就在下載 */
   var tkPend = false;   /* B386T：剛從綠界回來（主畫面 App 按 ✕ 會從頭載入，網址沒有 ?tkbought）→ 馬上載 SHOP 模組，回到購買頁 */
@@ -15631,7 +15973,14 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
     tkPend = !!(tpg && tpg.evId && Date.now() - (tpg.t || 0) < 30 * 60e3) || !!(tpm && tpm.no && tpm.evId && Date.now() - (tpm.at || 0) < 3 * 3600e3) || !!(cpm && cpm.d && cpm.launched && Date.now() >= cpm.at && Date.now() - cpm.at < 24 * 3600e3); } catch (e) {}
   if (tkPend) { document.documentElement.classList.add("tk-resume"); }
   if (tkPend || /tkbought|tkphoto/.test(location.search)) { document.documentElement.classList.add("tk-paywait"); setTimeout(function () { document.documentElement.classList.remove("tk-paywait"); }, 45000); }   /* B433T：付款回來到成功頁之前都不跳「已經買過？」 */
-  if (tkPend || /tkbought|tkmerch|tkphoto|tkdemo|tktest|staff=|tk=/.test(location.search)) load();
+  if (direct && !tkPend) {
+    var toShop = function () {
+      if (!document.querySelector("#screen-merch.active") && window.skyGo) window.skyGo("merch");
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", toShop, { once: true });
+    else toShop();
+  }
+  if (direct || tkPend || /tkbought|tkmerch|tkphoto|tkdemo|tktest|staff=|tk=/.test(location.search)) load();
   else setTimeout(load, 300);   /* B473T：原本要等整頁載完再過 2.5 秒才開始下載購票模組，慢的網路一進 SHOP 要再等 2 秒多。改成首頁一出現就在背景下載（這段程式在頁面最後面，不會擋首頁出現） */
 })();
 </script>
@@ -16079,7 +16428,8 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
    做法：PLAY 首屏穩定（load＋封面圖完成）後的 idle，用與 SHOP <img> 完全相同的相對網址預載＋解碼首屏 2 張主圖，
    並保留 Image 物件引用（留在記憶體快取，SHOP 重建 <img> 時直接命中）。省流量／2G 跳過；不碰音訊、封面、影片、票務 JS。 */
 (function ShopPrewarm() {
-  var URLS = ["shop-assets/concert-0214/portrait.jpg", "shop-assets/concert-0214/hero.jpg", "shop-assets/cardpack-v1.webp"];   /* B475T：SHOP 背景換成生日會海報（舊的 portrait.jpg 別的場次才用） */   /* 與 ticket-ui-shop 的 A.portrait／A.merch 相同字串 */
+  var URLS = ["shop-assets/concert-0214/shop-portrait-test.jpg", "shop-assets/concert-0214/hero.jpg?v=10c", "shop-assets/cardpack-v1.webp"];
+  if (window.__n14Hero) URLS.shift();
   var keep = [], started = false;
   function skip() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -16418,11 +16768,27 @@ body.sky-agree-on #a2tip{visibility:hidden}
       .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) set(KEY + ":sent", V); }).catch(function () {});
   }
   function resend() { if (get(KEY) === V && get(KEY + ":sent") !== V) setTimeout(send, 4000); }
-  function busy() { return !!(document.getElementById("sky-splash") || document.getElementById("a2ok") || document.querySelector("#a2unlock")); }
+  var concertEntry = /[?&]concert=0214(?:&|$)/.test(location.search) &&
+    !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
+  function busy() {
+    // Never cover an existing reservation, bank return, ticket scan or order lookup.
+    if (document.querySelector("#screen-merch.active .sv14, #tk-layers .o14-on") &&
+        document.querySelector("body.tk-open,.tk-sheet.show,#ecpg-sheet.in,#r14,#p14-q,.tk-qrs.open,#tk-paycover,#p14-ov")) return true;
+    return !!document.querySelector("#sky-splash,#a2ok,#a2unlock");
+  }
   var OK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  function close(el) { el.style.transition = "opacity .25s"; el.style.opacity = "0"; setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on"); }, 260); }
+  function close(el) { el.style.transition = "opacity .25s"; el.style.opacity = "0"; setTimeout(function () { el.remove(); document.body.classList.remove("sky-agree-on");
+      if (GIFT) {
+        document.documentElement.removeAttribute("data-n14-gift-intro");
+        window.dispatchEvent(new Event("n14-gift-ready"));
+      }
+      if (el.classList.contains("n14-welcome") && document.activeElement === document.body) {
+        var origin = el.__origin && el.__origin.isConnected && el.__origin !== document.body ? el.__origin : document.querySelector("#screen-merch.active .n14-main");
+        if (origin) try { origin.focus({ preventScroll: true }); } catch (e) {}
+      } }, 260); }
   function swap(card, html) { card.classList.remove("ag-in"); card.innerHTML = html; void card.offsetWidth; card.classList.add("ag-in"); }
   var GIFT = /[?&]transfer=[A-Za-z0-9]/.test(location.search);   /* B638T：從朋友送票的連結進來的人，第一句先講有票可以收 */
+  if (GIFT) document.documentElement.setAttribute("data-n14-gift-intro","");
   function show() {
     if (document.getElementById("skyAgree")) return;
     if (busy()) { setTimeout(show, 1200); return; }
@@ -16444,6 +16810,93 @@ body.sky-agree-on #a2tip{visibility:hidden}
       '<button type="button" class="ag-later">' + T("先不要", "Not now") + '</button></div>';
     document.body.appendChild(el); document.body.classList.add("sky-agree-on");
     var card = el.querySelector(".ag-card");
+    if (concertEntry || GIFT || document.querySelector("#screen-merch.active .sv14")) {
+      el.classList.add("n14-welcome");
+      var head = el.querySelector(".ag-t"), note = el.querySelector(".ag-docs");
+      if (concertEntry && first && !GIFT) {
+        head.classList.add("n14-invitation");
+        head.innerHTML = "<span>CHANCE</span> " + T("出道十年 首場演唱會", "10th Anniversary<br>First Solo Concert");
+        el.querySelector(".ag-s").textContent = T("先看票種，結帳時再用 Email 登入。", "Browse tickets. Sign in by email at checkout.");
+        el.querySelector(".ag-later").textContent = T("先看演唱會", "Browse concert");
+        var sections = note.querySelectorAll("section"), shortcuts = document.createElement("nav");
+        shortcuts.className = "n14-legal";
+        shortcuts.setAttribute("aria-label", T("跳到條款段落", "Jump to a section"));
+        var ticketHeading = sections[0] && Array.from(sections[0].querySelectorAll("h3")).find(function (h) {
+          return /你的門票|Your tickets/i.test(h.textContent);
+        });
+        var jumps = [];
+        function currentSection() {
+          var top = note.getBoundingClientRect().top + (getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0) + 16;
+          var active = 0;
+          jumps.forEach(function (part, i) { if (part.h.getBoundingClientRect().top <= top) active = i; });
+          jumps.forEach(function (part, i) {
+            if (i === active) part.button.setAttribute("aria-current", "location");
+            else part.button.removeAttribute("aria-current");
+          });
+        }
+        function align(heading) {
+          var offset = getComputedStyle(shortcuts).position === "sticky" ? shortcuts.offsetHeight : 0;
+          note.scrollTop += Math.round(heading.getBoundingClientRect().top - note.getBoundingClientRect().top - offset - 10);
+        }
+        function jumpTo(name, heading) {
+          if (!heading) return;
+          var jump = document.createElement("button");
+          jump.type = "button";
+          jump.textContent = name;
+          jump.setAttribute("aria-label", heading.textContent);
+          jump.onclick = function () {
+            heading.tabIndex = -1;
+            try { heading.focus({ preventScroll: true }); } catch (e) {}
+            align(heading);
+          };
+          jumps.push({h:heading, button:jump});
+          shortcuts.appendChild(jump);
+        }
+        jumpTo(T("規則", "Rules"), sections[0] && sections[0].querySelector("h3"));
+        jumpTo(T("門票", "Tickets"), ticketHeading);
+        jumpTo(T("購買", "Terms"), sections[1] && sections[1].querySelector("h3"));
+        jumpTo(T("隱私", "Privacy"), sections[2] && sections[2].querySelector("h3"));
+        note.insertBefore(shortcuts, note.firstChild);
+        // Start at the ticket instructions where the full-rules shortcut stays visible.
+        function initialTerms() {
+          if (!note.isConnected) { released(); return; }
+          if (ticketHeading && getComputedStyle(shortcuts).position === "sticky") align(ticketHeading);
+          else note.scrollTop = 0;
+          currentSection();
+        }
+        var termsSize, listening = ["pointerdown", "touchstart", "wheel", "keydown", "click"];
+        function released() {
+          if (termsSize) termsSize.disconnect();
+          listening.forEach(function (event) { el.removeEventListener(event, released, true); });
+        }
+        initialTerms();
+        if (window.ResizeObserver) {
+          // Keep the initial heading in sight as fonts settle. Give scrolling
+          // and focus back to the user permanently on the first interaction.
+          termsSize = new ResizeObserver(initialTerms);
+          termsSize.observe(shortcuts);
+          if (sections[0]) termsSize.observe(sections[0]);
+          listening.forEach(function (event) { el.addEventListener(event, released, {capture:true, passive:true}); });
+        }
+        note.addEventListener("scroll", currentSection, {passive:true});
+        currentSection();
+      }
+      el.setAttribute("aria-label", head.textContent);
+      note.setAttribute("role", "region"); note.setAttribute("aria-label", T("使用規則、購買須知與隱私權政策", "App rules, purchase terms and privacy"));
+      el.__origin = document.activeElement;
+      head.tabIndex = -1;
+      try { head.focus({ preventScroll: true }); } catch (e) {}
+      el.addEventListener("keydown", function (e) {
+        if (e.key !== "Tab") return;
+        e.stopPropagation();
+        var list = Array.from(el.querySelectorAll("button:not(:disabled),a[href],[tabindex='0']")).filter(function (item) { return item.getClientRects().length; });
+        var end = list.length - 1;
+        if (end < 0) { e.preventDefault(); return; }
+        if (e.shiftKey && (e.target === list[0] || e.target === head) || !e.shiftKey && e.target === list[end]) {
+          e.preventDefault(); list[e.shiftKey ? end : 0].focus();
+        }
+      });
+    }
     el.querySelector(".ag-docs").addEventListener("click", function (e) { var l = e.target.closest("[data-open-terms]"); if (l) { e.preventDefault(); e.stopPropagation(); } }, true);   /* 文中的連結不再開另一層 */
     el.querySelector(".ag-later").addEventListener("click", function () {   /* B596：先不要 → 照常使用（買過的專輯、票都打得開），下次打開 App 再問；不存同意紀錄 */
       try { sessionStorage.setItem(KEY + ":later", V); } catch (e) {}
@@ -16468,7 +16921,10 @@ body.sky-agree-on #a2tip{visibility:hidden}
       })();
     });
   }
-  if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
+  if (concertEntry || GIFT) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show, { once: true });
+    else show();
+  } else if (document.readyState === "complete") setTimeout(show, 1500); else window.addEventListener("load", function () { setTimeout(show, 1500); });
 })();
 </script>
 <script id="so-js">
@@ -18504,6 +18960,9 @@ body.b604-fl-on #a2tip { display:none !important; }   /* 「放到主畫面」�
       buyOpen(id);
     },
     ended: function (t, id) {
+      // A preview ending is not a purchase request. Keep album offers out
+      // of the concert flow, including bank forms and open ticket QR codes.
+      if (document.querySelector("#screen-merch.active .sv14,#screen-merch.active #n14-shop-boot,#tk-layers .tk-layer.in[data-n14-layer],#ecpg-sheet.in.ecpg-14,#r14,#p14-ov")) return;
       var s = acct().sync ? acct().sync() : "";
       if (s === "busy" || s === "bad") {   /* 購買紀錄還在同步／同步失敗：不當成沒買，不引導付款 */
         if (window.skyBanner) window.skyBanner({ id: "bbsync", title: L("試聽結束", "Preview ended"), body: L("正在確認你的購買紀錄，確認好會自動打開。", "We're still checking your purchases. They'll open automatically."), ms: 4200 });
@@ -19122,4 +19581,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B641T-->
+<!--sky-build:B644T-->
