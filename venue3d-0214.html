@@ -5,161 +5,115 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>3D 看場地</title>
-<!-- 2/14「3D 看場地」（Codex 設計，2026-12-23 CÉON「放進測試站」）。測試頁的選票頁按了才載入，疊在上面打開；只看場地，不碰付款和保留。
-     2026-12-31 改成前區、後區站立＋左側座位區（坐著看，還沒開放購買）。
-     分區深度 depth 是公分，暫估，等場館確認；改那兩個數字，場地、人群、距離、鏡頭會一起變。左側座位區的範圍在 side，地板高度是 DECK。 -->
+<!-- 2/14「3D 看場地」。測試頁的選票頁按了才載入，疊在上面打開；只看場地，不碰付款和保留。
+     2026-12-31（CÉON「放進去」）：改用 Blender 照場館平面圖算好的圖：俯視圖＋六個位置＋兩張可以轉的全景。
+     圖在 shop-assets/concert-0214/venue/，怎麼重算看「3D場地_Blender/先讀.md」。
+     螢幕底邊、天花板、座位平台、控台的高度和位置都還是估計，場勘量完要重算。 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#efe9df;--soft:#b9b1a4;--gold:#e3bd7d;--edge:rgba(214,200,172,.42);--pad:16px}
-html,body{margin:0;height:100%;overscroll-behavior:none;background:#030304;color:var(--ink);font:16px/1.42 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+html,body{margin:0;height:100%;overscroll-behavior:none;background:#030304;color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{overflow-y:auto;scroll-padding-block:70px 12px}
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:none;min-height:44px;min-width:44px;background:none;padding:0;font-weight:600;line-height:1.32}
 button:active{opacity:.74}button:disabled{opacity:1;cursor:default}
-:focus-visible{outline:3px solid #fff;outline-offset:2px}h1:focus,#scene:focus:not(:focus-visible){outline:none}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}h1:focus{outline:none}
 svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85;vertical-align:middle;flex:none}
 h1,h2,p{margin:0}h1,h2{font-size:19px;line-height:1.34;color:var(--gold)}
 [hidden]{display:none!important}
-main{max-width:480px;margin:auto;display:flex;flex-direction:column}main>*{flex-shrink:0}
-header{display:grid;align-items:center;text-align:center;min-height:55px}
-.back{justify-self:start}.link{color:var(--gold)}.right{transform:rotate(180deg)}
+main{max-width:480px;min-height:100%;margin:auto;display:flex;flex-direction:column;gap:12px;padding:0 max(var(--pad),env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left))}
+main>*{flex-shrink:0}
+header{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);gap:5px;align-items:center;text-align:center;min-height:55px;margin:0 -5px -5px;position:sticky;top:0;background:#030304;z-index:5}
+.link{color:var(--gold)}#cancel{justify-self:start;display:flex;align-items:center;gap:2px}#cancel svg{width:23px}#help{justify-self:end;margin-right:2px}
 .primary{display:block;width:100%;min-height:54px;padding:12px 10px;border-radius:15px;background:#fdf9f4;color:#141210;font-size:18px;font-weight:700}
 .primary:disabled{background:#2a2825;color:var(--soft)}
-@media(max-height:760px){:root{--pad:14px}header{min-height:48px}.primary{min-height:48px}#notice{margin-bottom:3px}}
-#preview{height:100%;padding:0 var(--pad) 12px;gap:12px;min-height:440px}
- #preview header{margin:0 -9px -9px;grid-template-columns:80px auto 80px;padding:0}
-#cancel{display:flex;align-items:center;gap:2px;font-size:16px}
-#cancel svg{width:23px}
-#help{justify-self:end;margin-right:6px}
-#scene{flex:1;position:relative;overflow:hidden;border-radius:20px;background:radial-gradient(ellipse closest-side,#3b3834,#201f1d 82%,#151412 140%,#0c0b0a 195%);isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;color:white}
-#scene:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#d6c8ac30 .75px,transparent 1px);background-size:19px 19px;mask-image:linear-gradient(transparent,#000 50%,transparent)}
-#scene canvas,#tags,#still{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#still{object-fit:contain}
-#scene{cursor:grab}#scene:active{cursor:grabbing}
-#tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;font-weight:650;text-shadow:0 1px 4px #030304,0 0 5px #030304}
-#tags .zone{display:flex;align-items:center;gap:1px;padding:3px 6px 3px 10px;color:#141210;border-radius:22px;font-size:16px;text-shadow:none;box-shadow:0 2px 6px #03030480;border:1px solid #ffffff99}
- .zone svg{width:16px;height:16px;stroke-width:2.3}
-#tags .door{display:flex;flex-direction:column-reverse;--lead:9px}
-#tags .place:after{content:"";display:block;width:1px;height:var(--lead,16px);background:#efe9df;margin:auto;box-shadow:0 0 3px #171614}
-#topline,#hint{position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:550}
-#topline{top:12px;left:12px;border-radius:24px;padding:7px 11px;background:#030304ae;}
-#hint{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 4px #000;color:#efe9df}
-#reset{position:absolute;right:10px;top:8px;background:#0d0c0bab;border-radius:50%;border:1px solid #ffffff42}
-#keys,#parts{display:flex;gap:8px}
-#keys{display:grid;grid-template-columns:1fr 1fr 1.35fr}html[lang=en] #keys{grid-template-columns:minmax(92px,1fr) minmax(92px,1fr) 1.6fr}
-#keys button,#parts button{flex:1;min-width:44px;border-radius:14px}
-#keys button{padding:10px 3px 9px;background:#171614;border:1px solid var(--edge)}
-#keys b{display:block;color:var(--gold);font-size:17px;line-height:1.25}
-#keys span{display:block;margin-top:4px;font-size:16px;font-weight:500;color:var(--soft)}
-#keys b:before{content:"";display:inline-block;margin-right:7px;vertical-align:middle;position:relative;top:-.07em;background:var(--swatch);width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
-#keys [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#292218}
-#parts{background:#171614;border-radius:14px;padding:4px;gap:4px}
-#parts button{border-radius:11px;color:var(--soft)}
+/* 俯視圖：字和編號疊在圖上，位置是圖的百分比 */
+#map{position:relative;align-self:center;width:min(100%,calc((100vh - 292px)*.8));min-width:min(100%,262px);aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:#141311;cursor:pointer}
+#map img{display:block;width:100%;height:100%;pointer-events:none}
+#map span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;padding:2px 10px;border-radius:20px;background:#030304d9;border:1px solid var(--gold);font-weight:600;line-height:1.4}
+#map button{position:absolute;transform:translate(-50%,-50%);width:32px;height:32px;min-width:0;min-height:0;border-radius:50%;background:var(--gold);color:#141210;box-shadow:0 0 0 3px #0b0a0a;font-size:18px;font-weight:700;line-height:32px}
+/* 一個位置 */
+#shot{display:flex;flex-direction:column;gap:12px}
+#photo{position:relative;margin:0 calc(var(--pad)*-1);aspect-ratio:3/2;background:#141311;overflow:hidden}
+#photo img{display:block;width:100%;height:100%;object-fit:cover}
+#photo p,#pmsg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink)}
+#name{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:21px;color:var(--ink)}
+#name i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#141210;font:700 18px/32px -apple-system,sans-serif;text-align:center}
+#name em{margin-left:auto;font-style:normal;font-size:17px;font-weight:600;color:var(--gold)}
+#see{font-size:18px}
+#parts{display:flex;gap:4px;padding:4px;border-radius:14px;background:#171614}
+#parts button{flex:1;border-radius:11px;color:var(--soft);padding:6px 4px}
 #parts [aria-pressed=true]{background:#fdf9f4;color:#141210}
-#notice{display:flex;justify-content:center;gap:6px;font-size:16px;color:var(--soft);font-weight:500}
-#notice svg{width:18px}html[lang=en] #notice{text-align:center}
-#prompt{font-size:18px;margin:4px 0 -2px}
-#extra{font-size:16px;text-align:center;color:var(--soft)}
-dialog{background:#171614;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);width:min(92%,440px);padding:20px;border-radius:20px;border:none}
+#turn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:1px solid var(--gold);color:var(--gold)}
+#keys{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px}
+html[lang=en] #keys{grid-template-columns:1fr 1fr 1.6fr}
+#keys button{padding:10px 3px 9px;border-radius:14px;background:#171614;border:1px solid var(--edge)}
+#keys b{display:block;color:var(--gold);font-size:17px;line-height:1.25}
+#keys span{display:block;margin-top:4px;font-weight:500;color:var(--soft);line-height:1.35}
+#keys [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#292218}
+#prompt{text-align:center}
+#extra,#notice{text-align:center;color:var(--soft)}
+#push{flex:1;margin:-12px 0 0}
+#pano{position:fixed;inset:0;z-index:20;background:#0a0a0b}
+#pano canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#pano>p:not(#pmsg){position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);top:calc(14px + env(safe-area-inset-top));padding:8px 18px;border-radius:24px;background:#030304c9;text-align:center;font-size:19px;font-weight:600;pointer-events:none}
+#pano button{position:absolute;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));width:auto;max-width:440px;margin:auto}
+dialog{background:#171614;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);width:min(92%,440px);max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain;padding:20px;border-radius:20px;border:none}
 dialog::backdrop{background:#000000a8}
-dialog p{margin:9px 0 17px;color:var(--ink)}dialog h3{font-size:17px}
-@media(max-height:760px){#preview{gap:8px;padding-bottom:9px}#keys button{padding:6px 3px}#keys span{margin-top:1px}#preview header{margin-bottom:-6px}#hint{bottom:8px}#prompt{margin:0}}
-@media(max-height:520px){#extra{display:none}}
-@media(max-width:365px){:root{--pad:9px}}
-/* Keep the preview readable with larger system text or a short viewport. */
-body{overflow-y:auto;scroll-padding-block:70px 12px}
-#preview{height:auto;min-height:100%;padding-inline:max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right))}
-#preview header{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);gap:5px;margin:0 -5px -5px;position:sticky;top:0;background:#030304;z-index:2}
-#scene{min-height:228px;flex:1 0 228px}
-#scene.still{touch-action:pan-y;cursor:auto}
-#help{margin-right:2px}
-#topline{max-width:calc(100% - 78px);padding:6px 10px}
-#scene.still #topline{max-width:calc(100% - 24px)}
-#hint{width:max-content;max-width:calc(100% - 18px);white-space:normal;text-align:center;line-height:1.25}
-#keys button,#parts button,#title,#notice,dialog{overflow-wrap:anywhere}
-#keys span{line-height:1.35}#keys b,#keys span{overflow-wrap:normal}
-#notice{align-items:flex-start;line-height:1.45}
-#notice svg{margin-top:1px}
-#select{flex:none}
-dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
-#measure{position:absolute;top:0;left:0;visibility:hidden;font:16px/1 -apple-system,sans-serif;pointer-events:none}
-#preview.large header{grid-template-columns:1fr 1fr;gap:0;margin-bottom:0}
-#preview.large #title{grid-row:2;grid-column:1/-1;text-align:left;padding:4px 5px}
-#preview.large #keys{display:grid;grid-template-columns:100%;gap:6px}
-#preview.large #keys button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;flex-wrap:wrap}
-#preview.large #keys span{margin:0}
-#preview.large #parts button{padding-block:5px}
-#preview.large #scene{min-height:275px}
-#preview.large #tags .place{display:none}
-#preview.large #hint{position:absolute;bottom:7px}
-#preview.large #notice{line-height:1.35}
-#preview.huge #parts{flex-direction:column}
-#preview.huge #tags .zone{display:none}
-#preview.huge header{position:relative}
-#preview.huge #topline{max-width:calc(100% - 72px)}
-#preview.huge #hint{display:none}
-@media(max-width:365px){#preview{gap:7px}#keys{gap:4px}#keys b:before{width:10px;height:10px;margin-right:4px}#keys button{padding:6px 1px}#parts{gap:1px}html[lang=en] #tags .zone{white-space:normal;max-width:112px;line-height:1.15}#preview.large #tags .zone{display:none}}
-@media(max-width:365px) and (max-height:600px){#scene{min-height:200px;flex-basis:200px}}
+dialog p{margin:9px 0 17px}
+@media(max-height:760px){:root{--pad:14px}main{gap:9px}header{min-height:48px}.primary{min-height:48px}#keys button{padding:6px 3px}#keys span{margin-top:1px}}
+@media(max-width:350px){#keys{gap:4px}#keys b,#keys span{font-size:16px}}
 @media(max-height:535px) and (min-width:500px){
- :root{--pad:12px}
- #preview{max-width:1030px;display:grid;grid-template-columns:minmax(0,1fr) max(46%,278px);grid-template-rows:auto;align-content:start;align-items:start;column-gap:12px;row-gap:6px}
- #preview header{grid-column:1/-1;margin:0;min-height:44px}
- #scene,#preview.large #scene{grid-column:1;grid-row:2/9;min-height:0;height:max(200px,calc(100vh - 60px));position:sticky;top:50px}
- #preview.large header{position:relative}
- #preview.large #scene{top:6px;height:max(208px,calc(100vh - 16px))}
- #preview.large #title{text-align:center}
- #preview>:not(#scene,header){grid-column:2}
- #notice,#extra{display:flex;text-align:left;justify-content:flex-start}
- #extra{display:block}
- #keys{gap:4px}
- #keys button,#parts{padding:3px 1px}
- #keys b:before{width:9px;height:9px;margin-right:4px}
- #keys b{font-size:16px}
- #hint{bottom:6px}
- #topline{top:7px;left:7px}
- #select{grid-row:5;min-height:46px;padding:9px}
- #extra{grid-row:6}
- #notice{grid-row:7}
- #preview:not(.large) #tags .place{display:none}
- html[lang=en] #tags .zone{white-space:normal;max-width:112px;line-height:1.15}
+ main{max-width:1030px;display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,44%);align-content:start;align-items:start;column-gap:16px;row-gap:8px}
+ header{grid-column:1/-1;margin:0;min-height:46px}
+ #map{grid-column:1;grid-row:2/9;justify-self:center;width:min(100%,calc((100vh - 62px)*.8));min-width:0}
+ #shot{display:contents}
+ #photo{grid-column:1;grid-row:2/9;margin:0;border-radius:16px;position:sticky;top:52px;max-height:calc(100vh - 62px);width:100%}
+ main>:not(header,#map,#shot),#shot>:not(#photo){grid-column:2}
+ #push{display:none}#prompt,#extra,#notice{text-align:left}
 }
 </style>
 </head>
 <body>
-<svg style="display:none" xmlns="http://www.w3.org/2000/svg"><defs>
-<symbol id="arrow" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/></symbol>
-</defs></svg>
 <main id="preview">
-<header><button id="cancel" class="back link"><svg><use href="#arrow"/></svg><span>選票</span></button><h1 id="title" tabindex="-1">3D 看場地</h1><button class="link" id="help">說明</button></header>
-<section id="scene" aria-label="場地示意" tabindex="0">
-<canvas id="view" aria-label="NUZONE 立體模型"></canvas><canvas id="still" aria-label="場地靜態示意" hidden></canvas>
-<div id="tags" aria-hidden="true"></div>
-<div id="topline" aria-live="polite"></div>
-<button id="reset" aria-label="重設視角"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
-<div id="hint"></div>
+<header><button id="cancel" class="link"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg><span>選票</span></button><h1 id="title" tabindex="-1">3D 看場地</h1><button class="link" id="help">說明</button></header>
+<section id="map" aria-label="場地俯視圖"><img src="shop-assets/concert-0214/venue/map.jpg" alt="" width="1080" height="1350"></section>
+<section id="shot" hidden>
+<div id="photo"><img alt="" width="1290" height="860"><p hidden></p></div>
+<h2 id="name"></h2><p id="see"></p>
+<div id="parts" role="group" aria-label="區內位置"></div>
+<button id="turn"><svg viewBox="0 0 24 24"><path d="M3 12c0-2.500 4-4.500 9-4.500s9 2 9 4.500-4 4.500-9 4.500M12 13.500l-3 3 3 3"/></svg><span>轉轉看四周</span></button>
 </section>
-<h2 id="prompt">點選票區，看舞台視角</h2>
-<div id="parts" role="group" aria-label="區內視角" hidden><button>前面</button><button>中間</button><button>後面</button></div>
+<h2 id="prompt">點號碼，看那裡看得到什麼</h2>
 <div id="keys" role="group" aria-label="預覽票區"></div>
-<p id="extra"></p>
-<p id="notice"><svg><use href="#info"/></svg>示意圖。前區、後區站立，不選位。</p>
+<p id="extra" hidden></p>
+<p id="notice"></p>
+<div id="push"></div>
 <button id="select" class="primary" aria-live="polite" hidden></button>
 </main>
+<div id="pano" role="dialog" aria-modal="true" hidden><canvas></canvas><p></p><p id="pmsg" role="status"></p><button class="primary"></button></div>
 <dialog id="dialog"><h2></h2><section></section><button class="primary" id="done">知道了</button></dialog>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),money=x=>'NT$'+x.toLocaleString('en-US');
+const $=id=>document.getElementById(id),money=x=>'NT$'+x.toLocaleString('en-US'),DIR='shop-assets/concert-0214/venue/';
 // 選票頁把語言和票種（名稱、價錢、張數、進場時間、能不能選）放在 # 後面帶進來；沒有個人資料。
 let Q={};try{Q=JSON.parse(decodeURIComponent(location.hash.slice(1)))||{}}catch(e){}
 const EN=!!Q.en,L=(zh,en)=>EN?en:zh;
-const zones=[
- {key:'vip',name:L('前區','Front'),depth:660,count:110,color:'#d8d2c7',tint:'#fdf9f4'},
- {key:'ga',name:L('後區','Back'),depth:730,count:150,color:'#77726a',tint:'#c2bcb1'}
-];
-// 左側座位區（平面圖的 VIP 包廂區）只給看視角，不能選；票價、座位數量和排法都還沒定，畫面上不寫。
+const zones=[{key:'vip',name:L('前區','Front')},{key:'ga',name:L('後區','Back')}];
+// 左側座位區只給看視角，不能選；票價、座位數量和排法都還沒定。
 const seatText=Q.s||{},side={key:'side',name:String(seatText.n||L('左側座位區','Left side seats')),label:String(seatText.p||L('票價待定','Price TBA')),
- note:String(seatText.d||L('坐著看，還沒開放購買','Seated. Not on sale yet')),off:true,reason:L('還沒開放購買','Not on sale yet'),color:'#e3a94f',tint:'#f1cf92'};
+ note:String(seatText.d||L('坐著看，還沒開放購買','Seated. Not on sale yet')),off:true,reason:L('還沒開放購買','Not on sale yet')};
 const areas=[...zones,side];
-// The renderer estimates the crowd. Only the parent checkout can offer a price or a tier.
+// 六個位置：z＝哪一區，x、y＝在俯視圖上的百分比，m＝離舞台幾公尺，pano＝有全景（y0＝一打開朝哪）
+const spots=[
+ {z:0,x:53.8,y:38.9,m:'2.6',tab:L('前面','Near'),n:L('前區前面','Front, near the stage'),see:L('看得到全身','You see the whole performer')},
+ {z:0,x:46.5,y:49.6,m:'6.0',tab:L('後面','Far'),n:L('前區後面','Front, further back'),see:L('看得到上半身，下面被前面的人擋住','Upper body visible, the rest is behind the crowd'),pano:15},
+ {z:1,x:58.1,y:71.3,m:'11.8',tab:L('中間','Middle'),n:L('後區中間','Back, middle'),see:L('看得到頭和肩膀，主要看螢幕','Head and shoulders, mostly the screen'),pano:0},
+ {z:1,x:46.6,y:79,m:'13.6',tab:L('最後面','Far'),n:L('後區最後面','Back, far end'),see:L('只看得到一點點，主要看螢幕','Only a glimpse of the stage, mostly the screen')},
+ {z:2,x:21.6,y:41.6,m:'3.5',tab:L('中間','Middle'),n:L('左側座位','Left side seats'),see:L('坐著看，螢幕左邊被柱子擋住','Seated. A pillar hides the left of the screen')},
+ {z:2,x:14.2,y:32.8,tab:L('第一排靠窗','First row, window'),n:L('左側座位 第一排靠窗','Left side, first row by the window'),see:L('螢幕大部分被柱子擋住','A pillar hides most of the screen')}
+];
+const TAGS=[[43.5,25.7,L('舞台','Stage')],[71.7,53.1,zones[0].name],[72.6,60.4,zones[1].name],[21.6,52.3,L('左側座位','Seats')],[59.4,96,L('入口','Entrance')]];
+// Only the parent checkout can offer a price or a tier.
 function applyZones(list){
  zones.forEach(t=>{
   const matches=Array.isArray(list)?list.filter(x=>x&&x.k===t.key):[];
@@ -167,7 +121,6 @@ function applyZones(list){
   const known=x&&Number.isSafeInteger(price)&&price>0&&x.n;
   const disabled=!known||x.o!==0;
   t.price=known?price:0;t.tbd=!known||!!Number(x.u)||!(Number.isSafeInteger(+x.c)&&+x.c>0);
-  if(!t.tbd)t.count=Math.min(400,+x.c);
   t.limit=t.tbd?L('張數待定','Quantity to be announced'):L('限量 '+x.c+' 張',x.c+' tickets');
   if(known){t.name=String(x.n);t.time=String(x.t||'');t.benefit=String(x.b||'')}
   t.off=!!disabled;
@@ -179,782 +132,128 @@ function applyZones(list){
 }
 applyZones(Q.z);
 function zoneInfo(t){
- if(!t)return L('分區和座位範圍都是暫估','Zone and seat areas are estimates.');
  // 按鈕已經寫了「還沒開放購買」，這一行就不重複。
- if(t===side)return [t.note.replace(t.reason,'').replace(/[，,.\s]+$/,''),L('座位排法還沒定','Layout not final')].filter(Boolean).join(' · ');
+ if(t===side)return L('座位排法還沒定','Seat layout not final');
  if(!t.price)return L('本區只供預覽','Preview only');
  return [t.time&&L(t.time+' 進場','Doors at '+t.time),t.benefit,t.limit].filter(Boolean).join(' · ');
 }
-function refreshAction(t){
+let at=-1;   // -1＝俯視圖，0～5＝六個位置
+function refreshAction(){
+ const t=at<0?null:areas[spots[at].z];
+ $('extra').hidden=$('select').hidden=!t;if(!t)return;
  $('extra').textContent=zoneInfo(t);
- $('select').textContent=!t?'':t.off?t.reason:L('選擇','Choose ')+t.name;
- $('select').disabled=!!(t&&t.off);
+ $('select').textContent=t.off?t.reason:L('選擇','Choose ')+t.name;
+ $('select').disabled=!!t.off;
 }
 window.addEventListener('message',e=>{
  if(e.source!==parent||parent===window||e.origin!==location.origin||!e.data||e.data.v3d!=='stock'||!Array.isArray(e.data.z))return;
  applyZones(e.data.z);
- zones.forEach((t,i)=>{
-  const key=$('keys').children[i];
-  key.firstChild.textContent=t.name;key.lastChild.textContent=t.label;
- });
- refreshAction(areas[zone]);
+ zones.forEach((t,i)=>{const k=$('keys').children[i];k.firstChild.textContent=t.name;k.lastChild.textContent=t.label});
+ refreshAction();
 });
-// 場地尺寸照 NUZONE 2026 平面圖（公尺）：舞台 11.2×3.52×高 0.85、觀眾區深 17.08+1.4、柱間 9.2。樓高和控台位置圖上沒寫，是示意。
-const SH=.85,HALL=18.48,FOLD=1.08,floorL=-4.45,floorR=4.1,floorX=(floorL+floorR)/2,floorW=floorR-floorL,CENTER=[-1.35,1,7.2];
-const foldDepth=z=>{const k=Math.floor((z-FOLD)/3),t=(z-FOLD)/3-k;return k<0||k>4?0:(k===2?1.33:.9)*(1-Math.abs(2*t-1))};
-const sideL=z=>-4.3+.75*Math.max(0,1-Math.abs(z-8.6)/1.5),sideR=z=>4.72-foldDepth(z);
-const fractions=[.12,.5,.88],rail=1.3;
-// 左側座位區：靠窗，舞台側隔牆到中間柱子，長約 7.8、深約 2.4（柱子外緣為止）。場地照片裡這塊是墊高的木地板，約 40 公分，還沒跟場館確認；是平地就把 DECK 改成 0。
-const DECK=.4,SIT=1.2,deckL=-8.1,deckR=-5.66;
-Object.assign(side,{start:.1,end:7.9,mid:4,x:(deckL+deckR)/2,w:deckR-deckL,y:DECK});
-let edge=rail,zone=-1,part=1,visible=false,staticMode=false,closing=false;
-const rule=L('前區、後區站立，不選位，同一區先到先站。左側是座位，坐著看；座位數量、排法和票價都還沒定。','Front and Back are standing, with no assigned spots. First come, first served within each zone. The left side is seated. The number of seats, the layout and the price are not decided yet.');
-const info=L('視線高度：站著 155 公分，坐著約 120 公分。距離從舞台前緣算起。分區、座位範圍和座位區地板高度都是暫估，前方觀眾的身高和站位會影響視線。','Eye level is 155 cm standing and about 120 cm seated. Distance is measured from the front edge of the stage. The zones, the seat area and its floor height are estimates, and people in front of you will affect your view.');
-zones.forEach(t=>{t.start=edge;t.end=edge+=t.depth/100;t.mid=(t.start+t.end)/2;t.x=floorX;t.w=floorW;t.y=0});
+const sheet=(name,html)=>{const d=$('dialog');d.querySelector('h2').textContent=name;d.querySelector('section').innerHTML=html;d.showModal?d.showModal():d.setAttribute('open','')};
+$('done').onclick=()=>{const d=$('dialog');d.close?d.close():d.removeAttribute('open')};
+$('help').onclick=()=>sheet(L('場地說明','About these views'),[
+ L('前區、後區站立，不選位，同一區先到先站。左側是座位，座位數量、排法和票價都還沒定。','Front and Back are standing, with no assigned spots. First come, first served within each zone. The left side is seated. The number of seats, the layout and the price are not decided yet.'),
+ L('圖是電腦照場館平面圖做的，用身高約 161 公分的人的高度看出去。前面的人多高、站哪裡，都會影響你看到的。','The images are computer made from the venue floor plan, seen by someone about 161 cm tall. Your own view depends on the people in front of you.'),
+ L('螢幕、天花板、座位和控台的高度還是估計，之後會再調整。燈光和人群只是示意。','Heights of the screen, ceiling, seats and control desk are estimates and may change. Lights and crowd are illustrative.'),
+ L('在這裡看位置，不會幫你保留。','Looking around does not hold a spot or a seat.')].map(x=>'<p>'+x+'</p>').join(''));
+$('notice').textContent=L('電腦做的示意圖，不是現場照片。每個人看到的不一樣，後區有些位置會看不到台上的人。','Computer made images, not photos. Everyone’s view differs, and from some spots in the Back you may not see the performer.');
+if(EN){
+ document.documentElement.lang='en';document.title=$('title').textContent='3D venue';$('cancel').lastChild.textContent='Tickets';$('help').textContent='Info';$('prompt').textContent='Tap a number to see the view from there';
+ $('done').textContent='OK';$('turn').lastChild.textContent='Look around';$('map').setAttribute('aria-label','Venue from above');$('parts').setAttribute('aria-label','Where in the zone');$('keys').setAttribute('aria-label','Zones');
+}
+const place=(el,x,y)=>{el.style.left=x+'%';el.style.top=y+'%';$('map').append(el)};
+TAGS.forEach(([x,y,s])=>{const e=document.createElement('span');e.textContent=s;place(e,x,y)});
+spots.forEach((s,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label',(i+1)+' '+s.n);b.onclick=e=>{if(!e.detail)go(i)};place(b,s.x,s.y)});
+// 手指點俯視圖：挑最近的號碼（5 和 6 靠得很近，不能只靠圓圈自己接）
+$('map').addEventListener('click',e=>{
+ if(!e.detail)return;
+ const r=$('map').getBoundingClientRect();let best=70,id=-1;
+ spots.forEach((s,i)=>{const d=Math.hypot(e.clientX-r.left-s.x/100*r.width,e.clientY-r.top-s.y/100*r.height);if(d<best){best=d;id=i}});
+ if(id>=0)go(id);
+});
 areas.forEach((t,i)=>{
  const b=document.createElement('button'),n=document.createElement('b'),p=document.createElement('span');
- b.style.setProperty('--swatch',t.color);n.textContent=t.name;p.textContent=t.label;b.append(n,p);$('keys').append(b);
- b.onclick=()=>go(i,1)
+ n.textContent=t.name;p.textContent=t.label;b.append(n,p);$('keys').append(b);
+ b.onclick=()=>go(spots.findIndex(s=>s.z===i));
 });
-Array.from($('parts').children).forEach((b,i)=>b.onclick=()=>go(zone,i));
-const pressed=(id,n)=>Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
-const sheet=(name,html)=>{
- const d=$('dialog');d.querySelector('h2').textContent=name;d.querySelector('section').innerHTML=html;d.showModal?d.showModal():d.setAttribute('open','')
-};
-$('done').onclick=()=>{const d=$('dialog');d.close?d.close():d.removeAttribute('open')};
-$('help').onclick=()=>sheet(L('場地說明','About this view'),'<p>'+rule+'</p><p>'+info+'</p><p>'+L('舞台燈光、布景、座椅和人群僅供示意。切換視角不會保留站位或座位。','Lights, set, chairs and crowd are illustrative. Looking around does not hold a spot or a seat.')+'</p>');
-if(EN){
- document.documentElement.lang='en';document.title='3D venue';$('help').textContent='Info';$('prompt').textContent='Tap a zone to see its view';
- $('notice').lastChild.textContent='Illustration only. Front and Back are standing, with no assigned spots.';$('done').textContent='OK';$('reset').setAttribute('aria-label','Reset view');
- $('scene').setAttribute('aria-label','Venue illustration');$('view').setAttribute('aria-label','3D model of NUZONE');$('still').setAttribute('aria-label','Still view of the venue');
- $('parts').setAttribute('aria-label','Where in the zone');$('keys').setAttribute('aria-label','Zones');
- ['Near','Middle','Far'].forEach((x,i)=>$('parts').children[i].textContent=x)
+const photo=$('photo').firstChild,oops=$('photo').lastChild;
+photo.onerror=()=>{oops.textContent=L('圖片現在打不開，不影響買票。','This image can’t load right now. You can still buy tickets.');oops.hidden=false};
+photo.onload=()=>{oops.hidden=true};
+function go(i){
+ at=i;const s=spots[i];
+ $('map').hidden=$('prompt').hidden=!!s;$('shot').hidden=!s;
+ $('cancel').lastChild.textContent=s?L('全場','Map'):L('選票','Tickets');
+ Array.from($('keys').children).forEach((b,k)=>b.setAttribute('aria-pressed',!!s&&k===s.z));
+ refreshAction();scrollTo(0,0);if(!s)return;
+ oops.hidden=true;photo.src=DIR+(i+1)+'.jpg';photo.alt=s.n+L('，','. ')+s.see;
+ const n=document.createElement('i'),d=document.createElement('em');n.textContent=i+1;d.textContent=s.m?L('離舞台 '+s.m+' 公尺',s.m+' m from stage'):'';
+ $('name').replaceChildren(n,s.n,d);$('see').textContent=s.see;$('turn').hidden=s.pano===undefined;
+ $('parts').replaceChildren(...spots.map((o,k)=>{
+  if(o.z!==s.z)return null;
+  const b=document.createElement('button');b.textContent=o.tab;b.setAttribute('aria-pressed',k===i);b.onclick=()=>{go(k);const f=$('parts').querySelector('[aria-pressed=true]');if(f)f.focus({preventScroll:true})};
+  if(k!==i)new Image().src=DIR+(k+1)+'.jpg';
+  return b}).filter(Boolean));
 }
-const sizeProbe=document.createElement('span');
-sizeProbe.id='measure';sizeProbe.textContent='Aa';sizeProbe.setAttribute('aria-hidden','true');
-document.body.appendChild(sizeProbe);
-function fitText(){
- const h=sizeProbe.getBoundingClientRect().height,box=$('preview');
- box.classList.toggle('large',h>18);
- box.classList.toggle('huge',h>26);
-}
-fitText();
-new ResizeObserver(fitText).observe(sizeProbe);
-const {sin,cos,tan,PI,hypot,min,max,abs,sqrt}=Math,clamp=(a,l,h)=>min(h,max(l,a));
-let seed=214;
-function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-const rgb=c=>typeof c==='string'?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255):c,
- scale=(c,k)=>rgb(c).map(x=>x*k),mix=(a,b,t)=>a.map((x,i)=>x*(1-t)+b[i]*t),
- sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),
- cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u],unit=v=>scale(v,1/hypot(...v)),add=(a,b)=>a.map((x,i)=>x+b[i]);
-// 世界座標為公尺，原點在台口地面中心，正 Z 朝控台。
-const cameraCanvas=$('view'),scene=$('scene');
-let skyImage,gl,program,meshes={},data=[],indices=[],material=0;
-function vertex(p,c,u=0,v=0,m=material){
- const n=data.length/9;data.push(...p,...rgb(c),u,v,m);return n
-}
-function quad(a,b,c,d,col,m=0,other=col){
- const i=vertex(a,col,0,0,m);vertex(b,col,1,0,m);vertex(c,other,1,1,m);vertex(d,other,0,1,m);
- indices.push(i,i+1,i+2,i,i+2,i+3)
-}
-function floor(x,y,z,w,d,c,m=0,c2=c){
- const a=x-w/2,b=x+w/2,l=z-d/2,r=z+d/2;quad([a,y,l],[b,y,l],[b,y,r],[a,y,r],c,m,c2)
-}
-function front(x,y,z,w,h,c,m=0,c2=c){
- const a=x-w/2,b=x+w/2,l=y+h/2,r=y-h/2;quad([a,l,z],[b,l,z],[b,r,z],[a,r,z],c,m,c2)
-}
-function box(x,y,z,w,h,d,c,k=1){
- const a=x-w/2,b=x+w/2,l=y+h/2,r=y-h/2,f=z-d/2,g=z+d/2;
- floor(x,l,z,w,d,scale(c,1.3));floor(x,r,z,w,d,scale(c,.48));
- front(x,y,g,w,h,c,0,scale(c,k));front(x,y,f,w,h,scale(c,.82),0,scale(c,k*.82));
- for(const e of [a,b])quad([e,l,f],[e,l,g],[e,r,g],[e,r,f],scale(c,.72),0,scale(c,k*.72))
-}
-// 橢圓截面，可沿軸線彎曲，用於人形、燈具、欄杆。
-function lathe(rings,n,c,lit=0){
- let prev;
- for(const [x,y,z,w,d=w,tone=1] of rings){
-  const start=data.length/9;
-  for(let j=0;j<n;j++){
-   const a=j*PI*2/n,s=sin(a),f=cos(a);
-   let color=scale(c,tone);
-   if(lit)color=add(scale(color,.63+.34*abs(s)-.24*f),scale([.6,.55,.46],lit*(.03+max(0,-f)*.55+abs(s)**8*.32)*tone));
-   vertex([x+w*s,y,z+d*f],color);
-   if(prev!=null){let k=(j+1)%n;indices.push(prev+j,start+j,start+k,prev+j,start+k,prev+k)}
-  }prev=start
+// 全景：按「轉轉看四周」才下載。圖只有正面，左右各 105 度、上下各 60 度；能轉的範圍依螢幕形狀縮小，不會看到圖外面。
+const Pano=(()=>{
+ const R=Math.PI/180,HX=105*R,HY=60*R,LX=70*R,LY=25*R,K=Math.tan(46*R),box=$('pano'),cv=box.querySelector('canvas'),msg=$('pmsg'),tip=box.querySelector('p');
+ let gl,u,yaw,pit,tw,tp,ready=false,raf=0,on=null,tex=null,turn=0;
+ const lim=(x,l)=>Math.max(-l,Math.min(l,x)),fail=()=>{msg.textContent=L('全景現在打不開，請看一般圖片。','The 360 view can’t open right now.')};
+ box.setAttribute('aria-label',L('轉轉看四周','Look around'));tip.textContent=L('用手指左右滑，看看四周','Swipe to look around');box.querySelector('button').textContent=L('看好了','Done');
+ function setup(){
+  gl=cv.getContext('webgl');if(!gl)return false;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o},p=gl.createProgram();
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision highp float;varying vec2 v;uniform vec2 r,h,t;uniform sampler2D s;void main(){vec3 d=normalize(vec3(v*t,-1.));float a=cos(r.y),b=sin(r.y);d=vec3(d.x,a*d.y-b*d.z,b*d.y+a*d.z);float x=atan(d.x,-d.z)+r.x,y=asin(clamp(d.y,-1.,1.));vec2 u=vec2(x/h.x,-y/h.y)*.5+.5;gl_FragColor=(u.x<0.||u.x>1.||u.y<0.||u.y>1.)?vec4(.02,.02,.022,1.):texture2D(s,u);}'));
+  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))return false;
+  gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const a=gl.getAttribLocation(p,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+  u=n=>gl.getUniformLocation(p,n);return true;
  }
-}
-function rod(a,b,r,c,r2=r,n=5){
- const ax=unit(sub(b,a)),p=unit(cross(ax,abs(ax[1])>.93?[1,0,0]:[0,1,0])),q=cross(ax,p),i=data.length/9;
- for(let j=0;j<n;j++){
-  const t=j*2*PI/n,d=add(scale(p,sin(t)),scale(q,cos(t))),color=scale(c,.8+.28*d[1]+.16*d[0]);
-  vertex(add(a,scale(d,r)),color);vertex(add(b,scale(d,r2)),color);
-  const J=i+j*2,K=i+(j+1)%n*2;indices.push(J,J+1,K,K,J+1,K+1)
+ function draw(){
+  raf=0;if(!ready||box.hidden)return;
+  const q=Math.min(devicePixelRatio||1,2),w=box.clientWidth*q|0,h=box.clientHeight*q|0,m=Math.max(w,h);
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const [a,b]=range();tw=lim(tw,a);tp=lim(tp,b);yaw+=(tw-yaw)*.28;pit+=(tp-pit)*.28;
+  gl.viewport(0,0,w,h);gl.uniform2f(u('r'),yaw,pit);gl.uniform2f(u('h'),HX,HY);gl.uniform2f(u('t'),K*w/m,K*h/m);gl.drawArrays(gl.TRIANGLES,0,3);
+  if(Math.abs(tw-yaw)+Math.abs(tp-pit)>.0005)ask();
  }
-}
-// 把一組形狀搬到 (x,y,z)，再轉 a；轉的方向和人群一樣，正的是朝右。
-function place(x,y,z,a,draw){
- const n=data.length,c=cos(a),s=sin(a);draw();
- for(let i=n;i<data.length;i+=9){const u=data[i],w=data[i+2];data[i]=x+u*c-w*s;data[i+1]+=y;data[i+2]=z+u*s+w*c}
-}
-function save(name,instances=null){
- if(staticMode){meshes[name]=[data,indices];data=[];indices=[];return}
- let vao=gl.createVertexArray();gl.bindVertexArray(vao);
- let ib;
- function buffer(arr,kind=gl.ARRAY_BUFFER){let b=gl.createBuffer();gl.bindBuffer(kind,b);gl.bufferData(kind,arr,gl.STATIC_DRAW);return b}
- buffer(new Float32Array(data));
- function attr(i,n,stride,offset){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride*4,offset*4)}
- attr(0,3,9,0);attr(1,3,9,3);attr(2,3,9,6);
- if(instances){ib=buffer(new Float32Array(instances));attr(3,4,7,0);attr(4,3,7,4);gl.vertexAttribDivisor(3,1);gl.vertexAttribDivisor(4,1)}
- buffer(new Uint32Array(indices),gl.ELEMENT_ARRAY_BUFFER);
- meshes[name]=[vao,indices.length,instances?instances.length/7:1,ib];gl.bindVertexArray(null);data=[];indices=[]
-}
-// 在本機合成天空貼圖。雲層以多尺度雜訊繪製。
-function sky(){
- seed=214;
- const c=document.createElement('canvas'),w=c.width=1024,h=c.height=390,ctx=c.getContext('2d');
- const noise=Float32Array.from({length:65536},rand);
- function n(x,y){
-  const i=x|0,j=y|0,k=i+256*j;let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);
-  return (noise[k&65535]*(1-u)+noise[k+1&65535]*u)*(1-v)+(noise[k+256&65535]*(1-u)+noise[k+257&65535]*u)*v
+ const ask=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+ const range=()=>{const w=box.clientWidth,h=box.clientHeight,m=Math.max(w,h);return[Math.min(LX,HX-Math.atan(K*w/m)*1.25),Math.min(LY,HY-Math.atan(K*h/m)-R)]};
+ function open(i){
+  const me=++turn;box.hidden=false;ready=false;cv.style.visibility='hidden';tip.hidden=true;msg.hidden=false;msg.textContent=L('載入中…','Loading…');$('preview').inert=true;box.querySelector('button').focus({preventScroll:true});
+  if((!gl||gl.isContextLost())&&!setup()){fail();return}
+  const im=new Image();im.onerror=()=>{if(me===turn)fail()};
+  im.onload=()=>{if(me!==turn)return;
+   if(tex)gl.deleteTexture(tex);tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);
+   [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
+   yaw=tw=spots[i].pano*R;pit=tp=0;ready=true;msg.hidden=true;tip.hidden=false;cv.style.visibility='';ask()};
+  im.src=DIR+'pano-'+(i+1)+'.jpg';
  }
- const img=ctx.createImageData(w,h),stops=[[14,12,13],[44,38,33],[104,84,61],[205,158,98],[255,216,152],[128,98,66]];
- for(let y=0;y<h;y++){
-  const v=y/h,j=v*5|0,base=mix(stops[j],stops[j+1],v*5-j);
-  for(let x=0;x<w;x++){
-   const u=x/w,dx=(x-w*.5)/h,dy=v-.67,r=sqrt(dx*dx+dy*dy),a=Math.atan2(dx,dy);
-   let X=12+dx*3,Y=4+v*6+dx*dx*.45,f=0;
-   for(let k=0,s=.53;k<6;k++,s*=.54,X*=2.12,Y*=2.12)f+=n(X,Y)*s;
-   let cloud=clamp((f-.47)*4,0,1),t=abs(dx)*.55+.2,halo=Math.exp(-r*3.2),ray=n(a*75+256,2)*.3;
-   let light=halo*(.9+ray)+.34*Math.exp(-abs(r-.42)*30)+1.1*Math.exp(-abs(r-.42)*290)+.4*Math.exp(-abs(dy)*65)*halo;
-   let grain=(rand()-.5)*5;
-   for(let b=0;b<3;b++)img.data[(y*w+x)*4+b]=base[b]+grain+cloud*([80,53,56][b]-(f-.55)*540*t)+light*[146,120,86][b]-abs(dx)*[29,32,31][b];
-   img.data[(y*w+x)*4+3]=255
-  }
- }ctx.putImageData(img,0,0);
- for(let i=0;i<780;i++){
-  const x=rand()*w,y=rand()*h;ctx.fillStyle='rgba(255,248,220,'+rand()+')';ctx.beginPath();ctx.arc(x,y,rand()**5*1.8+.26,0,PI*2);ctx.fill()
- }
- skyImage=c;
- if(staticMode)return;
- gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
- gl.generateMipmap(gl.TEXTURE_2D);
-}
-function init(){
- gl=cameraCanvas.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,preserveDrawingBuffer:false});
- if(!gl)throw Error('WebGL 2');
- program=gl.createProgram();
- function shader(kind,src){
-  let s=gl.createShader(kind);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
-  gl.attachShader(program,s)
- }
- shader(gl.VERTEX_SHADER,`
- layout(location=0) in vec3 p;
- layout(location=1) in vec3 color;
- layout(location=2) in vec3 uv;
- layout(location=3) in vec4 offset;
- layout(location=4) in vec3 style;
- uniform mat4 vp;
- uniform float split;
- uniform float overview;
- out vec3 C;
- out vec2 U;
- flat out int M;
- void main(){
-  vec3 pos=p;C=color;M=int(uv.z);U=uv.xy;
-  if(offset.w>1.){
-    vec2 dir=vec2(cos(style.x),sin(style.x));
-    pos.xz=mat2(dir.x,dir.y,-dir.y,dir.x)*p.xz*style.y;
-    pos.y*=offset.w;pos+=offset.xyz;
-    C*=vec3(.93+style.z*.2,.92+style.z*.16,.9+style.z*.1)*(1.+overview*.46);
-    C+=vec3(.20,.10,.055)*max(0.,p.y-.92)*9.;
-    vec3 accent=offset.x<-5.?vec3(1.,.66,.22):offset.z<split?vec3(.88,.85,.79):vec3(.40,.385,.36);
-    C=mix(C,C*.59+accent*(.16+C.b*.94),overview);
-  }
-  gl_Position=vp*vec4(pos,1.);
- }`);
- shader(gl.FRAGMENT_SHADER,`
- precision highp float;
- in vec3 C;in vec2 U;flat in int M;
- uniform sampler2D sky;
- out vec4 result;
- void main(){
-  vec3 col=C;
-  if(M==1)col=texture(sky,U).rgb*C;
-  if(M==2){vec2 p=U*2.-1.;float r=length(p);col*=max(0.,1.-r)*exp(-r*2.);}
-  if(M==3){float x=abs(U.x*2.-1.)/(.06+U.y*.94);
-   col*=max(0.,1.-x*x)*(1.-U.y)*(.32+.68*exp(-U.y*6.));}
-  if(M==4){vec2 d=min(U,1.-U);float a=min(d.x*8.,d.y);
-   col*=.72+.23*cos((U.x-.5)*3.14)+.4*exp(-a*16.);}
-  if(M==5){vec2 p=U-.5;col*=.45+.55*exp(-dot(p,p)*5.);
-   col+=texture(sky,vec2(U.x,1.-U.y*.48)).rgb*.27*(1.-U.y);}
-  if(M==6){col*=.8+.2*step(.45,fract(U.x*120.))*step(.35,fract(U.y*9.));}
-  result=vec4(col,1.);
- }`);
- gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
- gl.uniform1f(gl.getUniformLocation(program,'split'),zones[0].end);
- sky();build();
-}
-function singer(){
- const c='#080807',z=-1.05;
- const at=(x,y,d=0)=>[x,y+SH,z+d];
- function body(rows){lathe(rows.map(([x,y,w,d,dz=0])=>[x,y+SH,z+dz,w,d]),14,c)}
- body([[0,.68,.18,.115],[0,.82,.17,.125],[.01,1.04,.143,.103],[0,1.27,.18,.12],[-.01,1.4,.218,.105],[-.02,1.45,.19,.09],[-.025,1.51,.064,.07],[-.032,1.59,.056,.06]]);
- for(const s of [-1,1]){
-  body([[s*.203,.04,.093,.114],[s*.195,.14,.09,.096],[s*.154,.47,.079,.08],[s*.107,.76,.104,.113],[s*.086,.9,.095,.113]]);
-  box(s*.21,SH+.046,z+.041,.156,.09,.27,c)
- }
- body([[-.058,1.522,.043,.055,.032],[-.049,1.57,.091,.103,.027],[-.032,1.67,.105,.125],[-.021,1.743,.109,.119],[-.019,1.78,.077,.085],[-.013,1.791,.015,.024]]);
- rod(at(-.07,1.734,.056),at(-.155,1.62,.095),.068,c,.004);
- rod(at(.011,1.729,.035),at(.085,1.594,.065),.066,c,.003);
- for(let i=0;i<25;i++){let a=rand()*PI*2;rod(at(-.03,1.69),at(-.047+sin(a)*.114,1.663+rand()*.119,cos(a)*.129),.074,c,.009)}
- function limb(points){for(let i=1;i<points.length;i++){const [x,y,d,w]=points[i-1],[X,Y,D,W]=points[i];rod(at(x,y,d),at(X,Y,D),w,c,W,10)}}
- limb([[.135,1.39,0,.084],[.231,1.326,0,.071],[.296,1.1,.03,.06],[.396,.91,.098,.042],[.44,.83,.1,.027]]);
- limb([[-.15,1.393,0,.08],[-.214,1.32,.008,.072],[-.319,1.176,.14,.067],[-.323,1.255,.161,.068],[-.235,1.524,.19,.04],[-.214,1.583,.19,.046]]);
- limb([[-.346,1.507,.223,.015],[-.127,1.61,.159,.022],[-.104,1.62,.15,.037],[-.073,1.632,.144,.021]]);
- for(let i=0;i<4;i++)rod(at(.409+i*.014,.881,.1),at(.41+i*.026,.78+abs(i-1)*.011,.12),.011,c,.006);
- rod(at(.395,.885,.12),at(.379,.824,.16),.014,c,.007)
-}
-const people=[],views=[],seats=[],sitters=[];
-let actors,nearData,farData;
-function drawCrowd(){
- // 視錐外保留一個人體的餘量。只更新可見實例的座標，不重建幾何。
- const m=projection.mat;let n=0,f=0;
- for(let i=0;i<actors.length;i+=7){
-  const x=actors[i],z=actors[i+2];
-  const w=m[3]*x+m[7]+m[11]*z+m[15];
-  if(w< -1.3||abs(m[0]*x+m[8]*z+m[12])>w+3)continue;
-  const near=w<5.5,arr=near?nearData:farData,j=near?n:f;
-  for(let k=0;k<7;k++)arr[j+k]=actors[i+k];
-  if(near)n+=7;else f+=7
- }
- function group(id,arr,length){
-  if(!length)return;
-  const mesh=meshes[id];gl.bindBuffer(gl.ARRAY_BUFFER,mesh[3]);
-  gl.bufferSubData(gl.ARRAY_BUFFER,0,arr,0,length);mesh[2]=length/7;batch(id)
- }
- group('people',nearData,n);group('far',farData,f)
-}
-function layoutCrowd(){
- seed=2228493661;let instances=[];
- for(const t of zones){
-  let depth=t.depth/100,rows=max(1,Math.round(sqrt(t.count*depth/8.5)));
-  for(let r=0;r<rows;r++){
-   const num=Math.floor((r+1)*t.count/rows)-Math.floor(r*t.count/rows);
-   for(let j=0;j<num;j++){
-    const z=t.start+(r+.24+rand()*.52)*depth/rows,a=sideL(z),b=sideR(z),
-     x=a+(j+.5+rand()*.39-.195+sin(r*3.8+t.mid)*.1)*(b-a)/num,h=1.46+(rand()+rand()+rand())*.139;
-    people.push([x,h,z]);instances.push(x,0,z,h,rand()*.39-.195-x*.07,.88+.21*rand(),rand());
-
-   }
-  }
- }
-
- for(const t of zones){
-  for(let f of fractions){
-   let z=t.start+t.depth/100*f,best=Infinity,X=0;
-   for(let j=0;j<=50;j++){
-    const x=(j%2?1:-1)*Math.ceil(j/2)*.024;
-    let score=abs(x);
-    for(let [px,h,pz] of people){
-     const dz=z-pz,d=hypot(x-px,dz);
-     score+=max(0,.36-d)*100;
-     if(dz>0&&h>1.55+0.94*dz/(z+1.05)&&abs(px-x*(1-dz/(z+1.05)))<.109)score+=.5
-    }
-    if(score<best){best=score;X=x}
-   }
-   views.push([X,1.55,z])
-  }
- }
- return instances
-}
-// 座位先畫 6 排、每排 4 張，椅子朝舞台轉一些；三個視角的位子和第一排旁邊那張空著。數量和排法等確認再改。
-function layoutSeats(){
- for(let r=0;r<6;r++)for(let j=0;j<4;j++){
-  const x=deckL+.39+.56*j,z=2+.95*r,a=.5*Math.atan2(-x,z+1.76);
-  seats.push([x,z,a]);
-  if(j===2&&(r===0||r===3||r===5))views.push([x,DECK+SIT,z]);
-  else if(r||j!==3)sitters.push(x,DECK,z,1.24+(rand()+rand())*.06,a+rand()*.3-.06,.88+.2*rand(),rand())
- }
-}
-const instanceList=layoutCrowd();layoutSeats();
-function crowd(){
- const instances=instanceList;
- for(let [x,,z] of people)floor(x,.034,z,.46,.28,'#312f2c');
- save('feet');
- // 共用一個低面數人體網格。高度由每個實例的第四個參數決定。
- for(const s of [-1,1]){
-  lathe([[s*.109,0,0,.072,.091],[s*.09,.45,0,.084,.11],[s*.076,.55,0,.085,.09]],6,'#1d1c1a',.28);
-  lathe([[s*.218,.414,0,.037,.043],[s*.211,.575,0,.05,.056],[s*.189,.677,0,.055,.062],[s*.173,.742,0,.061,.058],[s*.163,.782,0,.052,.052],[s*.141,.80,0,.025,.03]],6,'#262421',.68)
- }
- lathe([[0,.405,0,.189,.13,.49],[0,.576,0,.168,.12,.66],[0,.668,0,.206,.122,.78],[0,.735,0,.238,.131,.9],[0,.772,0,.229,.132,1.01],[0,.795,0,.205,.123,1.06],[0,.817,0,.134,.102,1.16],[0,.841,0,.072,.061,1.38],[0,.89,0,.064,.066]],10,'#22211e',.58);
- lathe([[0,.836,0,.045,.067,.45],[0,.855,0,.073,.082,.53],[0,.879,0,.084,.101,.64],[0,.926,0,.095,.112,.86],[0,.965,0,.084,.104,1.04],[0,.988,0,.061,.074,1.36],[0,.997,0,.031,.037,1.61],[0,1,0,0,0,1.65]],16,'#161513',.63);
- save('people',instances);
- actors=new Float32Array(instances);nearData=new Float32Array(actors.length);farData=new Float32Array(actors.length);
- lathe([[0,0,0,.108,.089],[0,.47,0,.167,.105,.56],[0,.77,0,.225,.136],[0,.841,0,.064,.055,1.37]],6,'#201f1d',.58);
- lathe([[0,.834,0,.054,.064,.49],[0,.916,0,.098,.111,.84],[0,.981,0,.077,.094,1.23],[0,1,0,0,0,1.63]],8,'#161514',.72);
- save('far',instances)
-}
-// 坐著的人：先用公尺畫，再把高度除以 1.3（每個人的身高由實例決定，和站著的人同一套）。
-function seated(){
- for(const s of [-1,1]){
-  rod([s*.095,.5,.03],[s*.11,.5,-.42],.08,'#1d1c1a',.063,7);rod([s*.11,.51,-.41],[s*.115,.05,-.39],.06,'#1d1c1a',.045,6);
-  box(s*.115,.035,-.45,.085,.07,.24,'#171614');
-  lathe([[s*.235,.6,-.01,.045,.05],[s*.23,.72,.01,.052,.056],[s*.208,.83,.03,.06,.062],[s*.182,.915,.04,.058,.056],[s*.158,.962,.04,.028,.034]],6,'#262421',.68);
-  rod([s*.235,.615,-.01],[s*.12,.58,-.25],.046,'#262421',.034,6)
- }
- lathe([[0,.43,.05,.19,.16,.49],[0,.55,.055,.172,.135,.62],[0,.68,.05,.165,.12,.72],[0,.79,.045,.205,.124,.8],[0,.865,.04,.237,.131,.9],[0,.925,.04,.229,.132,1.01],[0,.962,.04,.205,.123,1.06],[0,.997,.035,.134,.102,1.16],[0,1.035,.03,.072,.061,1.38],[0,1.115,.03,.064,.066]],10,'#22211e',.58);
- lathe([[0,1.03,.015,.045,.067,.45],[0,1.06,.015,.073,.082,.53],[0,1.1,.015,.084,.101,.64],[0,1.178,.015,.095,.112,.86],[0,1.242,.015,.084,.104,1.04],[0,1.28,.015,.061,.074,1.36],[0,1.295,.015,.031,.037,1.61],[0,1.3,.015,0,0,1.65]],16,'#161513',.63);
- for(let i=1;i<data.length;i+=9)data[i]/=1.3;
- save('seated',sitters)
-}
-const metal='#6c665f',black='#1b1a18',ice='#fdf3e2',gold='#ffcd91',pink='#f0c988',beams=[];
-function truss(y,z,width,n){
- for(let dy of [0,.235])box(0,y+dy,z,width,.039,.057,metal);
- for(let j=0;j<width*2;j++){
-  let x=j*.5-width/2;rod([x,y+(j%2)*.235,z],[x+.5,y+((j+1)%2)*.235,z],.017,metal,.017,3)
- }
- for(let j=0;j<n;j++){
-  const x=(j-(n-1)*.5)*width*.89/n,c=[ice,gold,pink,ice,gold][j%5];
-  box(x,y-.105,z,.265,.18,.22,'#3a3733');box(x,y-.313,z,.22,.243,.23,'#242220');
-  box(x,y-.435,z+.02,.166,.029,.193,c);front(x,y-.399,z+.12,.14,.045,c);
-  beams.push([x,y-.43,z+.13,c,j])
- }
-}
-// 椅子：椅背微彎、上緣圓角
-function chair(){
- box(0,.44,0,.43,.045,.42,'#2b2724');
- for(let i=0;i<6;i++){
-  const [[a,h,c],[b,g,d]]=[i,i+1].map(k=>{const u=k/3-1;return [u*.215,.87-.05*u**4,.235-.04*u*u]});
-  quad([a,h,c],[b,g,d],[b,.57,d],[a,.57,c],'#453e38',0,'#282420');
-  quad([a,h,c-.03],[b,g,d-.03],[b,.57,d-.03],[a,.57,c-.03],'#4d463f',0,'#2e2a26');
-  quad([a,h,c-.03],[b,g,d-.03],[b,g,d],[a,h,c],'#6a6158')
- }
- for(const s of [-1,1]){rod([s*.2,0,-.18],[s*.19,.43,-.16],.013,metal,.013,4);rod([s*.2,0,.25],[s*.19,.62,.2],.013,metal,.013,4)}
-}
-function column(x,z,h,c='#3b3835'){
- box(x,h/2,z,1.06,h,1.06,c,.62)
-}
-// 側牆的折面：下窄、中間凸、往天花板斜出去，稜線走燈條。h 是切到多高（全場俯瞰只畫下半截）。
-function folds(h,wall,dir,z0,d){
- const levels=[[0,.42],[2.05,1],[5.5,.5]],tip=y=>{
-  const k=y<levels[1][0]?0:1,[a,p]=levels[k],[b,q]=levels[k+1];return p+(q-p)*(y-a)/(b-a)
- };
- const ys=h>2.05?[0,2.05,h]:[0,h];
- for(let i=1;i<ys.length;i++){
-  const y=ys[i-1],Y=ys[i],m=z0+1.5,u=wall-dir*d*tip(y),v=wall-dir*d*tip(Y),low=i===1;
-  quad([wall,Y,z0],[v,Y,m],[u,y,m],[wall,y,z0],low?'#57524c':'#46423d',0,low?'#33302c':'#5b554e');
-  quad([v,Y,m],[wall,Y,z0+3],[wall,y,z0+3],[u,y,m],low?'#3d3935':'#312e2a',0,low?'#26231f':'#413c37');
-  rod([u-dir*.02,y,m],[v-dir*.02,Y,m],.022,low?ice:gold,.022,4)
- }
- if(h<=2.05){const v=wall-dir*d*tip(h),i=vertex([wall,h,z0],'#8a8278');vertex([v,h,z0+1.5],'#a59d92');vertex([wall,h,z0+3],'#8a8278');indices.push(i,i+1,i+2)}
-}
-function sideWalls(h){
- for(let k=0;k<5;k++)folds(h,5.05,1,FOLD+3*k,k===2?1.33:.9);
- folds(h,-4.57,-1,7.1,.75);
- for(const s of [-1,1])column(s*5.13,17.61,h);
- column(-5.13,8.6,h)
-}
-function stage(){
- box(0,SH/2-.01,-1.76,11.2,SH,3.52,'#2d2b28',.41);
- floor(0,SH,-1.76,11.2,3.52,'#5d5852',5);
- box(0,SH+2.07,-3.49,10.13,4.13,.12,'#282624');
- front(0,SH+2.07,-3.41,10,4,'#ffffff',1);
- box(0,SH-.03,0,9.2,.04,.03,'#f3dcb8');
- for(let i=-2;i<=2;i++){
-  let x=i*1.7;
-  box(x,SH+.155,-.36,.68,.3,.38,'#1e1d1b');
-  front(x,SH+.15,-.164,.6,.212,'#121110',6);
-  front(x,SH+.18,-.16,.07,.027,'#cbc1ab')
- }
- for(let j=0;j<4;j++){
-  let x=(j-1.5)*.54;
-  box(x,.36,.36,.536,.72,.6,'#302e2b');front(x,.37,.662,.486,.64,'#121110',6)
- }
- for(const s of [-1,1]){
-  column(s*5.13,-.52,5.2,'#4a4641'); // 比台口前面多 1 公分，兩個面不疊在一起
-  rod([s*4.59,.9,.02],[s*4.59,5.1,.02],.022,gold,.022,4);
-  for(let j=0;j<4;j++){
-   box(s*4.96,4.5-.261*j,.3,.52,.252,.43,'#383632');
-   front(s*4.96,4.5-.261*j,.52,.46,.195,'#0e0e0d',6)
-  }
-  for(let j=0;j<5;j++){
-   let x=s*(2.4+.5*j);
-   box(x,SH+.15,-3.08,.26,.3,.25,black);box(x,SH+.31,-3.08,.2,.015,.18,j%2?pink:ice)
-  }
- }
- singer();truss(5.0,-.15,9.1,8);
- // 護欄
- for(let i=-4;i<=4;i++){
-  box(i,.575,rail,.046,1.15,.046,metal);
-  rod([i,.02,rail-.4],[i,.95,rail],.028,metal)
- }
- box(0,.37,rail,8.5,.72,.048,'#4e4a45',.48);
- box(0,1.15,rail,8.5,.076,.084,'#bdb4a7');
- box(0,.74,rail,8.5,.04,.066,metal)
-}
-function hall(){
- // 地板、外牆（俯瞰只留矮牆）
- box(-1.35,-.27,7.35,13.95,.53,22.7,'#35332f',.39);
- box(-1.35,-.51,7.35,13.75,.12,22.5,'#8c867c');
- const wall=(x,z,w,d)=>{box(x,.32,z,w,.66,d,'#69645d');box(x,.67,z,w+.01,.035,d+.01,'#a59d92')};
- wall(5.2,9.1,.2,18.7);wall(-8.2,8.5,.2,17.2);
- wall(-6.95,-.05,2.5,.18);wall(-6.4,17.12,3.6,.18);
- wall(-3.3,HALL+.05,4.6,.18);wall(3.1,HALL+.05,4.2,.18);
- for(const s of [-1,1])wall(s*5.69,-1.8,.18,3.7);
- box(0,2.65,-3.72,11.5,5.3,.2,'#2b2926');
- for(let s of [-1,1])for(let j=0;j<3;j++)box(s*(5.15+j*.19),2.65,-3.58,.08,5.2,.12,'#494540',.35);
- sideWalls(1.05);
- // 左側座位區：墊高的木地板，走道側一條金邊，椅子朝舞台
- if(DECK)box(side.x,DECK/2,side.mid,side.w,DECK,side.end-side.start,'#4a3d2d',.55);
- box(deckR,DECK+.015,side.mid,.06,.05,side.end-side.start,'#d9ab5e');
- for(const [x,z,a] of seats)place(x,DECK,z,a,chair);
- // 吧台
- box(-6.05,.56,13.3,.5,1.12,5.2,'#4a443d',.5);box(-6.05,1.14,13.3,.62,.05,5.3,'#d8b57c');
- box(-7.85,.9,13.3,.4,1.8,4.6,'#3a3632',.6);
- for(let j=0;j<4;j++)box(-7.62,.5+j*.38,13.3,.03,.03,4.4,j%2?gold:ice);
- // 控台（位置示意）
- box(2.2,.2,16.75,3.1,.4,1.5,'#524e49',.55);
- box(2.2,.84,16.5,2.8,.88,.75,'#403d38');
- for(let i=-1;i<=1;i++){
-  const x=2.2+i*.85,z=16.5;
-  box(x,1.31,z,.72,.075,.52,black);box(x,1.47,z-.21,.62,.31,.04,'#272623');
-  front(x,1.475,z-.18,.54,.24,i?ice:pink);
-  for(let j=0;j<4;j++)floor(x-.08+.055*j,1.36,z+.09,.025,.17,j%2?ice:gold)
- }
- // 入口在舞台正對面
- for(const s of [-1,1])box(s*1.02,1.3,HALL+.05,.13,2.6,.26,'#d9ab5e');
- box(0,2.58,HALL+.05,2.17,.13,.26,'#f1cf92');
- floor(0,.026,HALL-.45,1.9,.8,'#a8803f');
- for(const z of [17.55,17.0])for(const s of [-1,1])rod([-.02*s,.047,z-.34],[s*.42,.047,z],.055,'#fdf3e2');
- save('hall');
- for(const t of areas){
-  const d=t.end-t.start;
-  floor(t.x,t.y+.015,t.mid,t.w,d-.048,scale(t.color,1.09),4);
-  for(let s of [-1,1]){
-   floor(t.x,t.y+.025,t.mid+s*(d/2-.065),t.w-.03,.064,t.tint);
-   floor(t.x+s*(t.w/2-.05),t.y+.025,t.mid,.086,d-.07,t.tint)
-  }
- }
- save('areas');
- for(const t of areas)floor(t.x,t.y+.015,t.mid,t.w,t.end-t.start-.04,scale(t.color,.21),4);
- save('inside');
- // 站在場內時才畫完整牆面和天花板
- const top=5.5;
- sideWalls(top);
- box(5.3,top/2,9.1,.3,top,18.9,'#2e2c29',.38);
- box(-8.3,top/2,8.5,.3,top,17.4,'#2a2825',.38);
- box(-6.95,top/2,-.1,2.7,top,.2,'#262421',.5);box(-6.4,top/2,17.15,3.7,top,.2,'#262421',.5);
- for(const s of [-1,1])box(s*5.75,top/2,-1.8,.2,top,3.8,'#1f1d1b',.5);
- box(-5.2,4.55,8.6,1.2,1.9,17.2,'#302d2a',.7);
- for(const [z,d] of [[3.5,6.8],[13.4,6.6]])box(-4.58,3.62,z,.05,.045,d,gold);
- box(-3.35,top/2,HALL+.12,4.7,top,.22,'#3a3733',.6);box(3.15,top/2,HALL+.12,4.3,top,.22,'#3a3733',.6);
- box(0,4.1,HALL+.12,2.2,2.9,.22,'#3a3733',.8);
- for(const x of [-3.4,3.3])for(let j=0;j<2;j++)rod([x-1+j*1.1,.3,HALL-.02],[x-.2+j*1.1,5.2,HALL-.02],.02,j?pink:gold,.02,4);
- box(-1.35,top+.1,7.4,14.1,.2,22.9,'#1c1a19');
- for(let z=-3;z<18;z+=1.5)box(0,top-.06,z,9.6,.1,.09,'#393531');
- for(let k=0;k<5;k++){const z=2.2+k*3.2;rod([-4.4,top-.13,z],[1.2,top-.13,z+1.5],.02,k%2?pink:ice,.02,4);rod([1.2,top-.13,z+1.5],[4.8,top-.13,z+.2],.02,k%2?pink:ice,.02,4)}
- for(let z of [3.4,7.4,11.6])truss(4.95,z,8.4,6);
- save('roof')
-}
-function glow(list){
- for(let [x,y,z,c,i] of list){
-  const to=[x*.65+(i%2?1:-1)*.88,z<1?SH+.01:1.21,z-1.23],w=i%2?.92:.67;
-  front(x,y,z,1.54,1.54,scale(c,.54),2);front(x,y,z,.59,.59,c,2);
-  quad([x-w,y,z],[x+w,y,z],add(to,[w,0,0]),add(to,[-w,0,0]),scale(c,.63),3);
-  if(z<1)floor(...to,2.42,3.71,scale(c,.38),2)
- }
-}
-function build(){
- stage();save('stage');
- const n=beams.length;
- hall();crowd();seated();
- glow(beams.slice(0,n));
- for(let i=-4;i<=4;i++){
-  front(i*1.02,1.7,-3.3,3.3,3.4,scale(gold,.28),2);
-  floor(i*1.02,SH+.011,-2.2,2.6,2.9,scale(i%2?pink:ice,.49),2)
- }
- floor(0,SH+.016,-1.24,4.4,2.6,'#ffcfac',2);
- save('lights');
- glow(beams.slice(n));save('ceilingLights');
- for(const t of areas){
-  for(let s of [-1,1])floor(t.x+s*t.w/2,t.y+.04,t.mid,1,(t.end-t.start)*1.6,scale(t.color,.6),2)
- }
- floor(0,.049,17.7,4.4,2.6,'#b98a3e',2);
- save('edges')
-}
-// 相機基底與投影，標籤和點擊射線沿用同一個座標系。
-let W,H,ratio,cam,projection,anim,request=0,yaw=-.102,elev=.98,zoom=1;
-function axes(a,p){
- const R=[cos(a),0,-sin(a)],F=[-sin(a)*cos(p),sin(p),-cos(a)*cos(p)];
- return [R,cross(R,F),F]
-}
-const corners=[-8.4,5.7].flatMap(x=>[[-3.9,5.4],[-3.9,0],[18.8,-.68],[18.8,.7]].map(([z,y])=>[x,y,z]));
-function overview(){
- const [R,U,F]=axes(yaw,-elev),center=CENTER,f=2.82;
- let d=0;
- for(let p of corners){
-  const v=sub(p,center);
-  d=max(d,2*max(abs(dot(R,v))*f/.957,abs(dot(U,v))*f*W/max(1,H-88))-dot(F,v))
- }
- return [...sub(center,scale(F,d/zoom)),yaw,-elev,f]
-}
-function eye(i,j){
- const [x,y,z]=views[i*3+j];return [x,y,z,Math.atan2(x,z+1.05),Math.atan2(2.29-y,hypot(x,z+1.05)),max(.78,min(1.01,.78*H/W))]
-}
-function project(){
- const E=cam.slice(0,3),[R,U,F]=axes(cam[3],cam[4]),fx=cam[5]*2,fy=fx*W/H,near=cam[1]>8?.55:.04,A=(140+near)/(140-near),B=-near*(1+A);
- const mat=[];
- for(let i=0;i<3;i++)mat.push(fx*R[i],fy*U[i],F[i]*A,F[i]);
- mat.push(-dot(R,E)*fx,-dot(U,E)*fy,-dot(F,E)*A+B,-dot(F,E));
- function screen(p){
-  const v=sub(p,E),s=W*cam[5]/dot(v,F);return [W/2+s*dot(v,R),H/2-s*dot(v,U)]
- }
- function pick(x,y){
-  const ray=add(F,scale(add(scale(R,x-W/2),scale(U,H/2-y)),1/(cam[5]*W)));
-  const at=h=>sub(E,scale(ray,(E[1]-h)/ray[1])),[u,,v]=at(DECK),pt=at(0);
-  if(u>deckL-.3&&u<deckR+.5&&v>side.start-.2&&v<side.end+.2)return areas.indexOf(side);
-  return pt[0]>=floorL-.05&&pt[0]<=floorR+.05?zones.findIndex(t=>pt[2]>=t.start&&pt[2]<=t.end):-1
- }
- return {screen,pick,mat}
-}
-areas.forEach(t=>{
- const el=document.createElement('span');el.className='zone';el.style.background=t.tint;el.textContent=t.name;
- el.insertAdjacentHTML('beforeend','<svg class="right"><use href="#arrow"/></svg>');$('tags').append(el)
-});
-$('tags').insertAdjacentHTML('beforeend','<span class="place">'+L('舞台','Stage')+'</span><span class="place">'+L('控台','Sound desk')+'</span><span class="place door">'+L('入口','Entrance')+'</span>');
-function labels(){
- const tags=$('tags').children,count=areas.length,spots=[],
-  pts=areas.map(t=>t===side?[t.x,t.y+.3,t.start+.6]:[0,1.1,t.mid]).concat([[0,5.45,-3.6],[2.2,1.75,16.3],[0,-.1,19]]);
- for(let i=0;i<pts.length;i++){
-  const el=tags[i],zoneTag=i<count,door=el.classList.contains('door'),w=el.offsetWidth,h=el.offsetHeight,l=w/2+5,r=W-l;
-  let [x,y]=projection.screen(pts[i]);
-  if(zoneTag){
-   x=clamp(x,l,r);
-   // 疊到前面的標籤：先往旁邊讓，旁邊沒位子就上下讓
-   for(const [a,b,c,d] of spots){
-    const gap=max(79,(w+c)/2+5),sep=max(36,(h+d)/2+3),u=clamp(a+(x<a?-gap:gap),l,r);
-    if(abs(x-a)>=gap||abs(y-b)>=sep)continue;
-    if(abs(x-a)>=40&&abs(u-a)>gap-6)x=u;else y=b+(y<b?-sep:sep)
-   }
-   spots.push([x,y,w,h])
-  }else{
-   x=clamp(x,23,W-23);if(door&&y>H-66)y=H-66;
-   // 小螢幕上舞台、控台、入口的字壓到票區標籤，就先不顯示
-   const top=door?y+9:y-h,end=door?y+h:y-16;
-   el.style.visibility=spots.some(([a,b,c,d])=>abs(x-a)<(w+c)/2&&top<b+d/2&&end>b-d/2)?'hidden':''
-  }
-  el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,'+(zoneTag?'-50%':door?'0%':'-100%')+')'
- }
-}
-function batch(name){
- const [vao,n,count]=meshes[name];gl.bindVertexArray(vao);gl.drawElementsInstanced(gl.TRIANGLES,n,gl.UNSIGNED_INT,0,count)
-}
-let dragging=false;
-function draw(){
- // 移動時降低填色量，停止後以螢幕解析度補最後一格。
- const density=anim||dragging?min(1.08,ratio*.78):ratio;
- const w=Math.round(W*density),h=Math.round(H*density);
- const bw=Math.round(W*ratio),bh=Math.round(H*ratio);
- if(cameraCanvas.width!==bw||cameraCanvas.height!==bh){cameraCanvas.width=bw;cameraCanvas.height=bh}
- cameraCanvas.style.transformOrigin='0 0';
- cameraCanvas.style.transform=density===ratio?'none':'scale('+bw/w+','+bh/h+')';
- projection=project();
- // 鏡頭進到左牆、後牆裡面，也低過天花板（左側比較低），才畫室內；不然穿牆那幾格會黑一下。
- const inside=cam[0]>-8.1&&cam[2]<HALL-.05&&cam[1]<(cam[0]<-4.5?3.55:4.42);
- gl.viewport(0,bh-h,w,h);
- gl.clearColor(.03,.028,.03,inside?1:0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- gl.uniformMatrix4fv(gl.getUniformLocation(program,'vp'),false,projection.mat);
- gl.uniform1f(gl.getUniformLocation(program,'overview'),inside?0:1);
- drawCrowd();batch('seated');batch('feet');batch('stage');batch(inside?'inside':'areas');batch('hall');if(inside)batch('roof');
- gl.enable(gl.BLEND);gl.depthMask(false);
- batch('lights');batch(inside?'ceilingLights':'edges');
- gl.depthMask(true);gl.disable(gl.BLEND);
- $('tags').hidden=zone!==-1||!!anim;if(!$('tags').hidden)labels()
-}
-function tick(now){
- request=0;if(!visible||staticMode||document.hidden)return;
- if(anim){
-  const t=clamp((now-anim.time)/anim.duration,0,1),s=t*t*(3-2*t);
-  cam=mix(anim.from,anim.to,s);
-  if(anim.flight){
-   const {a,b,da,db}=anim;
-   const origin=sub(mix(a,b,s),scale(axes(cam[3],cam[4])[2],da**(1-s)*db**s));
-   cam.splice(0,3,...origin)
-  }else if(anim.arc){
-   cam[1]+=sin(PI*s)*1.03;
-   // 座位和站區中間有柱子：先橫著走出來再往後（回來就反過來），不從柱子裡穿過去。
-   const {from,to}=anim,out=from[0]<-5;
-   if(out!==to[0]<-5){
-    const a=s*s,b=1-(1-s)**2;
-    cam[0]=from[0]+(to[0]-from[0])*(out?b:a);cam[2]=from[2]+(to[2]-from[2])*(out?a:b)
-   }
-  }
-  if(t>=1){cam=anim.to;anim=null}else invalidate()
- }
- draw()
-}
-function invalidate(){if(!request&&visible&&!staticMode&&!document.hidden)request=requestAnimationFrame(tick)}
-function stop(){dragging=false;if(request)cancelAnimationFrame(request);request=0;anim=null}
-function resize(){
- W=scene.clientWidth;H=scene.clientHeight;ratio=min(2,window.devicePixelRatio||1);
-
-}
-// 到舞台前緣最近的一點；座位在舞台開口（左右各 4.6 公尺）外面，斜的距離也算進去。
-const stageGap=([x,,z])=>Math.round(hypot(max(0,abs(x)-4.6),z)*10)/10;
-function go(i,j=1,instant=false){
- zone=i;part=j;scene.classList.toggle('still',staticMode);
- const all=i===-1,t=areas[i];
- $('parts').hidden=$('select').hidden=all;$('prompt').hidden=!all;
- $('reset').hidden=staticMode;
- $('title').textContent=all?(staticMode?L('場地示意','Venue'):L('3D 看場地','3D venue')):t.name+L('視角',t===side?'':' view');
- $('cancel').lastElementChild.textContent=all?L('選票','Tickets'):L('全場','Venue');
- $('topline').textContent=all?(staticMode?L('靜態示意','Still view'):'NUZONE'):L('離舞台約 ','About ')+stageGap(views[i*3+j])+L(' 公尺',' m from the stage');
- $('hint').textContent=staticMode?(all?L('按下方票種查看視角','Tap a zone below'):L('靜態示意','Still view')):all?L('單指旋轉 · 雙指縮放','Drag to turn · Pinch to zoom'):L('單指拖曳，看四周','Drag to look around');
- refreshAction(t);
- pressed('keys',i);pressed('parts',j);
- if(staticMode){still();return}
- resize();
- if(all){zoom=1;yaw=-.102;elev=H<500?.84:.98}
- const target=all?overview():eye(i,j);
- stop();$('tags').hidden=true;
- if(!cam||instant||matchMedia('(prefers-reduced-motion: reduce)').matches)cam=target;
- else{
-  target[3]=cam[3]+Math.atan2(sin(target[3]-cam[3]),cos(target[3]-cam[3]));
-  const flight=(cam[1]>4||all),reach=c=>hypot(c[0],c[2]+1.05),da=cam[1]>4?hypot(...sub(cam.slice(0,3),CENTER)):max(3,reach(cam)),db=all?hypot(...sub(target.slice(0,3),CENTER)):reach(target);
-  const anchor=(c,d)=>add(c.slice(0,3),scale(axes(c[3],c[4])[2],d));
-  anim={flight,da,db,a:anchor(cam,da),b:anchor(target,db),arc:hypot(target[0]-cam[0],target[2]-cam[2])>1,from:cam.slice(),to:target,duration:flight?930:490,time:performance.now()}
- }
- invalidate()
-}
-function fallback(){
- stop();staticMode=true;cameraCanvas.hidden=$('tags').hidden=true;
- data=[];indices=[];beams.length=0;meshes={};sky();build();
- if(visible)go(zone,part,true)
-}
-function still(){
- W=scene.clientWidth;H=scene.clientHeight;zoom=1;yaw=-.102;elev=H<500?.84:.98;
- cam=zone<0?overview():eye(zone,part);projection=project();
- $('still').hidden=false;paintStatic();$('tags').hidden=zone!==-1;if(zone<0)labels()
-}
-cameraCanvas.addEventListener('webglcontextlost',e=>{if(closing)return;e.preventDefault();fallback()});
+ function close(){turn++;ready=false;on=null;box.hidden=true;$('preview').inert=false;if(tex&&gl){gl.deleteTexture(tex);tex=null}$('turn').focus({preventScroll:true})}
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();tex=null;if(!box.hidden){ready=false;tip.hidden=true;msg.hidden=false;fail()}});
+ cv.onpointerdown=e=>{on=[e.clientX,e.clientY,tw,tp,e.pointerId];cv.setPointerCapture(e.pointerId)};
+ cv.onpointermove=e=>{if(!on||!ready||e.pointerId!==on[4])return;const s=2*K/Math.max(box.clientWidth,box.clientHeight);tw=on[2]-(e.clientX-on[0])*s;tp=on[3]+(e.clientY-on[1])*s;ask()};
+ cv.onpointerup=cv.onpointercancel=()=>{on=null};
+ addEventListener('resize',()=>{if(!box.hidden)ask()});
+ box.querySelector('button').onclick=close;
+ return{open,close,get shown(){return !box.hidden},move(x,y){tw+=x;tp+=y;ask()},free(){const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()}};
+})();
+$('turn').onclick=()=>Pano.open(at);
 // 跟選票頁說話：只有「好了、選哪一種、關掉」三種
 const tell=m=>{try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}};
-function leave(commit){
- if(commit&&(zone<0||areas[zone].off))return;stop();pointers.clear();tell(commit?{v3d:'pick',key:areas[zone].key,price:areas[zone].price}:{v3d:'close'})
-}
-$('select').onclick=()=>leave(true);
-$('cancel').onclick=()=>zone<0?leave(false):go(-1);
-$('reset').onclick=()=>go(zone,part);
-document.addEventListener('visibilitychange',()=>{if(visible&&!document.hidden)invalidate()});
-new ResizeObserver(()=>{
- if(!visible||W===scene.clientWidth&&H===scene.clientHeight)return;
- if(staticMode){still();return}
- resize();if(anim)go(zone,part,true);else{if(zone<0)cam=overview();else cam[5]=eye(zone,part)[5];invalidate()}
-}).observe(scene);
-const pointers=new Map();
-let down,moved,pinch;
-function gap(){const [a,b]=pointers.values();return hypot(a[0]-b[0],a[1]-b[1])}
-function rotate(dx,dy){
- if(zone<0){yaw-=dx*.008;elev=clamp(elev+dy*.005,.51,1.23);cam=overview()}
- else{cam[3]+=dx*.010;cam[4]=clamp(cam[4]+dy*.007,-1.24,1.36)}
- invalidate()
-}
-scene.onpointerdown=e=>{
- if((staticMode&&zone>=0)||e.target.closest('button'))return;
- scene.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY];pointers.set(e.pointerId,down);moved=pointers.size>1;
- if(moved)pinch=gap()
-};
-scene.onpointermove=e=>{
- const a=pointers.get(e.pointerId);if(!a)return;
- const x=e.clientX,y=e.clientY;
- if(anim){pointers.set(e.pointerId,[x,y]);if(hypot(x-down[0],y-down[1])>=5)moved=true;if(pointers.size===2)pinch=gap();return}
- if(!moved&&hypot(x-down[0],y-down[1])<5)return;
- moved=true;if(staticMode)return;dragging=true;pointers.set(e.pointerId,[x,y]);
- if(pointers.size===1)rotate(x-a[0],y-a[1]);
- else if(zone<0){const g=gap();zoom=clamp(zoom*g/max(pinch,1),.74,2.32);pinch=g;cam=overview();invalidate()}
-};
-scene.onpointerup=e=>{
- if(dragging&&pointers.size<=1){dragging=false;invalidate()}
- if(!pointers.delete(e.pointerId)||moved||zone>=0||anim)return;
- const r=scene.getBoundingClientRect(),x=e.clientX,y=e.clientY;
- let best=Infinity,id=-1;
- Array.from($('tags').children).slice(0,areas.length).forEach((el,i)=>{
-  const b=el.getBoundingClientRect(),d=abs(y-b.y-b.height/2);
-  if(d<22&&d<best&&x>b.left-4&&x<b.right+4){best=d;id=i}
- });
- if(id===-1)id=projection.pick(x-r.x,y-r.y);
- if(id>=0)go(id)
-};
-scene.onpointercancel=scene.onlostpointercapture=e=>{pointers.delete(e.pointerId);if(dragging&&!pointers.size){dragging=false;invalidate()}};
-scene.onwheel=e=>{if(zone<0&&!anim&&!staticMode){e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.002),.74,2.32);cam=overview();invalidate()}};
+$('select').onclick=()=>{const t=at>=0&&areas[spots[at].z];if(t&&!t.off)tell({v3d:'pick',key:t.key,price:t.price})};
+$('cancel').onclick=()=>at<0?tell({v3d:'close'}):go(-1);
 document.onkeydown=e=>{
  if($('dialog').open)return;
- if(e.key==='Escape')$('cancel').click();
- if(!anim&&!staticMode&&e.key.startsWith('Arrow')){e.preventDefault();rotate(e.key==='ArrowLeft'?20:e.key==='ArrowRight'?-20:0,e.key==='ArrowUp'?16:e.key==='ArrowDown'?-16:0)}
+ if(e.key==='Escape'){Pano.shown?Pano.close():$('cancel').click();return}
+ const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];
+ if(d&&Pano.shown){e.preventDefault();Pano.move(...d)}
 };
-// 靜態備援只在切換時建立點陣圖，重用模型和人群設定，不需另存圖檔。
-function paintStatic(){
- const c=$('still'),w=c.width=Math.round(W*1.3),h=c.height=Math.round(H*1.3),ctx=c.getContext('2d');
- const frame=ctx.createImageData(w,h),pixels=frame.data,zbuf=new Float32Array(w*h);
- const tex=skyImage.getContext('2d').getImageData(0,0,1024,390).data;
- const m=projection.mat,all=zone<0;
- let luminous=false;
- function triangle(a,b,c){
-  if(!a||!b||!c)return;
-  const x0=max(0,Math.ceil(min(a[0],b[0],c[0]))),x1=min(w-1,max(a[0],b[0],c[0])),
-        y0=max(0,Math.ceil(min(a[1],b[1],c[1]))),y1=min(h-1,max(a[1],b[1],c[1]));
-  if(x0>x1||y0>y1)return;
-  const x=b[0]-a[0],y=b[1]-a[1],X=c[0]-a[0],Y=c[1]-a[1],area=x*Y-y*X;
-  if(abs(area)<.00001)return;
-  const type=a[8];
-  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){
-   const r=((i-a[0])*Y-(j-a[1])*X)/area,s=((j-a[1])*x-(i-a[0])*y)/area,t=1-r-s;
-   if(r<0||s<0||t<0)continue;
-   const z=a[2]*t+b[2]*r+c[2]*s,k=i+j*w,o=k*4;
-   if(z<zbuf[k])continue;
-   let gain=1;
-   if(type){
-    const u=(a[6]*t+b[6]*r+c[6]*s)/z,v=(a[7]*t+b[7]*r+c[7]*s)/z;
-    if(type===1){
-     const q=(clamp(v*389|0,0,389)*1024+clamp(u*1023|0,0,1023))*4;
-     for(let n=0;n<3;n++)pixels[o+n]=tex[q+n];
-     pixels[o+3]=255;zbuf[k]=z;continue
-    }
-    if(type===2){let d=Math.sqrt((u-.5)**2+(v-.5)**2)*2;gain=max(0,1-d)*Math.exp(-d*2)}
-    if(type===3)gain=max(0,1-((u*2-1)/(.06+v*.94))**2)*(1-v)*(.32+.68*Math.exp(-v*6));
-   }
-   for(let n=0;n<3;n++)pixels[o+n]=(luminous?pixels[o+n]:0)+255*gain*(a[n+3]*t+b[n+3]*r+c[n+3]*s);
-   if(!luminous){pixels[o+3]=255;zbuf[k]=z}
-  }
- }
- function model(name,list=null,a=0){
-  const [vertices,faces]=meshes[name],p=[];
-  const sx=list?cos(list[a+4])*list[a+5]:1,sz=list?sin(list[a+4])*list[a+5]:0;
-  const accent=list&&all?rgb((list===sitters?side:zones.find(t=>list[a+2]<t.end)).color):null;
-  for(let j=0;j<vertices.length;j+=9){
-   let x=vertices[j],y=vertices[j+1],z=vertices[j+2];
-   if(list){let u=x;x=sx*x-sz*z+list[a];y=y*list[a+3]+list[a+1];z=sz*u+sx*z+list[a+2]}
-   const depth=m[3]*x+m[7]*y+m[11]*z+m[15];
-   if(depth<.04){p.push(null);continue}
-   const d=1/depth,px=w*.5*(1+(m[0]*x+m[4]*y+m[8]*z+m[12])*d),py=h*.5*(1-(m[1]*x+m[5]*y+m[9]*z+m[13])*d);
-   const v=[px,py,d,vertices[j+3],vertices[j+4],vertices[j+5],vertices[j+6]*d,vertices[j+7]*d,vertices[j+8]];
-   if(accent)for(let k=0;k<3;k++)v[k+3]+=accent[k]*(.15+v[5]);
-   p.push(v)
-  }
-  for(let j=0;j<faces.length;j+=3)triangle(p[faces[j]],p[faces[j+1]],p[faces[j+2]])
- }
- if(!all)model('roof');
- model('hall');model('stage');model(all?'areas':'inside');model('feet');
- const crowdOf=(list,name)=>{for(let a=0;a<list.length;a+=7){const depth=m[3]*list[a]+m[7]+m[11]*list[a+2]+m[15];if(depth>0)model(name||(depth<5.5?'people':'far'),list,a)}};
- crowdOf(actors);crowdOf(sitters,'seated');
- luminous=true;model('lights');model(all?'edges':'ceilingLights');
- ctx.putImageData(frame,0,0)
-}
 // 這一頁被關掉就把繪圖資源還給手機
-addEventListener('pagehide',e=>{if(e.persisted)return;closing=true;visible=false;stop();const x=gl&&gl.getExtension('WEBGL_lose_context');if(x)x.loseContext()});
-visible=true;
-try{init();go(-1,1,true)}catch(e){zone=-1;fallback()}
+addEventListener('pagehide',e=>{if(!e.persisted)Pano.free()});
+go(-1);
 tell({v3d:'ready'});
 </script></body></html>
