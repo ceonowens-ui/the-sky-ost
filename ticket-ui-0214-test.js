@@ -6823,7 +6823,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     e.addEventListener("keydown", function (v) { if (v.key === "Escape") { v.stopPropagation(); v3dClose(); } });
     f.addEventListener("load", bad); setTimeout(bad, 10000);
     e.__buyer = b; e.__key = JSON.stringify(q);
-    f.src = "venue3d-0214.html?v=12b#" + encodeURIComponent(JSON.stringify(q));
+    f.src = "venue3d-0214.html?v=13#" + encodeURIComponent(JSON.stringify(q));
     document.body.appendChild(e); hap(6);
     hPush({ v3d: 1 });   /* 自己佔一筆瀏覽紀錄（層數不變）→ 手機的「上一頁」只關 3D，選票頁還在 */
   }
