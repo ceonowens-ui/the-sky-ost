@@ -2,7 +2,7 @@
    The host supplies the existing QR, status, serial and navigation. */
 @font-face {
   font-family: "Chance Ticket";
-  src: url("shop-assets/concert-0214/collector/chance-ticket.woff") format("woff");
+  src: url("shop-assets/concert-0214/collector/chance-ticket.woff?v=2") format("woff");
   font-style: normal;
   font-weight: 600;
   font-display: swap;

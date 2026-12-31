@@ -6,7 +6,8 @@
 <meta name="robots" content="noindex">
 <title>3D 看場地</title>
 <!-- 2/14「3D 看場地」（Codex 設計，2026-12-23 CÉON「放進測試站」）。測試頁的選票頁按了才載入，疊在上面打開；只看場地，不碰付款和保留。
-     分區深度 depth 是公分，暫估，等場館確認；改那三個數字，場地、人群、距離、鏡頭會一起變。 -->
+     2026-12-31 改成前區、後區站立＋左側座位區（坐著看，還沒開放購買）。
+     分區深度 depth 是公分，暫估，等場館確認；改那兩個數字，場地、人群、距離、鏡頭會一起變。左側座位區的範圍在 side，地板高度是 DECK。 -->
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--ink:#efe9df;--soft:#b9b1a4;--gold:#e3bd7d;--edge:rgba(214,200,172,.42);--pad:16px}
@@ -36,18 +37,19 @@ header{display:grid;align-items:center;text-align:center;min-height:55px}
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;font-size:16px;font-weight:650;text-shadow:0 1px 4px #030304,0 0 5px #030304}
 #tags .zone{display:flex;align-items:center;gap:1px;padding:3px 6px 3px 10px;color:#141210;border-radius:22px;font-size:16px;text-shadow:none;box-shadow:0 2px 6px #03030480;border:1px solid #ffffff99}
  .zone svg{width:16px;height:16px;stroke-width:2.3}
-#tags .place:nth-child(6){display:flex;flex-direction:column-reverse;--lead:9px}
+#tags .door{display:flex;flex-direction:column-reverse;--lead:9px}
 #tags .place:after{content:"";display:block;width:1px;height:var(--lead,16px);background:#efe9df;margin:auto;box-shadow:0 0 3px #171614}
 #topline,#hint{position:absolute;pointer-events:none;display:flex;align-items:center;gap:6px;font-size:16px;font-weight:550}
 #topline{top:12px;left:12px;border-radius:24px;padding:7px 11px;background:#030304ae;}
 #hint{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 4px #000;color:#efe9df}
 #reset{position:absolute;right:10px;top:8px;background:#0d0c0bab;border-radius:50%;border:1px solid #ffffff42}
 #keys,#parts{display:flex;gap:8px}
+#keys{display:grid;grid-template-columns:1fr 1fr 1.35fr}html[lang=en] #keys{grid-template-columns:minmax(92px,1fr) minmax(92px,1fr) 1.6fr}
 #keys button,#parts button{flex:1;min-width:44px;border-radius:14px}
-#keys button{padding:10px 0 9px;background:#171614;border:1px solid var(--edge)}
-#keys b{color:var(--gold);font-size:17px;display:flex;gap:7px;align-items:center;justify-content:center}
+#keys button{padding:10px 3px 9px;background:#171614;border:1px solid var(--edge)}
+#keys b{display:block;color:var(--gold);font-size:17px;line-height:1.25}
 #keys span{display:block;margin-top:4px;font-size:16px;font-weight:500;color:var(--soft)}
-#keys b:before{content:"";background:var(--swatch);width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
+#keys b:before{content:"";display:inline-block;margin-right:7px;vertical-align:middle;position:relative;top:-.07em;background:var(--swatch);width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px #0003}
 #keys [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#292218}
 #parts{background:#171614;border-radius:14px;padding:4px;gap:4px}
 #parts button{border-radius:11px;color:var(--soft)}
@@ -59,7 +61,7 @@ header{display:grid;align-items:center;text-align:center;min-height:55px}
 dialog{background:#171614;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);width:min(92%,440px);padding:20px;border-radius:20px;border:none}
 dialog::backdrop{background:#000000a8}
 dialog p{margin:9px 0 17px;color:var(--ink)}dialog h3{font-size:17px}
-@media(max-height:760px){#preview{gap:8px;padding-bottom:9px}#keys button{padding:6px 0}#keys span{margin-top:1px}#preview header{margin-bottom:-6px}#hint{bottom:8px}#prompt{margin:0}}
+@media(max-height:760px){#preview{gap:8px;padding-bottom:9px}#keys button{padding:6px 3px}#keys span{margin-top:1px}#preview header{margin-bottom:-6px}#hint{bottom:8px}#prompt{margin:0}}
 @media(max-height:520px){#extra{display:none}}
 @media(max-width:365px){:root{--pad:9px}}
 /* Keep the preview readable with larger system text or a short viewport. */
@@ -73,8 +75,7 @@ body{overflow-y:auto;scroll-padding-block:70px 12px}
 #scene.still #topline{max-width:calc(100% - 24px)}
 #hint{width:max-content;max-width:calc(100% - 18px);white-space:normal;text-align:center;line-height:1.25}
 #keys button,#parts button,#title,#notice,dialog{overflow-wrap:anywhere}
-#keys b:before{flex:none}
-#keys span{line-height:1.35}
+#keys span{line-height:1.35}#keys b,#keys span{overflow-wrap:normal}
 #notice{align-items:flex-start;line-height:1.45}
 #notice svg{margin-top:1px}
 #select{flex:none}
@@ -95,7 +96,8 @@ dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
 #preview.huge header{position:relative}
 #preview.huge #topline{max-width:calc(100% - 72px)}
 #preview.huge #hint{display:none}
-@media(max-width:365px){#preview{gap:7px}#keys,#keys b{gap:4px}#keys b:before{width:10px;height:10px}#keys button{padding:6px 1px}#parts{gap:1px}}
+@media(max-width:365px){#preview{gap:7px}#keys{gap:4px}#keys b:before{width:10px;height:10px;margin-right:4px}#keys button{padding:6px 1px}#parts{gap:1px}html[lang=en] #tags .zone{white-space:normal;max-width:112px;line-height:1.15}#preview.large #tags .zone{display:none}}
+@media(max-width:365px) and (max-height:600px){#scene{min-height:200px;flex-basis:200px}}
 @media(max-height:535px) and (min-width:500px){
  :root{--pad:12px}
  #preview{max-width:1030px;display:grid;grid-template-columns:minmax(0,1fr) max(46%,278px);grid-template-rows:auto;align-content:start;align-items:start;column-gap:12px;row-gap:6px}
@@ -107,9 +109,9 @@ dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
  #preview>:not(#scene,header){grid-column:2}
  #notice,#extra{display:flex;text-align:left;justify-content:flex-start}
  #extra{display:block}
- #keys,#keys b{gap:4px}
- #keys button,#parts{padding:3px 0}
- #keys b:before{width:9px;height:9px}
+ #keys{gap:4px}
+ #keys button,#parts{padding:3px 1px}
+ #keys b:before{width:9px;height:9px;margin-right:4px}
  #keys b{font-size:16px}
  #hint{bottom:6px}
  #topline{top:7px;left:7px}
@@ -117,6 +119,7 @@ dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
  #extra{grid-row:6}
  #notice{grid-row:7}
  #preview:not(.large) #tags .place{display:none}
+ html[lang=en] #tags .zone{white-space:normal;max-width:112px;line-height:1.15}
 }
 </style>
 </head>
@@ -138,7 +141,7 @@ dialog{max-height:calc(100% - 26px);overflow-y:auto;overscroll-behavior:contain}
 <div id="parts" role="group" aria-label="區內視角" hidden><button>前面</button><button>中間</button><button>後面</button></div>
 <div id="keys" role="group" aria-label="預覽票區"></div>
 <p id="extra"></p>
-<p id="notice"><svg><use href="#info"/></svg>示意圖、不選位、同一區先到先站。</p>
+<p id="notice"><svg><use href="#info"/></svg>示意圖。前區、後區站立，不選位。</p>
 <button id="select" class="primary" aria-live="polite" hidden></button>
 </main>
 <dialog id="dialog"><h2></h2><section></section><button class="primary" id="done">知道了</button></dialog>
@@ -149,10 +152,13 @@ const $=id=>document.getElementById(id),money=x=>'NT$'+x.toLocaleString('en-US')
 let Q={};try{Q=JSON.parse(decodeURIComponent(location.hash.slice(1)))||{}}catch(e){}
 const EN=!!Q.en,L=(zh,en)=>EN?en:zh;
 const zones=[
- {key:'vvip',name:L('1V1 席','1V1'),depth:230,count:40,price:4880,time:'15:40',benefit:L('一對一 60 秒','1:1, 60 sec'),color:'#e3a94f',tint:'#f1cf92'},
- {key:'vip',name:L('前區','Front'),depth:430,count:110,price:2880,time:'17:00',benefit:L('散場擊掌','High five'),color:'#d8d2c7',tint:'#fdf9f4'},
- {key:'ga',name:L('後區','Back'),depth:730,count:150,price:1480,time:'17:10',benefit:L('後區站立','Standing'),color:'#77726a',tint:'#c2bcb1'}
+ {key:'vip',name:L('前區','Front'),depth:660,count:110,color:'#d8d2c7',tint:'#fdf9f4'},
+ {key:'ga',name:L('後區','Back'),depth:730,count:150,color:'#77726a',tint:'#c2bcb1'}
 ];
+// 左側座位區（平面圖的 VIP 包廂區）只給看視角，不能選；票價、座位數量和排法都還沒定，畫面上不寫。
+const seatText=Q.s||{},side={key:'side',name:String(seatText.n||L('左側座位區','Left side seats')),label:String(seatText.p||L('票價待定','Price TBA')),
+ note:String(seatText.d||L('坐著看，還沒開放購買','Seated. Not on sale yet')),off:true,reason:L('還沒開放購買','Not on sale yet'),color:'#e3a94f',tint:'#f1cf92'};
+const areas=[...zones,side];
 // The renderer estimates the crowd. Only the parent checkout can offer a price or a tier.
 function applyZones(list){
  zones.forEach(t=>{
@@ -173,14 +179,15 @@ function applyZones(list){
 }
 applyZones(Q.z);
 function zoneInfo(t){
- if(!t)return L('全場站立，分區範圍暫估','All standing. Zone sizes are estimates.');
+ if(!t)return L('分區和座位範圍都是暫估','Zone and seat areas are estimates.');
+ // 按鈕已經寫了「還沒開放購買」，這一行就不重複。
+ if(t===side)return [t.note.replace(t.reason,'').replace(/[，,.\s]+$/,''),L('座位排法還沒定','Layout not final')].filter(Boolean).join(' · ');
  if(!t.price)return L('本區只供預覽','Preview only');
- const when=t.key==='vvip'?L(t.time+' 前報到','Check in by '+t.time):L(t.time+' 進場','Doors at '+t.time);
- return [t.time&&when,t.benefit,t.limit].filter(Boolean).join(' · ');
+ return [t.time&&L(t.time+' 進場','Doors at '+t.time),t.benefit,t.limit].filter(Boolean).join(' · ');
 }
 function refreshAction(t){
  $('extra').textContent=zoneInfo(t);
- $('select').textContent=!t?'':t.off?t.reason:EN?'Choose '+t.name:'選擇'+(/^\w/.test(t.name)?' ':'')+t.name;
+ $('select').textContent=!t?'':t.off?t.reason:L('選擇','Choose ')+t.name;
  $('select').disabled=!!(t&&t.off);
 }
 window.addEventListener('message',e=>{
@@ -190,32 +197,35 @@ window.addEventListener('message',e=>{
   const key=$('keys').children[i];
   key.firstChild.textContent=t.name;key.lastChild.textContent=t.label;
  });
- refreshAction(zones[zone]);
+ refreshAction(areas[zone]);
 });
 // 場地尺寸照 NUZONE 2026 平面圖（公尺）：舞台 11.2×3.52×高 0.85、觀眾區深 17.08+1.4、柱間 9.2。樓高和控台位置圖上沒寫，是示意。
 const SH=.85,HALL=18.48,FOLD=1.08,floorL=-4.45,floorR=4.1,floorX=(floorL+floorR)/2,floorW=floorR-floorL,CENTER=[-1.35,1,7.2];
 const foldDepth=z=>{const k=Math.floor((z-FOLD)/3),t=(z-FOLD)/3-k;return k<0||k>4?0:(k===2?1.33:.9)*(1-Math.abs(2*t-1))};
 const sideL=z=>-4.3+.75*Math.max(0,1-Math.abs(z-8.6)/1.5),sideR=z=>4.72-foldDepth(z);
 const fractions=[.12,.5,.88],rail=1.3;
+// 左側座位區：靠窗，舞台側隔牆到中間柱子，長約 7.8、深約 2.4（柱子外緣為止）。場地照片裡這塊是墊高的木地板，約 40 公分，還沒跟場館確認；是平地就把 DECK 改成 0。
+const DECK=.4,SIT=1.2,deckL=-8.1,deckR=-5.66;
+Object.assign(side,{start:.1,end:7.9,mid:4,x:(deckL+deckR)/2,w:deckR-deckL,y:DECK});
 let edge=rail,zone=-1,part=1,visible=false,staticMode=false,closing=false;
-const rule=L('全場站立、不選位，同一區先到先站。1V1 席站在舞台前方，不保證第一排。','All standing, no assigned spots. First come, first served within each zone. 1V1 stands right in front of the stage, but the first row is not guaranteed.');
-const info=L('視線高度為 155 公分，距離從舞台前緣算起。分區範圍暫估，前方觀眾的身高與站位會影響視線。','Eye level is 155 cm. Distance is measured from the stage edge. Zone sizes are estimates, and people in front of you will affect your view.');
-zones.forEach((t,i)=>{
- t.start=edge;t.end=edge+=t.depth/100;t.mid=(t.start+t.end)/2;
+const rule=L('前區、後區站立，不選位，同一區先到先站。左側是座位，坐著看；座位數量、排法和票價都還沒定。','Front and Back are standing, with no assigned spots. First come, first served within each zone. The left side is seated. The number of seats, the layout and the price are not decided yet.');
+const info=L('視線高度：站著 155 公分，坐著約 120 公分。距離從舞台前緣算起。分區、座位範圍和座位區地板高度都是暫估，前方觀眾的身高和站位會影響視線。','Eye level is 155 cm standing and about 120 cm seated. Distance is measured from the front edge of the stage. The zones, the seat area and its floor height are estimates, and people in front of you will affect your view.');
+zones.forEach(t=>{t.start=edge;t.end=edge+=t.depth/100;t.mid=(t.start+t.end)/2;t.x=floorX;t.w=floorW;t.y=0});
+areas.forEach((t,i)=>{
  const b=document.createElement('button'),n=document.createElement('b'),p=document.createElement('span');
  b.style.setProperty('--swatch',t.color);n.textContent=t.name;p.textContent=t.label;b.append(n,p);$('keys').append(b);
- b.onclick=()=>go(i,1);
- $('parts').children[i].onclick=()=>go(zone,i);
+ b.onclick=()=>go(i,1)
 });
+Array.from($('parts').children).forEach((b,i)=>b.onclick=()=>go(zone,i));
 const pressed=(id,n)=>Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
 const sheet=(name,html)=>{
  const d=$('dialog');d.querySelector('h2').textContent=name;d.querySelector('section').innerHTML=html;d.showModal?d.showModal():d.setAttribute('open','')
 };
 $('done').onclick=()=>{const d=$('dialog');d.close?d.close():d.removeAttribute('open')};
-$('help').onclick=()=>sheet(L('場地說明','About this view'),'<p>'+rule+'</p><p>'+info+'</p><p>'+L('舞台燈光、布景和人群僅供示意。切換視角不會保留站位。','Lights, set and crowd are illustrative. Looking around does not hold a spot.')+'</p>');
+$('help').onclick=()=>sheet(L('場地說明','About this view'),'<p>'+rule+'</p><p>'+info+'</p><p>'+L('舞台燈光、布景、座椅和人群僅供示意。切換視角不會保留站位或座位。','Lights, set, chairs and crowd are illustrative. Looking around does not hold a spot or a seat.')+'</p>');
 if(EN){
  document.documentElement.lang='en';document.title='3D venue';$('help').textContent='Info';$('prompt').textContent='Tap a zone to see its view';
- $('notice').lastChild.textContent='Illustration only. No assigned spots; first come, first served in each zone.';$('done').textContent='OK';$('reset').setAttribute('aria-label','Reset view');
+ $('notice').lastChild.textContent='Illustration only. Front and Back are standing, with no assigned spots.';$('done').textContent='OK';$('reset').setAttribute('aria-label','Reset view');
  $('scene').setAttribute('aria-label','Venue illustration');$('view').setAttribute('aria-label','3D model of NUZONE');$('still').setAttribute('aria-label','Still view of the venue');
  $('parts').setAttribute('aria-label','Where in the zone');$('keys').setAttribute('aria-label','Zones');
  ['Near','Middle','Far'].forEach((x,i)=>$('parts').children[i].textContent=x)
@@ -281,6 +291,11 @@ function rod(a,b,r,c,r2=r,n=5){
   const J=i+j*2,K=i+(j+1)%n*2;indices.push(J,J+1,K,K,J+1,K+1)
  }
 }
+// 把一組形狀搬到 (x,y,z)，再轉 a；轉的方向和人群一樣，正的是朝右。
+function place(x,y,z,a,draw){
+ const n=data.length,c=cos(a),s=sin(a);draw();
+ for(let i=n;i<data.length;i+=9){const u=data[i],w=data[i+2];data[i]=x+u*c-w*s;data[i+1]+=y;data[i+2]=z+u*s+w*c}
+}
 function save(name,instances=null){
  if(staticMode){meshes[name]=[data,indices];data=[];indices=[];return}
  let vao=gl.createVertexArray();gl.bindVertexArray(vao);
@@ -340,7 +355,7 @@ function init(){
  layout(location=3) in vec4 offset;
  layout(location=4) in vec3 style;
  uniform mat4 vp;
- uniform vec2 splits;
+ uniform float split;
  uniform float overview;
  out vec3 C;
  out vec2 U;
@@ -353,7 +368,7 @@ function init(){
     pos.y*=offset.w;pos+=offset.xyz;
     C*=vec3(.93+style.z*.2,.92+style.z*.16,.9+style.z*.1)*(1.+overview*.46);
     C+=vec3(.20,.10,.055)*max(0.,p.y-.92)*9.;
-    vec3 accent=offset.z<splits.x?vec3(1.,.66,.22):offset.z<splits.y?vec3(.88,.85,.79):vec3(.40,.385,.36);
+    vec3 accent=offset.x<-5.?vec3(1.,.66,.22):offset.z<split?vec3(.88,.85,.79):vec3(.40,.385,.36);
     C=mix(C,C*.59+accent*(.16+C.b*.94),overview);
   }
   gl_Position=vp*vec4(pos,1.);
@@ -378,7 +393,7 @@ function init(){
  }`);
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
- gl.uniform2f(gl.getUniformLocation(program,'splits'),zones[0].end,zones[1].end);
+ gl.uniform1f(gl.getUniformLocation(program,'split'),zones[0].end);
  sky();build();
 }
 function singer(){
@@ -401,7 +416,7 @@ function singer(){
  for(let i=0;i<4;i++)rod(at(.409+i*.014,.881,.1),at(.41+i*.026,.78+abs(i-1)*.011,.12),.011,c,.006);
  rod(at(.395,.885,.12),at(.379,.824,.16),.014,c,.007)
 }
-const people=[],views=[];
+const people=[],views=[],seats=[],sitters=[];
 let actors,nearData,farData;
 function drawCrowd(){
  // 視錐外保留一個人體的餘量。只更新可見實例的座標，不重建幾何。
@@ -422,7 +437,7 @@ function drawCrowd(){
  group('people',nearData,n);group('far',farData,f)
 }
 function layoutCrowd(){
- seed=3994938456;let instances=[];
+ seed=2228493661;let instances=[];
  for(const t of zones){
   let depth=t.depth/100,rows=max(1,Math.round(sqrt(t.count*depth/8.5)));
   for(let r=0;r<rows;r++){
@@ -454,7 +469,16 @@ function layoutCrowd(){
  }
  return instances
 }
-const instanceList=layoutCrowd();
+// 座位先畫 6 排、每排 4 張，椅子朝舞台轉一些；三個視角的位子和第一排旁邊那張空著。數量和排法等確認再改。
+function layoutSeats(){
+ for(let r=0;r<6;r++)for(let j=0;j<4;j++){
+  const x=deckL+.39+.56*j,z=2+.95*r,a=.5*Math.atan2(-x,z+1.76);
+  seats.push([x,z,a]);
+  if(j===2&&(r===0||r===3||r===5))views.push([x,DECK+SIT,z]);
+  else if(r||j!==3)sitters.push(x,DECK,z,1.24+(rand()+rand())*.06,a+rand()*.3-.06,.88+.2*rand(),rand())
+ }
+}
+const instanceList=layoutCrowd();layoutSeats();
 function crowd(){
  const instances=instanceList;
  for(let [x,,z] of people)floor(x,.034,z,.46,.28,'#312f2c');
@@ -472,6 +496,19 @@ function crowd(){
  lathe([[0,.834,0,.054,.064,.49],[0,.916,0,.098,.111,.84],[0,.981,0,.077,.094,1.23],[0,1,0,0,0,1.63]],8,'#161514',.72);
  save('far',instances)
 }
+// 坐著的人：先用公尺畫，再把高度除以 1.3（每個人的身高由實例決定，和站著的人同一套）。
+function seated(){
+ for(const s of [-1,1]){
+  rod([s*.095,.5,.03],[s*.11,.5,-.42],.08,'#1d1c1a',.063,7);rod([s*.11,.51,-.41],[s*.115,.05,-.39],.06,'#1d1c1a',.045,6);
+  box(s*.115,.035,-.45,.085,.07,.24,'#171614');
+  lathe([[s*.235,.6,-.01,.045,.05],[s*.23,.72,.01,.052,.056],[s*.208,.83,.03,.06,.062],[s*.182,.915,.04,.058,.056],[s*.158,.962,.04,.028,.034]],6,'#262421',.68);
+  rod([s*.235,.615,-.01],[s*.12,.58,-.25],.046,'#262421',.034,6)
+ }
+ lathe([[0,.43,.05,.19,.16,.49],[0,.55,.055,.172,.135,.62],[0,.68,.05,.165,.12,.72],[0,.79,.045,.205,.124,.8],[0,.865,.04,.237,.131,.9],[0,.925,.04,.229,.132,1.01],[0,.962,.04,.205,.123,1.06],[0,.997,.035,.134,.102,1.16],[0,1.035,.03,.072,.061,1.38],[0,1.115,.03,.064,.066]],10,'#22211e',.58);
+ lathe([[0,1.03,.015,.045,.067,.45],[0,1.06,.015,.073,.082,.53],[0,1.1,.015,.084,.101,.64],[0,1.178,.015,.095,.112,.86],[0,1.242,.015,.084,.104,1.04],[0,1.28,.015,.061,.074,1.36],[0,1.295,.015,.031,.037,1.61],[0,1.3,.015,0,0,1.65]],16,'#161513',.63);
+ for(let i=1;i<data.length;i+=9)data[i]/=1.3;
+ save('seated',sitters)
+}
 const metal='#6c665f',black='#1b1a18',ice='#fdf3e2',gold='#ffcd91',pink='#f0c988',beams=[];
 function truss(y,z,width,n){
  for(let dy of [0,.235])box(0,y+dy,z,width,.039,.057,metal);
@@ -484,6 +521,17 @@ function truss(y,z,width,n){
   box(x,y-.435,z+.02,.166,.029,.193,c);front(x,y-.399,z+.12,.14,.045,c);
   beams.push([x,y-.43,z+.13,c,j])
  }
+}
+// 椅子：椅背微彎、上緣圓角
+function chair(){
+ box(0,.44,0,.43,.045,.42,'#2b2724');
+ for(let i=0;i<6;i++){
+  const [[a,h,c],[b,g,d]]=[i,i+1].map(k=>{const u=k/3-1;return [u*.215,.87-.05*u**4,.235-.04*u*u]});
+  quad([a,h,c],[b,g,d],[b,.57,d],[a,.57,c],'#453e38',0,'#282420');
+  quad([a,h,c-.03],[b,g,d-.03],[b,.57,d-.03],[a,.57,c-.03],'#4d463f',0,'#2e2a26');
+  quad([a,h,c-.03],[b,g,d-.03],[b,g,d],[a,h,c],'#6a6158')
+ }
+ for(const s of [-1,1]){rod([s*.2,0,-.18],[s*.19,.43,-.16],.013,metal,.013,4);rod([s*.2,0,.25],[s*.19,.62,.2],.013,metal,.013,4)}
 }
 function column(x,z,h,c='#3b3835'){
  box(x,h/2,z,1.06,h,1.06,c,.62)
@@ -498,8 +546,7 @@ function folds(h,wall,dir,z0,d){
   const y=ys[i-1],Y=ys[i],m=z0+1.5,u=wall-dir*d*tip(y),v=wall-dir*d*tip(Y),low=i===1;
   quad([wall,Y,z0],[v,Y,m],[u,y,m],[wall,y,z0],low?'#57524c':'#46423d',0,low?'#33302c':'#5b554e');
   quad([v,Y,m],[wall,Y,z0+3],[wall,y,z0+3],[u,y,m],low?'#3d3935':'#312e2a',0,low?'#26231f':'#413c37');
-  rod([u-dir*.02,y,m],[v-dir*.02,Y,m],.022,low?ice:gold,.022,4);
-  if(h>2.05&&!low)rod([wall-dir*.05,y+.2,z0+.06],[v-dir*.03,Y,m],.018,pink,.018,4)
+  rod([u-dir*.02,y,m],[v-dir*.02,Y,m],.022,low?ice:gold,.022,4)
  }
  if(h<=2.05){const v=wall-dir*d*tip(h),i=vertex([wall,h,z0],'#8a8278');vertex([v,h,z0+1.5],'#a59d92');vertex([wall,h,z0+3],'#8a8278');indices.push(i,i+1,i+2)}
 }
@@ -526,7 +573,7 @@ function stage(){
   box(x,.36,.36,.536,.72,.6,'#302e2b');front(x,.37,.662,.486,.64,'#121110',6)
  }
  for(const s of [-1,1]){
-  column(s*5.13,-.53,5.2,'#4a4641');
+  column(s*5.13,-.52,5.2,'#4a4641'); // 比台口前面多 1 公分，兩個面不疊在一起
   rod([s*4.59,.9,.02],[s*4.59,5.1,.02],.022,gold,.022,4);
   for(let j=0;j<4;j++){
    box(s*4.96,4.5-.261*j,.3,.52,.252,.43,'#383632');
@@ -559,12 +606,10 @@ function hall(){
  box(0,2.65,-3.72,11.5,5.3,.2,'#2b2926');
  for(let s of [-1,1])for(let j=0;j<3;j++)box(s*(5.15+j*.19),2.65,-3.58,.08,5.2,.12,'#494540',.35);
  sideWalls(1.05);
- // VIP 包廂：矮圍欄和沙發
- box(-5.75,.45,3.85,.07,.9,7.3,'#4c4741',.6);box(-5.75,.92,3.85,.1,.035,7.3,'#d9ab5e');
- for(let j=0;j<3;j++){
-  const z=1.5+j*2.3;
-  box(-7.65,.24,z,.75,.48,1.9,'#514b44');box(-7.98,.6,z,.2,.66,1.9,'#5d564e');box(-6.72,.3,z,.55,.05,.9,'#8c7a5c')
- }
+ // 左側座位區：墊高的木地板，走道側一條金邊，椅子朝舞台
+ if(DECK)box(side.x,DECK/2,side.mid,side.w,DECK,side.end-side.start,'#4a3d2d',.55);
+ box(deckR,DECK+.015,side.mid,.06,.05,side.end-side.start,'#d9ab5e');
+ for(const [x,z,a] of seats)place(x,DECK,z,a,chair);
  // 吧台
  box(-6.05,.56,13.3,.5,1.12,5.2,'#4a443d',.5);box(-6.05,1.14,13.3,.62,.05,5.3,'#d8b57c');
  box(-7.85,.9,13.3,.4,1.8,4.6,'#3a3632',.6);
@@ -584,16 +629,16 @@ function hall(){
  floor(0,.026,HALL-.45,1.9,.8,'#a8803f');
  for(const z of [17.55,17.0])for(const s of [-1,1])rod([-.02*s,.047,z-.34],[s*.42,.047,z],.055,'#fdf3e2');
  save('hall');
- for(const t of zones){
-  const d=t.depth/100;
-  floor(floorX,.015,t.mid,floorW,d-.048,scale(t.color,1.09),4);
+ for(const t of areas){
+  const d=t.end-t.start;
+  floor(t.x,t.y+.015,t.mid,t.w,d-.048,scale(t.color,1.09),4);
   for(let s of [-1,1]){
-   floor(floorX,.025,t.mid+s*(d/2-.065),floorW-.03,.064,t.tint);
-   floor(floorX+s*(floorW/2-.05),.025,t.mid,.086,d-.07,t.tint)
+   floor(t.x,t.y+.025,t.mid+s*(d/2-.065),t.w-.03,.064,t.tint);
+   floor(t.x+s*(t.w/2-.05),t.y+.025,t.mid,.086,d-.07,t.tint)
   }
  }
  save('areas');
- for(const t of zones)floor(floorX,.015,t.mid,floorW,t.depth/100-.04,scale(t.color,.21),4);
+ for(const t of areas)floor(t.x,t.y+.015,t.mid,t.w,t.end-t.start-.04,scale(t.color,.21),4);
  save('inside');
  // 站在場內時才畫完整牆面和天花板
  const top=5.5;
@@ -624,7 +669,7 @@ function glow(list){
 function build(){
  stage();save('stage');
  const n=beams.length;
- hall();crowd();
+ hall();crowd();seated();
  glow(beams.slice(0,n));
  for(let i=-4;i<=4;i++){
   front(i*1.02,1.7,-3.3,3.3,3.4,scale(gold,.28),2);
@@ -633,8 +678,8 @@ function build(){
  floor(0,SH+.016,-1.24,4.4,2.6,'#ffcfac',2);
  save('lights');
  glow(beams.slice(n));save('ceilingLights');
- for(const t of zones){
-  for(let s of [-1,1])floor(floorX+s*floorW/2,.04,t.mid,1,t.depth/100*1.6,scale(t.color,.6),2)
+ for(const t of areas){
+  for(let s of [-1,1])floor(t.x+s*t.w/2,t.y+.04,t.mid,1,(t.end-t.start)*1.6,scale(t.color,.6),2)
  }
  floor(0,.049,17.7,4.4,2.6,'#b98a3e',2);
  save('edges')
@@ -656,7 +701,7 @@ function overview(){
  return [...sub(center,scale(F,d/zoom)),yaw,-elev,f]
 }
 function eye(i,j){
- const [x,y,z]=views[i*3+j];return [x,y,z,Math.atan2(x,z+1.05),Math.atan2(.74,z+1.05),max(.78,min(1.01,.78*H/W))]
+ const [x,y,z]=views[i*3+j];return [x,y,z,Math.atan2(x,z+1.05),Math.atan2(2.29-y,hypot(x,z+1.05)),max(.78,min(1.01,.78*H/W))]
 }
 function project(){
  const E=cam.slice(0,3),[R,U,F]=axes(cam[3],cam[4]),fx=cam[5]*2,fy=fx*W/H,near=cam[1]>8?.55:.04,A=(140+near)/(140-near),B=-near*(1+A);
@@ -668,29 +713,39 @@ function project(){
  }
  function pick(x,y){
   const ray=add(F,scale(add(scale(R,x-W/2),scale(U,H/2-y)),1/(cam[5]*W)));
-  const pt=sub(E,scale(ray,E[1]/ray[1]));
+  const at=h=>sub(E,scale(ray,(E[1]-h)/ray[1])),[u,,v]=at(DECK),pt=at(0);
+  if(u>deckL-.3&&u<deckR+.5&&v>side.start-.2&&v<side.end+.2)return areas.indexOf(side);
   return pt[0]>=floorL-.05&&pt[0]<=floorR+.05?zones.findIndex(t=>pt[2]>=t.start&&pt[2]<=t.end):-1
  }
  return {screen,pick,mat}
 }
-$('tags').innerHTML=zones.map(t=>'<span class="zone" style="background:'+t.tint+'">'+t.name+'<svg class="right"><use href="#arrow"/></svg></span>').join('')+'<span class="place">'+L('舞台','Stage')+'</span><span class="place">'+L('控台','Sound desk')+'</span><span class="place">'+L('入口','Entrance')+'</span>';
+areas.forEach(t=>{
+ const el=document.createElement('span');el.className='zone';el.style.background=t.tint;el.textContent=t.name;
+ el.insertAdjacentHTML('beforeend','<svg class="right"><use href="#arrow"/></svg>');$('tags').append(el)
+});
+$('tags').insertAdjacentHTML('beforeend','<span class="place">'+L('舞台','Stage')+'</span><span class="place">'+L('控台','Sound desk')+'</span><span class="place door">'+L('入口','Entrance')+'</span>');
 function labels(){
- const tags=$('tags').children,pts=zones.map(t=>[0,1.1,t.mid]).concat([[0,5.45,-3.6],[2.2,1.75,16.3],[0,-.1,19]]);
- const coords=pts.map(projection.screen);
+ const tags=$('tags').children,count=areas.length,spots=[],
+  pts=areas.map(t=>t===side?[t.x,t.y+.3,t.start+.6]:[0,1.1,t.mid]).concat([[0,5.45,-3.6],[2.2,1.75,16.3],[0,-.1,19]]);
  for(let i=0;i<pts.length;i++){
-  let [x,y]=coords[i];const el=tags[i];
-  if(i<3&&i){
-   let [a,b]=coords[i-1],d=hypot(x-a,y-b);
-   const h=abs(y-b),w=abs(x-a);
-   const sep=max(36,el.offsetHeight+3),gap=max(79,el.offsetWidth+5);if(h<sep&&w<gap){
-    if(w<40)y=b+Math.sign(y-b||1)*sep;
-    else x=a+Math.sign(x-a||1)*gap;
-    coords[i]=[x,y]
+  const el=tags[i],zoneTag=i<count,door=el.classList.contains('door'),w=el.offsetWidth,h=el.offsetHeight,l=w/2+5,r=W-l;
+  let [x,y]=projection.screen(pts[i]);
+  if(zoneTag){
+   x=clamp(x,l,r);
+   // 疊到前面的標籤：先往旁邊讓，旁邊沒位子就上下讓
+   for(const [a,b,c,d] of spots){
+    const gap=max(79,(w+c)/2+5),sep=max(36,(h+d)/2+3),u=clamp(a+(x<a?-gap:gap),l,r);
+    if(abs(x-a)>=gap||abs(y-b)>=sep)continue;
+    if(abs(x-a)>=40&&abs(u-a)>gap-6)x=u;else y=b+(y<b?-sep:sep)
    }
+   spots.push([x,y,w,h])
+  }else{
+   x=clamp(x,23,W-23);if(door&&y>H-66)y=H-66;
+   // 小螢幕上舞台、控台、入口的字壓到票區標籤，就先不顯示
+   const top=door?y+9:y-h,end=door?y+h:y-16;
+   el.style.visibility=spots.some(([a,b,c,d])=>abs(x-a)<(w+c)/2&&top<b+d/2&&end>b-d/2)?'hidden':''
   }
-  if(i>2)x=clamp(x,23,W-23);
-  if(i===5&&y>H-66)y=H-66;
-  el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,'+(i<3?'-50%':i===5?'0%':'-100%')+')'
+  el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,'+(zoneTag?'-50%':door?'0%':'-100%')+')'
  }
 }
 function batch(name){
@@ -706,12 +761,13 @@ function draw(){
  cameraCanvas.style.transformOrigin='0 0';
  cameraCanvas.style.transform=density===ratio?'none':'scale('+bw/w+','+bh/h+')';
  projection=project();
- const inside=cam[1]<4.42;
+ // 鏡頭進到左牆、後牆裡面，也低過天花板（左側比較低），才畫室內；不然穿牆那幾格會黑一下。
+ const inside=cam[0]>-8.1&&cam[2]<HALL-.05&&cam[1]<(cam[0]<-4.5?3.55:4.42);
  gl.viewport(0,bh-h,w,h);
  gl.clearColor(.03,.028,.03,inside?1:0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.uniformMatrix4fv(gl.getUniformLocation(program,'vp'),false,projection.mat);
  gl.uniform1f(gl.getUniformLocation(program,'overview'),inside?0:1);
- drawCrowd();batch('feet');batch('stage');batch(inside?'inside':'areas');batch('hall');if(inside)batch('roof');
+ drawCrowd();batch('seated');batch('feet');batch('stage');batch(inside?'inside':'areas');batch('hall');if(inside)batch('roof');
  gl.enable(gl.BLEND);gl.depthMask(false);
  batch('lights');batch(inside?'ceilingLights':'edges');
  gl.depthMask(true);gl.disable(gl.BLEND);
@@ -726,7 +782,15 @@ function tick(now){
    const {a,b,da,db}=anim;
    const origin=sub(mix(a,b,s),scale(axes(cam[3],cam[4])[2],da**(1-s)*db**s));
    cam.splice(0,3,...origin)
-  }else if(anim.arc)cam[1]+=sin(PI*s)*1.03;
+  }else if(anim.arc){
+   cam[1]+=sin(PI*s)*1.03;
+   // 座位和站區中間有柱子：先橫著走出來再往後（回來就反過來），不從柱子裡穿過去。
+   const {from,to}=anim,out=from[0]<-5;
+   if(out!==to[0]<-5){
+    const a=s*s,b=1-(1-s)**2;
+    cam[0]=from[0]+(to[0]-from[0])*(out?b:a);cam[2]=from[2]+(to[2]-from[2])*(out?a:b)
+   }
+  }
   if(t>=1){cam=anim.to;anim=null}else invalidate()
  }
  draw()
@@ -737,14 +801,16 @@ function resize(){
  W=scene.clientWidth;H=scene.clientHeight;ratio=min(2,window.devicePixelRatio||1);
 
 }
+// 到舞台前緣最近的一點；座位在舞台開口（左右各 4.6 公尺）外面，斜的距離也算進去。
+const stageGap=([x,,z])=>Math.round(hypot(max(0,abs(x)-4.6),z)*10)/10;
 function go(i,j=1,instant=false){
  zone=i;part=j;scene.classList.toggle('still',staticMode);
- const all=i===-1,t=zones[i];
+ const all=i===-1,t=areas[i];
  $('parts').hidden=$('select').hidden=all;$('prompt').hidden=!all;
  $('reset').hidden=staticMode;
- $('title').textContent=all?(staticMode?L('場地示意','Venue'):L('3D 看場地','3D venue')):t.name+L('視角',' view');
+ $('title').textContent=all?(staticMode?L('場地示意','Venue'):L('3D 看場地','3D venue')):t.name+L('視角',t===side?'':' view');
  $('cancel').lastElementChild.textContent=all?L('選票','Tickets'):L('全場','Venue');
- $('topline').textContent=all?(staticMode?L('靜態示意','Still view'):'NUZONE'):L('離舞台約 ','About ')+(Math.round((t.start+fractions[j]*t.depth/100)*10)/10)+L(' 公尺',' m from the stage');
+ $('topline').textContent=all?(staticMode?L('靜態示意','Still view'):'NUZONE'):L('離舞台約 ','About ')+stageGap(views[i*3+j])+L(' 公尺',' m from the stage');
  $('hint').textContent=staticMode?(all?L('按下方票種查看視角','Tap a zone below'):L('靜態示意','Still view')):all?L('單指旋轉 · 雙指縮放','Drag to turn · Pinch to zoom'):L('單指拖曳，看四周','Drag to look around');
  refreshAction(t);
  pressed('keys',i);pressed('parts',j);
@@ -756,9 +822,9 @@ function go(i,j=1,instant=false){
  if(!cam||instant||matchMedia('(prefers-reduced-motion: reduce)').matches)cam=target;
  else{
   target[3]=cam[3]+Math.atan2(sin(target[3]-cam[3]),cos(target[3]-cam[3]));
-  const flight=(cam[1]>4||all),da=cam[1]>4?hypot(...sub(cam.slice(0,3),CENTER)):max(3,cam[2]+1.05),db=all?hypot(...sub(target.slice(0,3),CENTER)):target[2]+1.05;
+  const flight=(cam[1]>4||all),reach=c=>hypot(c[0],c[2]+1.05),da=cam[1]>4?hypot(...sub(cam.slice(0,3),CENTER)):max(3,reach(cam)),db=all?hypot(...sub(target.slice(0,3),CENTER)):reach(target);
   const anchor=(c,d)=>add(c.slice(0,3),scale(axes(c[3],c[4])[2],d));
-  anim={flight,da,db,a:anchor(cam,da),b:anchor(target,db),arc:abs(target[2]-cam[2])>1,from:cam.slice(),to:target,duration:flight?930:490,time:performance.now()}
+  anim={flight,da,db,a:anchor(cam,da),b:anchor(target,db),arc:hypot(target[0]-cam[0],target[2]-cam[2])>1,from:cam.slice(),to:target,duration:flight?930:490,time:performance.now()}
  }
  invalidate()
 }
@@ -776,7 +842,7 @@ cameraCanvas.addEventListener('webglcontextlost',e=>{if(closing)return;e.prevent
 // 跟選票頁說話：只有「好了、選哪一種、關掉」三種
 const tell=m=>{try{if(parent!==window)parent.postMessage(m,location.origin)}catch(e){}};
 function leave(commit){
- if(commit&&(zone<0||zones[zone].off))return;stop();pointers.clear();tell(commit?{v3d:'pick',key:zones[zone].key,price:zones[zone].price}:{v3d:'close'})
+ if(commit&&(zone<0||areas[zone].off))return;stop();pointers.clear();tell(commit?{v3d:'pick',key:areas[zone].key,price:areas[zone].price}:{v3d:'close'})
 }
 $('select').onclick=()=>leave(true);
 $('cancel').onclick=()=>zone<0?leave(false):go(-1);
@@ -814,7 +880,7 @@ scene.onpointerup=e=>{
  if(!pointers.delete(e.pointerId)||moved||zone>=0||anim)return;
  const r=scene.getBoundingClientRect(),x=e.clientX,y=e.clientY;
  let best=Infinity,id=-1;
- Array.from($('tags').children).slice(0,3).forEach((el,i)=>{
+ Array.from($('tags').children).slice(0,areas.length).forEach((el,i)=>{
   const b=el.getBoundingClientRect(),d=abs(y-b.y-b.height/2);
   if(d<22&&d<best&&x>b.left-4&&x<b.right+4){best=d;id=i}
  });
@@ -863,13 +929,13 @@ function paintStatic(){
    if(!luminous){pixels[o+3]=255;zbuf[k]=z}
   }
  }
- function model(name,actor=-1){
-  const [vertices,faces]=meshes[name],p=[],a=actor*7,person=actor>=0;
-  const sx=person?cos(actors[a+4])*actors[a+5]:1,sz=person?sin(actors[a+4])*actors[a+5]:0;
-  const accent=person&&all?rgb(zones.find(t=>actors[a+2]<t.end).color):null;
+ function model(name,list=null,a=0){
+  const [vertices,faces]=meshes[name],p=[];
+  const sx=list?cos(list[a+4])*list[a+5]:1,sz=list?sin(list[a+4])*list[a+5]:0;
+  const accent=list&&all?rgb((list===sitters?side:zones.find(t=>list[a+2]<t.end)).color):null;
   for(let j=0;j<vertices.length;j+=9){
    let x=vertices[j],y=vertices[j+1],z=vertices[j+2];
-   if(person){let u=x;x=sx*x-sz*z+actors[a];y*=actors[a+3];z=sz*u+sx*z+actors[a+2]}
+   if(list){let u=x;x=sx*x-sz*z+list[a];y=y*list[a+3]+list[a+1];z=sz*u+sx*z+list[a+2]}
    const depth=m[3]*x+m[7]*y+m[11]*z+m[15];
    if(depth<.04){p.push(null);continue}
    const d=1/depth,px=w*.5*(1+(m[0]*x+m[4]*y+m[8]*z+m[12])*d),py=h*.5*(1-(m[1]*x+m[5]*y+m[9]*z+m[13])*d);
@@ -881,7 +947,8 @@ function paintStatic(){
  }
  if(!all)model('roof');
  model('hall');model('stage');model(all?'areas':'inside');model('feet');
- people.forEach(([x,,z],i)=>{const depth=m[3]*x+m[7]+m[11]*z+m[15];if(depth>0)model(depth<5.5?'people':'far',i)});
+ const crowdOf=(list,name)=>{for(let a=0;a<list.length;a+=7){const depth=m[3]*list[a]+m[7]+m[11]*list[a+2]+m[15];if(depth>0)model(name||(depth<5.5?'people':'far'),list,a)}};
+ crowdOf(actors);crowdOf(sitters,'seated');
  luminous=true;model('lights');model(all?'edges':'ceilingLights');
  ctx.putImageData(frame,0,0)
 }

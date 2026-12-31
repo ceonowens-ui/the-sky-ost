@@ -409,7 +409,7 @@ body .tk-qrs.c14-q .qx {
 #tk-layers .o14 h2 {font-size:21px}
 #tk-layers .o14 .hd {gap:6px;flex-wrap:wrap}
 #tk-layers .o14 .n14-includes {color:var(--soft);font-size:16px;line-height:1.35;margin:0 0 9px}
-#tk-layers .o14 .tw {display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+#tk-layers .o14 .tw {display:grid;grid-template-columns:1fr;gap:9px;margin-bottom:14px}
 #tk-layers .o14 .v3 {padding:6px;min-height:46px;gap:6px;font-size:16px;font-weight:500;border-radius:10px;background:transparent}
 #tk-layers .o14 .v3 svg {width:21px;height:21px;stroke-width:1.5}
 #tk-layers .o14 .ts {gap:9px;grid-template-columns:minmax(0,1fr)}
