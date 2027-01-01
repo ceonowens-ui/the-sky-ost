@@ -7691,6 +7691,7 @@ window.ALBUM_SWITCH = {
   audio.addEventListener("ended", function () {
     if(audio.__skyPreview){skyPreviewEnded=true;state.playing=false;renderPlayState();skyPreviewUI();try{if(window.skyBuySheet)window.skyBuySheet.ended(TRACKS[state.cur]);}catch(e){}return;}   /* B604T：試聽 30 秒真的播完 → 購買專輯視窗 */
     if (window.__luckEarn) window.__luckEarn("song");
+    try { if (window.skyMerchHint) window.skyMerchHint(); } catch (e) {}   /* 聽完一首歌 → 周邊上架提醒（CÉON 2027-01-01） */
     if (loopOne) { try { audio.currentTime = 0; } catch (e) {} audio.play().catch(function () {}); return; }
     next();
   });
@@ -15540,7 +15541,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B655T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B656T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15628,6 +15629,25 @@ window.skyBanner = function (o) {
   arm(o.ms);
   var api = { el: b, set: set, hide: hide, arm: arm }; b.__api = api;
   return api;
+};
+/* 聽歌時的周邊提醒（CÉON 2027-01-01「可能在他听歌的时候，可以投放…Chance 的周边已经上架了之类的」）：
+   完整聽完一首歌才跳；音樂不停；一天最多一次；點過就三天不再跳；還沒開賣說「1/15 開賣」，暫停或截止都不跳。點一下直接到 SHOP 的周邊。 */
+window.skyMerchHint = function () {
+  var KEY = "sky:merchHint", t = Date.now(), old = 0;
+  try { old = Number(localStorage.getItem(KEY)) || 0; } catch (e) {}
+  if (t < old || document.hidden || !window.skyMerch0214 || !window.skyMerch0214.load) return;
+  var p = document.querySelector("#screen-player.active"); if (!p) return;
+  Promise.resolve(window.skyMerch0214.load()).then(function (m) {
+    var soon = !!(m && !m.open && m.from && Number(m.now) < Date.parse(m.from));   /* 還沒開賣：先讓大家看看 */
+    if (!m || !(m.open || soon) || m.onSale === false || document.hidden || !document.querySelector("#screen-player.active")) return;
+    var EN = window.SKY_LANG === "en", put = function (d) { try { localStorage.setItem(KEY, String(Date.now() + d * 864e5)); } catch (e) {} };
+    put(1);
+    window.skyBanner({ id: "__merchHint", icon: "bell", ms: 8000,
+      title: soon ? (EN ? "Chance merch is coming" : "Chance 的周邊來了") : EN ? "Chance merch is here" : "Chance 的周邊上架了",
+      body: soon ? (EN ? "On sale Jan 15. Take a look" : "1/15 開賣，點一下先看看") : EN ? "Tap to take a look" : "點一下去看看，音樂會繼續播",
+      onTap: function (api) { put(3); api.hide(); if (window.skyGo) window.skyGo("merch");
+        var n = 0, f = function () { var w = document.getElementById("wm14"); if (w && w.offsetHeight) w.scrollIntoView({ behavior: "smooth", block: "start" }); else if (n++ < 20) setTimeout(f, 200); }; setTimeout(f, 350); } });
+  }).catch(function () {});
 };
 /* B176T ── 冷啟動版本偵測：手機版本落後太多時，提醒用戶「關掉重開」
  * iOS PWA 冷啟動偏好用快取，原本的 SW 更新提示對「被殺掉的 App」抓不到。
@@ -15805,11 +15825,11 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
   function card() {
     var el = document.getElementById("screen-live"), hero = el && el.querySelector(".lt-hero");
     if (!hero || el.querySelector(".lt-game")) return;
-    hero.insertAdjacentHTML("afterend", '<div class="lt-sec">' + T("遊戲", "Game") + '</div><a class="lt-game" href="' + GAME + '" data-no-translate>' +
-      '<img src="game-card/shooting-star.jpg" width="1140" height="520" alt="Shooting Star">' +
-      '<div class="lt-big">' + T("走進 Chance 的回憶", "Walk into Chance's memories") + '</div>' +
-      '<div class="lt-sub">' + T("手機橫著拿，打開聲音。", "Turn your phone sideways, sound on.") + '</div>' +
-      '<span class="lt-btn w">' + T("開始玩", "Play") + '</span></a>');
+    hero.insertAdjacentHTML("afterend", '<div class="lt-sec">' + T("遊戲", "Game") + '</div><a class="lt-game" href="' + GAME + '#app=' + encodeURIComponent(location.origin + location.pathname) + '" data-no-translate>' +
+      '<img src="game-card/merch-museum.jpg" width="1140" height="520" alt="' + T("周邊博物館", "Merch Museum") + '">' +
+      '<div class="lt-big">' + T("Chance 周邊博物館", "Chance Merch Museum") + '</div>' +
+      '<div class="lt-sub">' + T("慢慢逛，把喜歡的帶回家。手機橫著拿，打開聲音。", "Walk around and take home what you love. Turn your phone sideways, sound on.") + '</div>' +
+      '<span class="lt-btn w">' + T("進去逛", "Walk in") + '</span></a>');
   }
   /* LIVE 頁每次重畫（換頁、按提醒）內容都會整個換掉 → 畫完馬上補回遊戲卡（同一格畫面內，不會閃） */
   var live = document.getElementById("screen-live");
@@ -15832,6 +15852,22 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
     box.lastChild.onclick = closeGame;   /* 遊戲還沒載好時用的；載好後換遊戲自己的關閉鈕（會跟著橫拿轉） */
     document.body.appendChild(box); document.documentElement.classList.add("sky-game-on");
   }
+  /* 周邊博物館（CÉON 2027-01-01「把那个博物馆改成 Chance 的周边博物馆…大家可以购买」）：牆上按「去買這件」→ 到 SHOP 打開那一件 */
+  function openGoods(id) {
+    if (!/^(tee|poster|cardA|cardB|pack|tote)$/.test(id)) return;
+    if (window.skyGo) window.skyGo("merch");
+    var n = 0; (function f() {
+      var b = document.querySelector('#wm14 [data-act="wm14-open"][data-id="' + id + '"]');
+      if (b && b.offsetHeight) { b.scrollIntoView({ block: "center" }); b.click(); } else if (n++ < 75) setTimeout(f, 200);
+    })();
+  }
+  /* 一般瀏覽器：博物館是另外一頁，買的時候帶著 ?goods= 回來；看完就從網址拿掉 */
+  (function () {
+    var u = new URL(location.href), id = u.searchParams.get("goods"); if (!id) return;
+    u.searchParams.delete("goods"); try { history.replaceState(history.state, "", u.pathname + u.search + u.hash); } catch (x) {}
+    try { sessionStorage.removeItem(KEY); } catch (x) {}
+    if (document.readyState === "complete") openGoods(id); else window.addEventListener("load", function () { openGoods(id); });
+  })();
   function closeGame() { if (!box) return; box.remove(); box = null; document.documentElement.classList.remove("sky-game-on"); }
   window.addEventListener("message", function (e) {
     if (!box || e.origin !== ORIGIN || e.source !== box.firstChild.contentWindow || !e.data) return;
@@ -15840,6 +15876,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
       clearTimeout(alive); alive = setTimeout(function () { if (box) box.classList.remove("ready"); }, 5000);
     } else if (e.data.star === "leave") { clearTimeout(alive); box.classList.remove("ready"); }
     else if (e.data.star === "close") closeGame();
+    else if (e.data.star === "merch") { closeGame(); openGoods(e.data.id); }
   });
   window.addEventListener("resize", function () { if (box) { sendSafe(); setTimeout(sendSafe, 350); } });
   document.addEventListener("click", function (e) {
@@ -19528,4 +19565,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B655T-->
+<!--sky-build:B656T-->
