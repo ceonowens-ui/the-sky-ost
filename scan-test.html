@@ -502,7 +502,7 @@ body.c14 #overlay .seat{font-size:52px!important}
     <div class="pillrow"><div class="pill" id="netPill">確認中</div></div>
     <div class="card">
       <div class="row" id="evRow" style="margin-top:0;margin-bottom:8px"><label class="label" for="event">場次</label><select id="event"><option value="">— 載入中 —</option></select></div>
-      <div class="row" id="simRow" style="display:none;margin-top:0;margin-bottom:8px"><label class="label" for="simSel">測試時間（正式版沒有這格）</label><select id="simSel" onchange="simSet(this.value)"><option value="2027-02-14T17:20:00+08:00">假裝 17:20，三區都可以進</option><option value="2027-02-14T17:05:00+08:00">假裝 17:05，後區還不能進</option><option value="2027-02-14T15:42:00+08:00">假裝 15:42，只有 1V1 可以進</option><option value="2027-02-14T14:00:00+08:00">假裝 14:00，還沒開放</option></select></div>
+      <div class="row" id="simRow" style="display:none;margin-top:0;margin-bottom:8px"><label class="label" for="simSel">測試時間（正式版沒有這格）</label><select id="simSel" onchange="simSet(this.value)"><option value="2027-02-14T17:20:00+08:00">假裝 17:20，三區都可以進</option><option value="2027-02-14T17:05:00+08:00">假裝 17:05，一般區還不能進</option><option value="2027-02-14T14:00:00+08:00">假裝 14:00，還沒開放</option></select></div>
       <div class="chk"><span>活動</span><b id="cEvent">確認中…</b></div>
       <div class="chk"><span>入場時間</span><b id="cWindow">–</b></div>
       <div class="chk"><span>連線</span><b id="cNet">確認中…</b></div>
@@ -559,7 +559,7 @@ body.c14 #overlay .seat{font-size:52px!important}
       <summary>用練習票試掃</summary>
       <div class="sub"><span id="practiceTx">請先選入場或領周邊。</span>同一張票要隔 6 秒再掃。</div>
       <div class="grid2">
-        <button class="btn" data-sample="0">1V1 的票</button><button class="btn" data-sample="1">前區的票</button>
+        <button class="btn" data-sample="0">VVIP 最前區的票</button><button class="btn" data-sample="1">前區的票</button>
         <button class="btn" data-sample="2">已入場票</button><button class="btn" data-sample="3">轉讓舊碼</button>
         <button class="btn" data-sample="4">還沒輪到</button>
         <button class="btn inonly" data-sample="down">網路中斷</button><button class="btn inonly" data-sample="unsure">結果未確認</button>
@@ -678,11 +678,11 @@ let mode = localStorage.getItem("chance-scan-mode") === "pk" ? "pk" : "in", pkPi
 /* Demo 資料：四張假票（A 有效、B 有效、C 已入場、D 轉讓後舊碼 ver 不符） */
 const DEMO_EV = { id: "demo", name: "DEMO 場（本機模擬）", startAt: new Date(Date.now() + 3600e3).toISOString(), capacity: 5, open: Date.now() - 3600e3, close: Date.now() + 5 * 3600e3 };
 const DEMO_T = [
-  { id: "DEMO-AAAA2222", v: 1, s: "valid", o: "a***@demo", n: "王小明", p4: "5678", sn: 1, tr: "vvip", seatName: "1V1 席", sig: "0123456789abcdef0123" },
+  { id: "DEMO-AAAA2222", v: 1, s: "valid", o: "a***@demo", n: "王小明", p4: "5678", sn: 1, tr: "vvip", seatName: "VVIP 最前區", sig: "0123456789abcdef0123" },
   { id: "DEMO-BBBB3333", v: 1, s: "valid", o: "b***@demo", n: "Amy Lin", p4: "1234", sn: 2, tr: "vip", seatName: "前區", sig: "1123456789abcdef0123" },
-  { id: "DEMO-CCCC4444", v: 1, s: "used", o: "c***@demo", n: "陳大文", p4: "9012", sn: 3, tr: "ga", seatName: "後區", sig: "2123456789abcdef0123" },
-  { id: "DEMO-DDDD5555", v: 2, s: "valid", o: "d***@demo", n: "林美美", p4: "3456", sn: 4, tr: "ga", seatName: "後區", sig: "3123456789abcdef0123" },
-  { id: "DEMO-EEEE6666", v: 1, s: "valid", o: "e***@demo", n: "Hana Sato", p4: "7788", sn: 5, tr: "ga", seatName: "後區", sig: "4123456789abcdef0123" },
+  { id: "DEMO-CCCC4444", v: 1, s: "used", o: "c***@demo", n: "陳大文", p4: "9012", sn: 3, tr: "ga", seatName: "一般區", sig: "2123456789abcdef0123" },
+  { id: "DEMO-DDDD5555", v: 2, s: "valid", o: "d***@demo", n: "林美美", p4: "3456", sn: 4, tr: "ga", seatName: "一般區", sig: "3123456789abcdef0123" },
+  { id: "DEMO-EEEE6666", v: 1, s: "valid", o: "e***@demo", n: "Hana Sato", p4: "7788", sn: 5, tr: "ga", seatName: "一般區", sig: "4123456789abcdef0123" },
 ];
 let demoEarly = true;
 const demoQrOf = (i) => "CT1." + DEMO_T[i].id + "." + (i === 3 ? 1 : DEMO_T[i].v) + "." + DEMO_T[i].sig; // D 給舊版本 ver=1
@@ -692,12 +692,12 @@ function demoCheck(p) {
   const info = { id: t.id, name: t.n, p4: t.p4, seat: String(t.sn).padStart(3, "0"), seatName: t.seatName, owner: t.o };
   if (t.v !== p.ver) return { ok: false, reason: "invalid_sig", ...info };
   if (t.s === "used" || demoUsed.has(t.id)) return { ok: false, reason: "already_used", ...info };
-  if (t.id === DEMO_T[4].id && demoEarly) return { ok: false, reason: "zone_early", zone: "ga", zoneName: "後區", zoneAt: "17:10", ...info };
+  if (t.id === DEMO_T[4].id && demoEarly) return { ok: false, reason: "zone_early", zone: "ga", zoneName: "一般區", zoneAt: "17:10", ...info };
   demoUsed.add(t.id); return { ok: true, ...info };
 }
 
 /* ===== 2/14 演唱會（12/29）：不選位，照區分批進場。每一區幾點進場看後台給的名單 ===== */
-const C14 = "meet-20270214", DEMO_Z = [{ key: "vvip", name: "1V1 席", at: "15:40", ms: 0 }, { key: "vip", name: "前區", at: "17:00", ms: 0 }, { key: "ga", name: "後區", at: "17:10", ms: 0 }];
+const C14 = "meet-20270214", DEMO_Z = [{ key: "vvip", name: "VVIP 最前區", at: "17:00", ms: 0 }, { key: "vip", name: "前區", at: "17:00", ms: 0 }, { key: "ga", name: "一般區", at: "17:10", ms: 0 }];
 const c14 = () => DEMO || curEvent === C14;
 const zones = () => DEMO ? DEMO_Z : roster && roster.event && roster.event.id === curEvent && roster.event.zones || [];
 const zoneName = (s) => String(s || "").replace(/ \d\d:\d\d$/, "");   /* 「前區 17:00」→「前區」 */
@@ -1563,7 +1563,7 @@ window.addEventListener("offline", () => { if (floorOn()) floorLoad(); }); windo
 /* 練習模式的假現場：三區。除了練習票，其他都是編出來的人 */
 function demoFloor() {
   const now = Date.now(), tickets = DEMO_T.map((t) => { const u = t.s === "used" || demoUsed.has(t.id); return { id: t.id, s: u ? "used" : "valid", n: t.n, p4: t.p4, tr: t.tr, seat: null, seatName: t.seatName, at: u ? new Date(now - 6e5).toISOString() : null }; }); let k = 0;
-  for (const [tr, name, n] of [["vvip", "1V1 席", 39], ["vip", "前區", 109], ["ga", "後區", 147]]) for (let i = 0; i < n; i++) { k++; const u = tr === "vvip" ? i % 8 !== 0 : k % 3 === 0; tickets.push({ id: "DEMO-" + k, s: u ? "used" : "valid", n: "範例" + k, p4: String(1000 + k * 7).slice(-4), tr, seat: null, seatName: name, at: u ? new Date(now - k * 2e4).toISOString() : null }); }
+  for (const [tr, name, n] of [["vvip", "VVIP 最前區", 49], ["vip", "前區", 99], ["ga", "一般區", 297]]) for (let i = 0; i < n; i++) { k++; const u = tr === "vvip" ? i % 8 !== 0 : k % 3 === 0; tickets.push({ id: "DEMO-" + k, s: u ? "used" : "valid", n: "範例" + k, p4: String(1000 + k * 7).slice(-4), tr, seat: null, seatName: name, at: u ? new Date(now - k * 2e4).toISOString() : null }); }
   const ex = tickets.slice(5).filter((t, i) => i % 17 === 0).map((t, i) => ({ code: "EX00" + String(10 + i), items: ["數位典藏版 ×1"], mode: i === 5 ? "ship" : "pickup", status: "paid", name: t.n, p4: t.p4, pickedAt: i % 3 === 1 ? new Date(now - i * 3e5).toISOString() : null, pickedBy: "範例", tix: [t.id] }));
   return { ok: true, at: now, event: { id: "demo", zones: DEMO_Z }, map: null, tickets, orders: DEMO_M.map((m) => ({ ...m, tix: [DEMO_T[m.t].id] })).concat(ex) };
 }

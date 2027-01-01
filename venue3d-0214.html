@@ -44,8 +44,7 @@ header{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(ma
 #parts button{flex:1;border-radius:11px;color:var(--soft);padding:6px 4px}
 #parts [aria-pressed=true]{background:#fdf9f4;color:#141210}
 #turn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;border:1px solid var(--gold);color:var(--gold)}
-#keys{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:8px}
-html[lang=en] #keys{grid-template-columns:1fr 1fr 1.6fr}
+#keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #keys button{padding:10px 3px 9px;border-radius:14px;background:#171614;border:1px solid var(--edge)}
 #keys b{display:block;color:var(--gold);font-size:17px;line-height:1.25}
 #keys span{display:block;margin-top:4px;font-weight:500;color:var(--soft);line-height:1.35}
@@ -61,7 +60,7 @@ dialog{background:#171614;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink
 dialog::backdrop{background:#000000a8}
 dialog p{margin:9px 0 17px}
 @media(max-height:760px){:root{--pad:14px}main{gap:9px}header{min-height:48px}.primary{min-height:48px}#keys button{padding:6px 3px}#keys span{margin-top:1px}}
-@media(max-width:350px){#keys{gap:4px}#keys b,#keys span{font-size:16px}}
+@media(max-width:360px){#keys{grid-template-columns:1fr 1fr}}@media(max-width:350px){#keys{gap:4px}#keys b,#keys span{font-size:16px}}
 @media(max-height:535px) and (min-width:500px){
  main{max-width:1030px;display:grid;grid-template-columns:minmax(0,1fr) minmax(278px,44%);align-content:start;align-items:start;column-gap:16px;row-gap:8px}
  header{grid-column:1/-1;margin:0;min-height:46px}
@@ -98,21 +97,20 @@ const $=id=>document.getElementById(id),money=x=>'NT$'+x.toLocaleString('en-US')
 // 選票頁把語言和票種（名稱、價錢、張數、進場時間、能不能選）放在 # 後面帶進來；沒有個人資料。
 let Q={};try{Q=JSON.parse(decodeURIComponent(location.hash.slice(1)))||{}}catch(e){}
 const EN=!!Q.en,L=(zh,en)=>EN?en:zh;
-const zones=[{key:'vip',name:L('前區','Front')},{key:'ga',name:L('後區','Back')}];
-// 左側座位區只給看視角，不能選；票價、座位數量和排法都還沒定。
-const seatText=Q.s||{},side={key:'side',name:String(seatText.n||L('左側座位區','Left side seats')),label:String(seatText.p||L('票價待定','Price TBA')),
- note:String(seatText.d||L('坐著看，還沒開放購買','Seated. Not on sale yet')),off:true,reason:L('還沒開放購買','Not on sale yet')};
-const areas=[...zones,side];
+const zones=[{key:'vvip',name:L('VVIP 最前區','VVIP')},{key:'vip',name:L('前區','Front')},{key:'ga',name:L('一般區','General')}];
+// 左側座位區只給看視角，不能選。
+const side={key:'side',name:L('左側座位','Left seats'),label:L('還沒開放','Not on sale'),off:true,reason:L('還沒開放購買','Not on sale yet')};
+const areas=[...zones,side],keyName=t=>t.key==='vvip'?'VVIP':t.name,keyPrice=t=>t.label.replace('NT$','$');   // 下面四格放不下「VVIP 最前區」，寫 VVIP
 // 六個位置：z＝哪一區，x、y＝在俯視圖上的百分比，m＝離舞台幾公尺，pano＝有全景（y0＝一打開朝哪）
 const spots=[
- {z:0,x:53.8,y:38.9,m:'2.6',tab:L('前面','Near'),n:L('前區前面','Front, near the stage'),see:L('看得到全身','You see the whole performer')},
- {z:0,x:46.5,y:49.6,m:'6.0',tab:L('後面','Far'),n:L('前區後面','Front, further back'),see:L('看得到上半身，下面被前面的人擋住','Upper body visible, the rest is behind the crowd'),pano:15},
- {z:1,x:58.1,y:71.3,m:'11.8',tab:L('中間','Middle'),n:L('後區中間','Back, middle'),see:L('看得到頭和肩膀，主要看螢幕','Head and shoulders, mostly the screen'),pano:0},
- {z:1,x:46.6,y:79,m:'13.6',tab:L('最後面','Far'),n:L('後區最後面','Back, far end'),see:L('只看得到一點點，主要看螢幕','Only a glimpse of the stage, mostly the screen')},
- {z:2,x:21.6,y:41.6,m:'3.5',tab:L('中間','Middle'),n:L('左側座位','Left side seats'),see:L('坐著看，螢幕左邊被柱子擋住','Seated. A pillar hides the left of the screen')},
- {z:2,x:14.2,y:32.8,tab:L('第一排靠窗','First row, window'),n:L('左側座位 第一排靠窗','Left side, first row by the window'),see:L('螢幕大部分被柱子擋住','A pillar hides most of the screen')}
+ {z:0,x:53.8,y:38.9,m:'2.6',tab:L('最前面','Front'),n:L('最前區','VVIP, very front'),see:L('看得到全身','You see the whole performer')},
+ {z:1,x:46.5,y:49.6,m:'6.0',tab:L('中間','Middle'),n:L('前區','Front'),see:L('看得到上半身，下面被前面的人擋住','Upper body visible, the rest is behind the crowd'),pano:15},
+ {z:2,x:58.1,y:71.3,m:'11.8',tab:L('中間','Middle'),n:L('一般區中間','General, middle'),see:L('看得到頭和肩膀，主要看螢幕','Head and shoulders, mostly the screen'),pano:0},
+ {z:2,x:46.6,y:79,m:'13.6',tab:L('最後面','Far'),n:L('一般區最後面','General, far end'),see:L('只看得到一點點，主要看螢幕','Only a glimpse of the stage, mostly the screen')},
+ {z:3,x:21.6,y:41.6,m:'3.5',tab:L('中間','Middle'),n:L('左側座位','Left side seats'),see:L('坐著看，螢幕左邊被柱子擋住','Seated. A pillar hides the left of the screen')},
+ {z:3,x:14.2,y:32.8,tab:L('第一排靠窗','First row, window'),n:L('左側座位 第一排靠窗','Left side, first row by the window'),see:L('螢幕大部分被柱子擋住','A pillar hides most of the screen')}
 ];
-const TAGS=[[43.5,25.7,L('舞台','Stage')],[71.7,53.1,zones[0].name],[72.6,60.4,zones[1].name],[21.6,52.3,L('左側座位','Seats')],[59.4,96,L('入口','Entrance')]];
+const TAGS=[[43.5,25.7,L('舞台','Stage')],[77,42.5,zones[0].name],[71.7,53.1,zones[1].name],[72.6,60.4,zones[2].name],[21.6,52.3,L('左側座位','Seats')],[59.4,96,L('入口','Entrance')]];
 // Only the parent checkout can offer a price or a tier.
 function applyZones(list){
  zones.forEach(t=>{
@@ -133,7 +131,7 @@ function applyZones(list){
 applyZones(Q.z);
 function zoneInfo(t){
  // 按鈕已經寫了「還沒開放購買」，這一行就不重複。
- if(t===side)return L('座位排法還沒定','Seat layout not final');
+ if(t===side)return L('坐著看，座位排法還沒定','Seated. Layout not final');
  if(!t.price)return L('本區只供預覽','Preview only');
  return [t.time&&L(t.time+' 進場','Doors at '+t.time),t.benefit,t.limit].filter(Boolean).join(' · ');
 }
@@ -142,23 +140,23 @@ function refreshAction(){
  const t=at<0?null:areas[spots[at].z];
  $('extra').hidden=$('select').hidden=!t;if(!t)return;
  $('extra').textContent=zoneInfo(t);
- $('select').textContent=t.off?t.reason:L('選擇','Choose ')+t.name;
+ $('select').textContent=t.off?t.reason:L(/^[A-Z]/.test(t.name)?'選擇 ':'選擇','Choose ')+t.name;
  $('select').disabled=!!t.off;
 }
 window.addEventListener('message',e=>{
  if(e.source!==parent||parent===window||e.origin!==location.origin||!e.data||e.data.v3d!=='stock'||!Array.isArray(e.data.z))return;
  applyZones(e.data.z);
- zones.forEach((t,i)=>{const k=$('keys').children[i];k.firstChild.textContent=t.name;k.lastChild.textContent=t.label});
+ zones.forEach((t,i)=>{const k=$('keys').children[i];k.firstChild.textContent=keyName(t);k.lastChild.textContent=keyPrice(t)});
  refreshAction();
 });
 const sheet=(name,html)=>{const d=$('dialog');d.querySelector('h2').textContent=name;d.querySelector('section').innerHTML=html;d.showModal?d.showModal():d.setAttribute('open','')};
 $('done').onclick=()=>{const d=$('dialog');d.close?d.close():d.removeAttribute('open')};
 $('help').onclick=()=>sheet(L('場地說明','About these views'),[
- L('前區、後區站立，不選位，同一區先到先站。左側是座位，座位數量、排法和票價都還沒定。','Front and Back are standing, with no assigned spots. First come, first served within each zone. The left side is seated. The number of seats, the layout and the price are not decided yet.'),
+ L('三種票都是站立，不選位，同一區先到先站。最前區和前區的界線還沒定，圖上只是大概的位置。左側座位還沒開放購買。','All three tickets are standing, with no assigned spots. First come, first served within each zone. The line between VVIP and Front is not final, so the map is approximate. The left side seats are not on sale yet.'),
  L('圖是電腦照場館平面圖做的，用身高約 161 公分的人的高度看出去。前面的人多高、站哪裡，都會影響你看到的。','The images are computer made from the venue floor plan, seen by someone about 161 cm tall. Your own view depends on the people in front of you.'),
  L('螢幕、天花板、座位和控台的高度還是估計，之後會再調整。燈光和人群只是示意。','Heights of the screen, ceiling, seats and control desk are estimates and may change. Lights and crowd are illustrative.'),
  L('在這裡看位置，不會幫你保留。','Looking around does not hold a spot or a seat.')].map(x=>'<p>'+x+'</p>').join(''));
-$('notice').textContent=L('電腦做的示意圖，不是現場照片。每個人看到的不一樣，後區有些位置會看不到台上的人。','Computer made images, not photos. Everyone’s view differs, and from some spots in the Back you may not see the performer.');
+$('notice').textContent=L('電腦做的示意圖，不是現場照片。每個人看到的不一樣，一般區有些位置會看不到台上的人。','Computer made images, not photos. Everyone’s view differs, and from some spots in General you may not see the performer.');
 if(EN){
  document.documentElement.lang='en';document.title=$('title').textContent='3D venue';$('cancel').lastChild.textContent='Tickets';$('help').textContent='Info';$('prompt').textContent='Tap a number to see the view from there';
  $('done').textContent='OK';$('turn').lastChild.textContent='Look around';$('map').setAttribute('aria-label','Venue from above');$('parts').setAttribute('aria-label','Where in the zone');$('keys').setAttribute('aria-label','Zones');
@@ -175,7 +173,7 @@ $('map').addEventListener('click',e=>{
 });
 areas.forEach((t,i)=>{
  const b=document.createElement('button'),n=document.createElement('b'),p=document.createElement('span');
- n.textContent=t.name;p.textContent=t.label;b.append(n,p);$('keys').append(b);
+ n.textContent=keyName(t);p.textContent=keyPrice(t);b.append(n,p);$('keys').append(b);
  b.onclick=()=>go(spots.findIndex(s=>s.z===i));
 });
 const photo=$('photo').firstChild,oops=$('photo').lastChild;
@@ -189,7 +187,7 @@ function go(i){
  refreshAction();scrollTo(0,0);if(!s)return;
  oops.hidden=true;photo.src=DIR+(i+1)+'.jpg';photo.alt=s.n+L('，','. ')+s.see;
  const n=document.createElement('i'),d=document.createElement('em');n.textContent=i+1;d.textContent=s.m?L('離舞台 '+s.m+' 公尺',s.m+' m from stage'):'';
- $('name').replaceChildren(n,s.n,d);$('see').textContent=s.see;$('turn').hidden=s.pano===undefined;
+ $('name').replaceChildren(n,s.n,d);$('see').textContent=s.see;$('parts').hidden=spots.filter(o=>o.z===s.z).length<2;$('turn').hidden=s.pano===undefined;
  $('parts').replaceChildren(...spots.map((o,k)=>{
   if(o.z!==s.z)return null;
   const b=document.createElement('button');b.textContent=o.tab;b.setAttribute('aria-pressed',k===i);b.onclick=()=>{go(k);const f=$('parts').querySelector('[aria-pressed=true]');if(f)f.focus({preventScroll:true})};

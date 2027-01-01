@@ -34,7 +34,7 @@
         '<div class="ct-details"><div class="n14-hall">' + html(p.place) + '</div>' +
           '<div class="n14-serial">' + (p.en ? 'No. ' : '票號 ') + '<bdi>' + html(p.id) + '</bdi></div></div></div>' +
       '<div class="ct-stub">' +
-        '<div class="ct-side"><div><b>' + html(p.tier) + '</b>' +
+        '<div class="ct-side"><div><b>' + html(p.tier).replace("VVIP ", "VVIP<br>") + '</b>' +
           (hasPrice ? '<span class="ct-price">NT$' + price.toLocaleString("en-US") + '</span>' : '') +
         '</div>' + arrival(p) + '</div>' +
         p.box + '<span class="ct-wave" aria-hidden="true" lang="ja">響き</span>' +
