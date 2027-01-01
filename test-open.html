@@ -126,10 +126,10 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
   var ret = /[?&](tkbought|tkmerch|tkphoto|dcback)=/.test(location.search);   /* B469T（CÉON 11/09）：從綠界回來不播開場（不出 CHANCE／THE SKY），只留同色底擋住載入，結果一出來就收 */
   /* B498T（CÉON 11/11）：主畫面 App 去綠界付款，回來時 iPhone 會把 App 從頭打開、網址沒有 ?tkbought，以前會照常播開場影片（手放頭上那段）再跳到票。
      改成也看手機裡「剛去付款」的紀錄（跟下面購票模組的 tkPend 同一份：門票／周邊 tk:paying、tk225:m，卡包 cx:shop），30 分鐘內有就當作付款回來：不播開場，只留黑底 */
-  if (!ret) { try { var pNow = Date.now(), pA = JSON.parse(localStorage.getItem("tk:paying") || "null"), pB = JSON.parse(localStorage.getItem("tk225:m") || "null"), pC = JSON.parse(localStorage.getItem("cx:shop") || "null"), pD = JSON.parse(localStorage.getItem("dc:paying") || "null");
-    ret = !!(pA && pA.evId && pNow - (pA.t || 0) < 30 * 60e3) || !!(pB && pB.no && pB.evId && pNow - (pB.at || 0) < 30 * 60e3) || !!(pC && pC.d && pC.launched && pNow >= pC.at && pNow - pC.at < 30 * 60e3) || !!(pD && pD.o && pNow - (pD.t || 0) < 30 * 60e3);
+  if (!ret) { try { var pNow = Date.now(), pA = JSON.parse(localStorage.getItem("tk:paying") || "null"), pB = JSON.parse(localStorage.getItem("tk225:m") || "null"), pC = JSON.parse(localStorage.getItem("cx:shop") || "null"), pD = JSON.parse(localStorage.getItem("dc:paying") || "null"), pW = JSON.parse(localStorage.getItem("wm14:pay") || "null");   /* B654T：pW＝2/14 演唱會周邊，去了銀行頁才算 */
+    ret = !!(pW && pW.no && pW.bank && pNow - (pW.sent || 0) < 30 * 60e3) || !!(pA && pA.evId && pNow - (pA.t || 0) < 30 * 60e3) || !!(pB && pB.no && pB.evId && pNow - (pB.at || 0) < 30 * 60e3) || !!(pC && pC.d && pC.launched && pNow >= pC.at && pNow - pC.at < 30 * 60e3) || !!(pD && pD.o && pNow - (pD.t || 0) < 30 * 60e3);
     /* B521T（CÉON 11/12：開場影片不見了）：同一筆「剛去付款」的紀錄只當一次付款回來。看過一次之後再打開 App，就照常播開場（以前 30 分鐘內每次打開都不播） */
-    if (ret) { var pNew = Math.max(pA && pA.evId ? Number(pA.t) || 0 : 0, pB && pB.no ? Number(pB.at) || 0 : 0, pC && pC.d && pC.launched ? Number(pC.at) || 0 : 0, pD && pD.o ? Number(pD.t) || 0 : 0), pSeen = Number(localStorage.getItem("pay:retseen") || 0); if (pNew <= pSeen) ret = false; else localStorage.setItem("pay:retseen", String(pNew)); }
+    if (ret) { var pNew = Math.max(pW && pW.bank ? Number(pW.sent) || 0 : 0, pA && pA.evId ? Number(pA.t) || 0 : 0, pB && pB.no ? Number(pB.at) || 0 : 0, pC && pC.d && pC.launched ? Number(pC.at) || 0 : 0, pD && pD.o ? Number(pD.t) || 0 : 0), pSeen = Number(localStorage.getItem("pay:retseen") || 0); if (pNew <= pSeen) ret = false; else localStorage.setItem("pay:retseen", String(pNew)); }
     } catch (e) {} }   /* B501T：寫信 dc:paying 也算 */
   if (!ret) { try { var pU = JSON.parse(sessionStorage.getItem("sky:updRet") || "null"); if (pU && Date.now() - pU.at < 60e3) ret = true; } catch (e) {} }   /* B617T：剛更新完重新載入 → 不再播一次開場，直接回到原本的地方 */
   if (ret) el.classList.add("ret");
@@ -208,9 +208,9 @@ window.SKY_LANG=/^zh(?:-|$)/i.test(p)?"zh":"en";window.SKY_LANG_SET=!!pref;docum
 <link rel="preload" as="style" href="ticket-a-wallet-test.css?v=B563T">
 <link id="n14-theme" rel="stylesheet" href="ticket-noir-0214-test.css?v=11j">
 <link rel="stylesheet" href="ticket-collector-0214-test.css?v=6">
-<link rel="stylesheet" href="ticket-merch-0214-test.css?v=5">
+<link rel="stylesheet" href="ticket-merch-0214-test.css?v=10">
 <script defer src="ticket-collector-0214-test.js?v=7"></script>
-<script defer src="ticket-merch-0214-test.js?v=4"></script>
+<script defer src="ticket-merch-0214-test.js?v=7"></script>
 <style>
 /* This fallback must remain legible even if both ticket resources are offline. */
 #screen-merch #n14-shop-boot {
@@ -15540,7 +15540,7 @@ window.ALBUM_SWITCH = {
 })();
 </script>
 
-<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B653T</div>
+<div id="__build" style="position:fixed;left:6px;bottom:calc(3px + env(safe-area-inset-bottom));z-index:99998;font:600 9px/1 ui-monospace,monospace;color:transparent;opacity:0;pointer-events:none;letter-spacing:1px">B654T</div>
 
 <script id="__content_loader">
 /* B23 ── content.json 動態內容：改 FEED 只要改 content.json，不用動這個檔 */
@@ -15897,7 +15897,7 @@ html.sky-game-on body>*:not(#sky-game){visibility:hidden!important}
   var done = false, loading = false, failed = false, pendingTimer = 0, slow = false;
   var direct = /[?&]concert=0214(?:&|$)/.test(location.search) &&
     !/[?&](tkbought|tkmerch|tkphoto|dcback|dcopen|mytickets|transfer|track|code|staff)=/.test(location.search);
-  var ticketModule = "ticket-ui-0214-test.js?v=12x";
+  var ticketModule = "ticket-ui-0214-test.js?v=12z";
   var style = document.getElementById("n14-theme");
   function checkStyle() {
     if (!style || style.dataset.retry || getComputedStyle(document.documentElement).getPropertyValue("--n14-black").trim()) return;
@@ -19394,7 +19394,7 @@ window.skyUpd = (function () {
     function change(server) {
       keep(); ss(DK, String(server)); window.__skyReloading = Date.now();
       var P = new URLSearchParams(location.search);
-      ["_v", "track", "tkbought", "tkmerch", "tkphoto", "dcback", "code", "recovery", "newsong", "updbar", "wn", "rulebar", "agree", "fl", "buy", "nudge", "reply", "signal"].forEach(function (k) { P.delete(k); });   /* 只用一次的參數不帶過去，才不會又跳一次付款結果或分享的歌 */
+      ["_v", "track", "tkbought", "tkmerch", "tkfail", "tkphoto", "dcback", "code", "recovery", "newsong", "updbar", "wn", "rulebar", "agree", "fl", "buy", "nudge", "reply", "signal"].forEach(function (k) { P.delete(k); });   /* 只用一次的參數不帶過去，才不會又跳一次付款結果或分享的歌 */
       P.set("_v", String(server)); location.replace(location.pathname + "?" + P.toString());
     }
     function ask() {
@@ -19528,4 +19528,4 @@ window.skyUpd = (function () {
 </script>
 </body>
 </html>
-<!--sky-build:B653T-->
+<!--sky-build:B654T-->
