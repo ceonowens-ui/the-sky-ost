@@ -329,7 +329,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
   var DEMO = (function () {
     var now = Date.now();
     var so = /[?&]tksold=1/.test(location.search), t14 = function (key, name, price, cap, sold) { if (so) sold = cap; return { key: key, name: name, price: price, cap: cap, sold: sold, left: cap - sold, numFrom: 1, numTo: cap, perks: [], productKey: "meet-20270214-" + key, onSale: sold < cap }; };
-    var ev = [{ id: "meet-20270214", code: "0214", name: "CHANCE 出道十年 首場演唱會", startAt: "2027-02-14T17:45:00+08:00", venue: "NUZONE（統創企業大樓 2F）", capacity: 260, sold: 15, left: 245, tiers: [t14("vip", "前區", 2880, 110, 9), t14("ga", "後區", 1480, 150, 6)], productKey: "meet-20270214", onSale: !so, photoPrice: 0, photoOnSale: false, ppKey: "pp-meet-20270214" }];
+    var ev = [{ id: "meet-20270214", code: "0214", name: "CHANCE 出道十年 首場演唱會", startAt: "2027-02-14T17:45:00+08:00", venue: "NUZONE（統創企業大樓 2F）", capacity: 450, sold: 18, left: 432, tiers: [t14("vvip", "VVIP 最前區", 3880, 50, 3), t14("vip", "前區", 2680, 100, 9), t14("ga", "一般區", 1980, 300, 6)], productKey: "meet-20270214", onSale: !so, photoPrice: 0, photoOnSale: false, ppKey: "pp-meet-20270214" }];
     var T = [{ id: "0214-DEMO2345", eventId: "meet-20270214", status: "valid", ver: 1, issuedAt: new Date(now - 86400e3).toISOString(), usedAt: null, owner: "you@demo", transferPending: false, tier: dT().tier, tierName: dT().name, seatNo: 7, seat: "007", perks: dT().perks, event: ev[0], qr: "CT1.0214-DEMO2345.1.0123456789abcdef0123", canTransfer: true, expired: false },
              { id: "0901-DEMO6789", eventId: "meet-past", status: "used", ver: 2, issuedAt: new Date(now - 30 * 86400e3).toISOString(), usedAt: "2026-09-01T13:12:00+08:00", owner: "you@demo", transferPending: false, event: { id: "meet-past", code: "0901", name: "THE SKY 上線派對", startAt: "2026-09-01T13:00:00+08:00", venue: "微風 MEGA STUDIO" }, qr: null, canTransfer: false, expired: true }];
     var pending = null, sessions = {}, PP = {};
@@ -504,12 +504,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
 
   /* ---------- 資料 ---------- */
   function noTestTag(e) { if (e && e.name) e.name = String(e.name).replace("（測試場）", ""); return e; }   /* B452T：測試資料的場次名稱不顯示「（測試場）」 */
-  /* 12/31（CÉON：場地改 NUZONE、沒有 1V1 席和福利）：後台或手機裡存的舊資料，2/14 一律用新場地、只留前區和後區 */
+  /* 後台或手機裡存的舊資料，2/14 一律用新場地、只留這三種票（CÉON 2027/1/1 拍板：VVIP 最前區、前區、一般區） */
   var N14_VENUE = "NUZONE（統創企業大樓 2F）";
   function n14Now(e) {
     if (!is14(e)) return e;
     e.venue = N14_VENUE;
-    if (Array.isArray(e.tiers)) e.tiers = e.tiers.filter(function (t) { return !t || !t.key || t.key === "vip" || t.key === "ga"; });
+    if (Array.isArray(e.tiers)) e.tiers = e.tiers.filter(function (t) { return !t || !t.key || t.key === "vvip" || t.key === "vip" || t.key === "ga"; });
     return e;
   }
   function n14TicketNow(t) { noTestTag(n14Now(t.event)); return t; }
@@ -571,7 +571,7 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
     if (!is14(ev) || startMs(ev) == null || !n14List(ev.tiers) || !ev.tiers.length) return false;
     var seen = Object.create(null);
     return ev.tiers.every(function (t) {
-      if (["vip", "ga"].indexOf(t.key) < 0 || seen[t.key]) return false;
+      if (["vvip", "vip", "ga"].indexOf(t.key) < 0 || seen[t.key]) return false;
       seen[t.key] = true;
       return typeof t.onSale === "boolean" && typeof t.productKey === "string" && !!t.productKey;
     });
@@ -1476,12 +1476,12 @@ function lettersVisible() { return !!LETTERS_CFG.on || /[?&]letters=1(&|$)/.test
         Object.keys(o).length !== 2 || typeof o.message !== "string" || !o.message.trim() ||
         o.message.length > 220 || /[<>]/.test(o.message)) return null;
     var message = o.message.trim().replace(/\s+/g, " ").replace(/[.!。！]$/, "");
-    var sold = /^(1V1(?: *席)?|前區|後區|Front Standing|Back Standing) *(?:已完售|已售完|(?:is )?sold out)$/i.exec(message);
-    if (sold) return { ok:false, error:"soldout", refusedTier:/^1V1/i.test(sold[1]) ? "vvip" : /^(前區|front)/i.test(sold[1]) ? "vip" : "ga" };
+    var sold = /^(VVIP(?: *最前區)?|前區|一般區|Front Standing|General Standing) *(?:已完售|已售完|(?:is )?sold out)$/i.exec(message);
+    if (sold) return { ok:false, error:"soldout", refusedTier:/^VVIP/i.test(sold[1]) ? "vvip" : /^(前區|front)/i.test(sold[1]) ? "vip" : "ga" };
     if (/^(?:這場活動已經結束|This event has ended)$/i.test(message)) return { ok:false, error:"event_ended" };
-    var paused = /^(?:(1V1(?: *席)?|前區|後區|Front Standing|Back Standing) *)?(?:尚未開賣|(?:is )?not on sale yet)$/i.exec(message);
+    var paused = /^(?:(VVIP(?: *最前區)?|前區|一般區|Front Standing|General Standing) *)?(?:尚未開賣|(?:is )?not on sale yet)$/i.exec(message);
     if (paused) return { ok:false, error:"not_on_sale", early:true,
-      refusedTier:!paused[1] ? "" : /^1V1/i.test(paused[1]) ? "vvip" : /^(前區|front)/i.test(paused[1]) ? "vip" : "ga" };
+      refusedTier:!paused[1] ? "" : /^VVIP/i.test(paused[1]) ? "vvip" : /^(前區|front)/i.test(paused[1]) ? "vip" : "ga" };
     var stock = /^現在只剩 *([1-5]) *張可以買$/.exec(message);
     if (stock) return { ok:false, error:"stock", remaining:Number(stock[1]) };
     if (/^這些票都有人在付款，請稍後再試$/.test(message)) return { ok:false, error:"held" };
@@ -4107,7 +4107,7 @@ function referenceCoverHTML(vt, ev, cab, dropLine) {
     var evDate  = ev && ev.startAt ? (md(ev.startAt) + '（' + wk(ev.startAt) + '）' + hm(ev.startAt)) : '';
     var evVenue = ev ? (ev.venue || '地點待公布') : '';
     var capacity=ev && (ev.capacity || (_tiers || []).reduce(function(a,t){return a+(+t.cap||0);},0));
-    var evCapacity=is14(ev) ? '前區、後區站立・不選座位' : capacity ? '活動名額 '+capacity+' 席' : '';
+    var evCapacity=is14(ev) ? '全場站立・不選座位' : capacity ? '活動名額 '+capacity+' 席' : '';
     var evPrice = _minP ? '<span class="num">NT$' + _minP.toLocaleString('en-US') + '</span>' + (_tiers && _tiers.some(function (t) { return +t.price > _minP; }) ? (sxEN() ? ' and up' : ' 起') : (sxEN() ? ' each' : ' ／張')) : '';   // B460T：只有一種票價不寫「起」
     /* B250T：還沒開賣 → 先不放任何介紹，只留「入場票 · N 席」；開賣後自動恢復 */
     var _pre = ev && !_onSale && !_soldOut;
@@ -4594,7 +4594,7 @@ function coverClockKey() {
   function awSub(ev) { return String(ev.name || "CHANCE").replace(/^CHANCE\s*/i, "") || String(ev.name || "CHANCE"); }
   function awDoor(ev) { if (is14(ev)) return ""; return (/生日/.test(ev.name || "") || /^meet-load-/.test(ev.id || "")) && hm(ev.startAt) === "14:30" ? "14:00" : ""; }
   function c14When(evId, st) {   /* 有好幾種票就寫最早的那一種 */
-    var L = ticketsFor(evId).filter(isLive).map(function (t) { return t.tier; }), k = L.indexOf("vip") >= 0 ? "vip" : L.length && L.indexOf("ga") < 0 ? "" : "ga";
+    var L = ticketsFor(evId).filter(isLive).map(function (t) { return t.tier; }), k = L.indexOf("vvip") >= 0 ? "vvip" : L.indexOf("vip") >= 0 ? "vip" : "ga";
     return (c14Doors(k) ? o14L(c14Doors(k) + " 進場・", "Doors " + c14Doors(k) + " · ") : "") + o14L(st + " 開演", "Show " + st);
   }
   function awEv(id) { var t = S.tickets.filter(function (x) { return x.eventId === id; })[0] || (S.out || []).filter(function (x) { return x.eventId === id && x.event; })[0]; return Object.assign({ id: id }, eventById(id) || {}, (t && t.event) || {}); }
@@ -4721,7 +4721,7 @@ function coverClockKey() {
   }
   function n14ReviewCopy(pin, review) {
     var need = Number(pin.tq || 1);
-    var checked = review.seen.size + review.sent === need, tier = r14Tn(pin.tier, ({ vvip:"1V1 席", vip:"前區", ga:"後區" })[pin.tier]);
+    var checked = review.seen.size + review.sent === need, tier = r14Tn(pin.tier, ({ vvip:"VVIP 最前區", vip:"前區", ga:"一般區" })[pin.tier]);
     var label = checked ? (review.sent ? o14L("我已核對持有與轉出張數", "I verified both counts") : o14L("我已核對，票已收齊", "I received all my tickets")) : o14L("更新進度", "Check status");
     var note = checked ? o14L("確認收齊再點下方按鈕。這不會核銷入場。", "Confirm only if you have all your tickets. This does not check you in.") :
       o14L("請打開票券，逐張核對入場 QR。請勿重複付款。","Open each ticket and check its QR. Do not pay again.");
@@ -4783,7 +4783,7 @@ function coverClockKey() {
     }
     // Partial or unlinked orders can be transferred, used or returned. Do not
     // promise another delivery. A missing count requires an exact reference.
-    var tier = r14Tn(pin.tier, ({vvip:"1V1 席",vip:"前區",ga:"後區"})[pin.tier]);
+    var tier = r14Tn(pin.tier, ({vvip:"VVIP 最前區",vip:"前區",ga:"一般區"})[pin.tier]);
     var summary = tier && n14Count(pin.tq) ? " · " + tier + " × " + need : "";
     if (n14Count(pin.amt)) summary += " · NT$" + Number(pin.amt).toLocaleString("en-US");
     var heading = (u.confirmed ? o14L("已收到付款", "Payment received") :
@@ -5231,8 +5231,8 @@ function coverClockKey() {
       '<div><div class="tk-lab">Holder</div><div class="tk-val tk-mail" style="font-size:13px">' + esc(maskEmail(S.email)).replace("@", "@<wbr>") + '</div></div><div><div class="tk-lab">' + (t.tierName ? "票種" : "Ticket") + '</div><div class="tk-val">' + esc(t.tierName || "自由入座") + '</div></div></div>' +
       '<div class="tk-tear"></div>' + mid + '</div></article>';
     if (awp && !v2ok(t, ev)) h += awPager(t);
-    var pk = is14(t.eventId) ? null : t.perks;   /* 12/31：2/14 是單純的演唱會，沒有福利 */
-    if (pk && pk.length) h += '<div class="tk-perkbox"><div class="pt">你的票種享有</div><ul>' + pk.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>';
+    var pk = is14(t.eventId) ? (t.perks && t.perks.length ? c14Perks(t.tier, 1) : null) : t.perks;
+    if (pk && pk.length) h += '<div class="tk-perkbox"><div class="pt">' + (is14(t.eventId) ? o14L("這張票包含", "Your ticket includes") : '你的票種享有') + '</div><ul>' + pk.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul></div>';
     var qL = v2List(t.eventId);   /* B563T：正在看的這張已入場（或不能用）但同一場還有能入場的票 → 按鈕照樣在，一起來的人可以接著出示 */
     if (qL.length > 1) h += '<button type="button" class="tk-allqr" data-act="v2-zoom" data-id="' + esc(is14(t.eventId) ? (n14ReadyCode(t) ? t : qL.find(n14ReadyCode) || qL.find(isIn) || qL[0]).id : live ? t.id : (qL.filter(isLive)[0] || t).id) + '">' + (is14(t.eventId) ? o14L("逐張出示 QR", "Show tickets one by one") : sxEN() ? 'Show all ' + qL.length + ' QR codes' : '出示全部 ' + qL.length + ' 張 QR') + '</button><p class="tk-oneqr">' + (sxEN() ? 'One QR admits one person.' : '一個 QR 只能一個人入場。') + '</p>';   // B559T；B641T：入場過的也列在裡面
     if (t.transferPending) h += '<div class="tk-banner"><span>這張票正在轉讓中（10 分鐘內有效）</span><button class="tk-chip d" data-act="show-transfer">看轉讓 QR</button></div>';
@@ -6263,9 +6263,9 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   /* B351T：隔離測試場 meet-test 用同一份生日會文字（跟 ENTRY_RULES、周邊示意圖一樣），測試畫面才跟正式一致 */
   BUY_TEXT["meet-test"] = BUY_TEXT["meet-20261227"];
   /* ════════════════════════════════════════════════════════════════
-     C14 · 2027/2/14 CHANCE 出道十年 首場演唱會（前區、後區站立；左側座位區還沒開放）
+     C14 · 2027/2/14 CHANCE 出道十年 首場演唱會（VVIP 最前區、前區、一般區，全場站立）
      畫面流程照 12/27 生日會：活動頁 → 登入 → 結帳 → 付款面板 → 購買成功 → 我的票。
-     ✏️ 要改的字都在 C14 這一塊；前區、後區的價格和張數從後台場次資料讀。
+     ✏️ 要改的字都在 C14 這一塊；三種票的價格和張數從後台場次資料讀。
      ════════════════════════════════════════════════════════════════ */
   var C14 = {
     photo: "shop-assets/concert-0214/shop-portrait-test.jpg",   /* C1 · SHOP */
@@ -6274,14 +6274,23 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     tier: { vvip: "shop-assets/concert-0214/tier-vvip.jpg?v=2", vip: "shop-assets/concert-0214/showcase/vip.webp?v=2", ga: "shop-assets/concert-0214/tier-ga.jpg?v=2" },   /* 買完的票，每種票一張照片（1200×760，人在右、左邊留黑放字）；選票和結帳不放照片 */
     title: ["出道十年", "首場演唱會"],
     mail: "heartbeats0693@gmail.com",
-    tbd: { ga: 1 },   /* 張數還沒定的票種（跟購票須知一樣寫「待定」）；CÉON 定了就把那一個拿掉 */
-    doors: { vip: "17:00", ga: "17:10" },
-    /* 左側座位區：名稱、價錢、張數都還沒定（票務線在算），先留位置，不能買。定了再改這一行、接後台 */
-    side: { n: ["左側座位區", "Left side seats"], p: ["票價待定", "Price TBA"], d: ["坐著看，還沒開放購買", "Seated. Not on sale yet"] },
-    rules: ["購票成功後，入場 QR 會馬上出現在「我的票」，門票信裡也有。", "進場時間：前區 17:00、後區 17:10。", "前區、後區站立，同一區先到先站，晚到不保留位置。", "掃 QR 後換手環，請戴到散場。", "現場可能會核對購票姓名和手機後 4 碼。朋友轉讓給你的票，看 QR 就可以。", "票可以轉讓給朋友。轉讓連結 10 分鐘內有效，最晚 2/14 14:45 前收下。朋友收下後，你的 QR 才會失效。", "會場訊號不好的話，進場前先打開這張票。"]
+    tbd: {},   /* 張數還沒定的票種寫在這裡（例如 { ga: 1 }），畫面會寫「張數待定」 */
+    doors: { vvip: "17:00", vip: "17:00", ga: "17:10" },
+    /* 每種票包含什麼（CÉON 2027/1/1 拍板）。一對一是 50 位還是 30 位、要不要含數位專輯還沒定；感應入場還沒做，先用手機 QR */
+    perks: {
+      vvip: [["公開彩排", "Open rehearsal"], ["30 秒一對一", "30-sec one-to-one"], ["黑金 NFC 典藏票", "Black & gold NFC keepsake ticket"], ["完整演唱會", "The full show"]],
+      vip: [["公開彩排", "Open rehearsal"], ["十週年典藏票", "10th anniversary keepsake ticket"], ["完整演唱會", "The full show"]],
+      ga: [["完整演唱會", "The full show"]]
+    },
+    rules: ["購票成功後，入場 QR 會馬上出現在「我的票」，門票信裡也有。", "進場時間：VVIP 最前區和前區 17:00、一般區 17:10。", "全場站立，同一區先到先站，晚到不保留位置。", "掃 QR 後換手環，請戴到散場。", "現場可能會核對購票姓名和手機後 4 碼。朋友轉讓給你的票，看 QR 就可以。", "票可以轉讓給朋友。轉讓連結 10 分鐘內有效，最晚 2/14 14:45 前收下。朋友收下後，你的 QR 才會失效。", "會場訊號不好的話，進場前先打開這張票。"]
   };
   function is14(e) { return (e && typeof e === "object" ? e.id : e) === "meet-20270214"; }
   function c14Doors(k) { return C14.doors[k] || ""; }
+  function c14Perks(k, soon) {   /* soon＝最後加一行「還沒定的事」；定了就把那一行拿掉 */
+    var L = (C14.perks[k] || []).map(function (p) { return o14L(p[0], p[1]); });
+    return soon && L.length > 1 ? L.concat(o14L("時間和領取方式待公布", "Times and collection to be announced")) : L;
+  }
+  function c14PerkLine(k) { var L = c14Perks(k); return L.map(function (x, i) { return '<span style="display:inline-block">' + esc(x) + (i < L.length - 1 ? o14L("・", "\u00a0·\u00a0") : "") + '</span>'; }).join(""); }   /* 一項一項換行，不從字中間斷開 */
   BUY_TEXT["meet-20270214"] = { kicker: "CHANCE", title: ["THE SKY"], ticket: "演唱會門票", city: "TAIPEI", tag: "", short: "THE SKY", shared: [] };
   function c14Li(a) { return '<li>' + esc(a) + '</li>'; }
   /* B638T：這個帳號買過幾張。跟後台同一種算法：自己買的＋轉讓出去的都算，朋友送的不算；沒登入是 0 */
@@ -6338,7 +6347,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     var P = (ev.tiers || []).map(function (t) { return +t.price; }).filter(function (p) { return isFinite(p) && p > 0; });
     if (!P.length) return o14L("票價待公布", "Prices to come");
     var lo = Math.min.apply(null, P), hi = Math.max.apply(null, P);
-    return nt(lo) + (lo === hi ? "" : " – " + hi.toLocaleString("en-US")) + o14L(" · 前區、後區站立", " · Front & Back standing");
+    return nt(lo) + (lo === hi ? "" : " – " + hi.toLocaleString("en-US")) + o14L(" · 全場站立", " · All standing");
   }
   function n14Stamp() { return window.n14Seal ? window.n14Seal.ornament() : ""; }
 
@@ -6407,7 +6416,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   }
   function o14Tier() { var b = S.buy || {}, ev = buyEvent(b.evId) || buyEv(); return ev && (ev.tiers || []).filter(function (t) { return t.key === b.tier; })[0] || null; }
   function o14Name(T) { return r14Tn(T.key, T.name); }
-  function o14Sub(k) { return ({ vip: o14L("前區站立", "Standing"), ga: o14L("後區站立", "Standing") })[k] || ""; }
+  function o14Sub(k) { return ({ vvip: o14L("最前面站立", "Standing"), vip: o14L("前區站立", "Standing"), ga: o14L("一般區站立", "Standing") })[k] || ""; }
   function o14TiersHTML(ev, b) {
     t14Css();
     var options = (ev.tiers || []).map(function (t) { return { t: t, s: n14Supply(ev, t) }; });
@@ -6421,15 +6430,9 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       return '<button type="button" class="o14-t" role="radio" aria-checked="' + on + '" tabindex="' + (o === tab ? 0 : -1) +
         '" data-act="o14-tier" data-tier="' + esc(t.key) + '"' + (s.cap ? '' : ' disabled') + '>' +
         '<i class="rd" aria-hidden="true"></i><span class="n14-name">' + esc(o14Name(t)) + '</span><strong>' + price + '</strong>' +
-        '<span class="n14-door">' + esc(time) + '</span>' +
+        '<span class="n14-plus">' + c14PerkLine(t.key) + '</span><span class="n14-door">' + esc(time) + '</span>' +
         (note ? '<em>' + esc(note) + '</em>' : '') + '</button>';
-    }).join("") + o14SideHTML();
-  }
-  function o14SideHTML() {   /* 左側座位區先留位置：只看得到，不能選 */
-    var x = C14.side;
-    return '<button type="button" class="o14-t n14-soon" role="radio" aria-checked="false" tabindex="-1" disabled>' +
-      '<i class="rd" aria-hidden="true"></i><span class="n14-name">' + esc(o14L(x.n[0], x.n[1])) + '</span><strong>' + esc(o14L(x.p[0], x.p[1])) + '</strong>' +
-      '<span class="n14-door">' + esc(o14L(x.d[0], x.d[1])) + '</span></button>';
+    }).join("");
   }
   function o14QtyHTML(ev, T, b) {
     if (b.n14Checking) return '<span class="lb">' + o14L("確認保留張數中…", "Checking your hold…") + '</span>';
@@ -6628,7 +6631,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
       }
     } else {
       act = "co-pay";
-      meta = '<span class="n14-total' + (wmCode(b) ? ' wm14t' : '') + '">' + esc(sxEN() ? o14Name(T).replace(/ Standing$/, "") : o14Name(T)) + " × " + q + (wmCode(b) ? o14L("＋小卡", " + cards") : "") + '</span><b>' + nt(coTotal(ev, T, b)) + '</b>';
+      meta = '<span class="n14-total' + (wmCode(b) ? ' wm14t' : '') + '">' + esc(o14Name(T).replace(/ Standing$| 最前區$/, "")) + " × " + q + (wmCode(b) ? o14L("＋小卡", " + cards") : "") + '</span><b>' + nt(coTotal(ev, T, b)) + '</b>';
       if (!S.session) label = o14L("登入購票", "Sign in");
       else if (!n14Details()) label = o14L("填寫購票資料", "Add your details");
       else if (!b.tSeen) label = o14L("閱讀購票須知", "Read ticket rules");
@@ -6700,7 +6703,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     o14Fix(ev, T, b);
     return '<div class="o14"><header><button type="button" class="bk" data-act="back" aria-label="' + o14L("返回", "Back") + '"><i aria-hidden="true"></i></button><h1>' + (pre ? o14L("開賣前準備", "Get ready") : o14L("選票與結帳", "Tickets & checkout")) + '</h1><span></span></header><div class="o14-sc">' +
       o14EvHTML(ev) +
-      '<div class="hd"><h2 id="o14-h">' + o14L("選擇票種", "Choose a ticket") + '</h2><span class="sd">' + o14L("前區、後區站立，不選位", "Front & Back standing") + '</span></div>' +
+      '<div class="hd"><h2 id="o14-h">' + o14L("選擇票種", "Choose a ticket") + '</h2><span class="sd">' + o14L("全場站立，不選位", "All standing") + '</span></div>' +
       '<div class="tw"><button type="button" class="v3" data-act="o14-3d"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg><span>' + o14L("3D 看場地", "3D venue") + '</span></button></div>' +
       '<div class="ts" role="radiogroup" aria-labelledby="o14-h" data-o="t">' + o14TiersHTML(ev, b) + '</div><div class="qt" data-o="q">' + o14QtyHTML(ev, T, b) + '</div><div class="wm14a" data-o="c">' + wmCards(ev, T, b) + '</div>' +
       '<div class="hd"><h2>' + o14L("購票人", "Your details") + '</h2>' + (o14Me().full ? '<button type="button" class="lk" data-act="co-who" data-o="w">' + o14L("修改", "Edit") + '</button>' : '') + '</div><div class="wh">' + o14Who() + '</div>' +
@@ -6810,10 +6813,10 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
   function n14Venue(ev) {
     return { en: sxEN() ? 1 : 0, z: (ev && ev.tiers || []).map(function (t) {
       var supply = n14Supply(ev, t);
-      return { k: t.key, n: o14L(t.name, { vip:"Front", ga:"Back" }[t.key] || t.name),
+      return { k: t.key, n: o14L(t.name, { vvip:"VVIP", vip:"Front", ga:"General" }[t.key] || t.name),
         p: Number(t.price), c: t.cap, u: C14.tbd[t.key] ? 1 : 0, t: c14Doors(t.key), b: o14Sub(t.key),
         o: supply.cap > 0 ? 0 : 1, r: supply.reason, d: supply.short };
-    }), s: { n: o14L(C14.side.n[0], C14.side.n[1]), p: o14L(C14.side.p[0], C14.side.p[1]), d: o14L(C14.side.d[0], C14.side.d[1]) } };
+    }) };
   }
   function n14VenueSync(force) {
     if (!v3dEl || !v3dEl.classList.contains("on")) return;
@@ -6835,7 +6838,7 @@ var C128=["11011001100", "11001101100", "11001100110", "10010011000", "100100011
     e.addEventListener("keydown", function (v) { if (v.key === "Escape") { v.stopPropagation(); v3dClose(); } });
     f.addEventListener("load", bad); setTimeout(bad, 10000);
     e.__buyer = b; e.__key = JSON.stringify(q);
-    f.src = "venue3d-0214.html?v=13#" + encodeURIComponent(JSON.stringify(q));
+    f.src = "venue3d-0214.html?v=14#" + encodeURIComponent(JSON.stringify(q));
     document.body.appendChild(e); hap(6);
     hPush({ v3d: 1 });   /* 自己佔一筆瀏覽紀錄（層數不變）→ 手機的「上一頁」只關 3D，選票頁還在 */
   }
@@ -7014,18 +7017,18 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
   /* 入場票：一張票一個 QR；不印座位、不印編號 */
   /* ════════ R14 · 購票須知、這筆買的是、同意紀錄、朋友收票、付款畫面（Codex 設計，CÉON 12/23「照圖做」）════════
      須知全文只有一份原稿（rules-0214.py），前台和測試後台都從它產生。付款只換外觀和文字，刷卡流程還是 payNow → ecpgOpen。 */
-  var R14 = {"v":"test-4","label":{"zh":"測試第 4 版","en":"Test version 4"},"notice":{"zh":"待定","en":"To be announced"},"sale":{"zh":"待定","en":"To be announced"},"zh":{"q":[["前區、後區站立，不選位","同一區先到先站，晚到不保留位置",["依票種分批進場，不排序號。請不要替還沒進場的朋友佔位。","## 當天時間",["17:00","前區進場"],["17:10","後區進場"],["17:45","演出開始"],["19:15","演出結束"]]],["保留後有 10 分鐘付款","先鎖住名額才刷卡，沒鎖到就不刷卡",["只選票、還沒按「保留並填卡」，不會保留名額。","按下付款時，系統先鎖住你的名額，再向銀行刷卡。","銀行簡訊驗證時，名額最多再保留 15 分鐘。從按「保留並填卡」算起，合計最多 20 分鐘，以畫面上的時間為準。","超過時間還沒付款，名額會讓給下一位。","剩下的名額都有人在付款時，會暫時買不到，可以過幾分鐘再試。","關掉畫面不代表取消付款。離開後請到「我的票」看結果。"]],["不會自動換成別種票","付了款卻沒有名額，全額退款。結果沒出來前，請不要再付一次",["超過保留時間，銀行才回覆付款成功：同一種票還有名額，照常出票；名額不夠，不出票，全額退款，不收手續費。","看到刷卡失敗又收到銀行通知，請先到「我的票」看結果；還是不確定，寫信給我們查。","同一筆購票不小心付了兩次，只出一次票，多付的全額退回，不收手續費。","如果是另外再買的一筆，不算重複付款。請附上訂單資料，我們幫你核對。"]],["2/4（含）前可退票","手續費 10%。2/5 起不受理一般退換，可以轉讓。取消、改期等不是你造成的，全額退款",["## 2/4（含）前，每張退回",["前區 NT$2,880","退 NT$2,592"],["後區 NT$1,480","退 NT$1,332"],"寄信到 heartbeats0693@gmail.com，寫上購票 Email 和票號。以你寄出的時間為準，除了手續費，不收其他費用。","演出取消、改期、場地不能用，或其他不是你造成的原因，任何時候都全額退款。","主要演出者或主要內容有變動，我們會公告原因，並照規定辦理退費。","轉讓：到「我的票」送給朋友，朋友要在 2/14 14:45 前收下。只傳截圖不算轉讓。","收下後，你的 QR 會失效，朋友用自己的 QR 入場。收票不會重新計算退票期限。"]]],"more":[["票種和進場時間",["## 前區 NT$2,880","17:00 進場，前區站立。","## 後區 NT$1,480","17:10 進場，後區站立。","每個帳號合計最多買 5 張。付款中的訂單、轉讓出去的票也算在內。","販售張數：前區 110 張，後區待定。"]],["資料填錯、沒收到票",["買票要先登入，請填真實姓名和手機號碼，用來聯絡你和現場核對。我們會存進你的帳號，下次登入自動帶出來。","買完後，票會在「我的票」，也會寄到購票 Email。沒收到信，請先看「我的票」和垃圾信件，不要再買一次。","姓名、手機或 Email 填錯，請寫信到 heartbeats0693@gmail.com，附上票號和要改的地方。","改資料不等於轉讓。要給朋友用，請用「我的票」的轉讓。"]],["當天怎麼入場",["地點：NUZONE（統創企業大樓 2F），臺北市大安區市民大道三段 198 號 2 樓。","出示「我的票」或門票信裡的 QR，一個 QR 一個人入場。掃完會換手環，請戴到散場。","手機打不開票時，請到現場服務處：購票人報姓名和手機後 4 碼，朋友轉讓的票報票號。","演出中能不能拍照、錄影，以現場公告為準。","需要輪椅或其他協助，請在購票前先寫信給我們。"]],["主辦單位和聯絡信箱",[["主辦單位","夏米爾企業社"],["統一編號","38472654"],["地址","臺北市中正區懷寧街 76 號"],["聯絡信箱","heartbeats0693@gmail.com"],"寫信請附票號，簡單說明問題。請不要寄完整卡號、安全碼或銀行驗證碼。"]]]},"en":{"q":[["Front and Back are standing, no seat numbers","First come, first served in each area. Late arrivals do not keep a place",["Entry is by ticket type, with no queue numbers. Please do not save places for friends who are not inside yet.","## On the day",["17:00","Front doors"],["17:10","Back doors"],["17:45","Show starts"],["19:15","Show ends"]]],["10 minutes to pay after holding","We lock your place before charging. No place, no charge",["Choosing a ticket does not hold it. Your place is held only after you tap \"Hold and pay\".","When you tap Pay, we lock your place first, then ask your bank to charge your card.","During your bank's check, your place is held for up to 15 more minutes, up to 20 minutes in total. Please follow the time on screen.","If you do not pay in time, the place goes to the next person.","When all remaining places are being paid for, please try again in a few minutes.","Closing the screen does not cancel a payment. Please check the result in My tickets."]],["We never switch your ticket type","If you paid but there is no place, you get a full refund. Please do not pay again before the result shows",["If your bank confirms after the hold ends: you get your ticket if that type still has enough places. If not, no ticket is issued and you get a full refund with no fee.","If the card failed but your bank sent a notice, please check My tickets first. If you are still not sure, email us.","If the same purchase is paid twice, you get the tickets once and the extra payment is refunded in full with no fee.","A separate purchase is not a double payment. Send us the order details and we will check."]],["Refunds until Feb 4 (inclusive)","10% fee. From Feb 5, no ordinary refunds or exchanges, but you can transfer. Full refund if we cancel or reschedule",["## Refund per ticket until Feb 4",["Front NT$2,880","NT$2,592 back"],["Back NT$1,480","NT$1,332 back"],"Email heartbeats0693@gmail.com with your purchase email and ticket number. The time you send it counts. There is no charge other than the fee.","If the show is cancelled or rescheduled, the venue cannot be used, or for any other reason that is not your fault, you get a full refund at any time.","If the main performer or main content changes, we will announce why and handle refunds under the applicable rules.","To transfer: send the ticket from My tickets. Your friend must accept before 14:45 on Feb 14. A screenshot is not a transfer.","After that your QR stops working and your friend uses their own. Accepting a ticket does not restart the refund period."]]],"more":[["Ticket types and times",["## Front NT$2,880","Doors 17:00, standing in the front area.","## Back NT$1,480","Doors 17:10, standing in the back area.","Up to 5 tickets per account for all types together. Orders being paid and tickets you transferred also count.","On sale: 110 for Front. Back is to be announced."]],["Wrong details or no ticket email",["Please sign in and use your real name and phone number. We use them to contact you and for checks at the door, and save them to your account so they fill in next time you sign in.","Your tickets are in My tickets and in your email. If you cannot find the email, check My tickets and spam first. Please do not buy again.","If your name, phone or email is wrong, write to heartbeats0693@gmail.com with your ticket number and what to change.","Changing details is not a transfer. To give a ticket to a friend, use Transfer in My tickets."]],["How to get in",["Venue: NUZONE (2F, Uni-Innovation Landmark), 2F, No. 198, Sec. 3, Civic Blvd., Da'an Dist., Taipei.","Show the QR in My tickets or your ticket email. One QR admits one person. You get a wristband; please wear it until the end.","If your phone cannot open the ticket, go to the help desk. Buyers give their name and the last 4 digits of their phone. For a transferred ticket, give the ticket number.","Whether you can take photos or video during the show will be announced at the venue.","If you need wheelchair access or other help, please email us before you buy."]],["Organiser and contact",[["Organiser","夏米爾企業社"],["Tax ID","38472654"],["Address","No. 76, Huaining St., Zhongzheng Dist., Taipei"],["Email","heartbeats0693@gmail.com"],"Please include your ticket number. Never send your full card number, security code or bank code."]]]}};
+  var R14 = {"v":"test-5","label":{"zh":"測試第 5 版","en":"Test version 5"},"notice":{"zh":"待定","en":"To be announced"},"sale":{"zh":"待定","en":"To be announced"},"zh":{"q":[["全場站立，不選位","同一區先到先站，晚到不保留位置",["依票種分批進場，不排序號。請不要替還沒進場的朋友佔位。","## 當天時間",["17:00","VVIP 最前區、前區進場"],["17:10","一般區進場"],["17:45","演出開始"],["19:15","演出結束"],"公開彩排和 30 秒一對一的時間還沒定，定了會在這裡公告。","最前區不保證站第一排。"]],["保留後有 10 分鐘付款","先鎖住名額才刷卡，沒鎖到就不刷卡",["只選票、還沒按「保留並填卡」，不會保留名額。","按下付款時，系統先鎖住你的名額，再向銀行刷卡。","銀行簡訊驗證時，名額最多再保留 15 分鐘。從按「保留並填卡」算起，合計最多 20 分鐘，以畫面上的時間為準。","超過時間還沒付款，名額會讓給下一位。","剩下的名額都有人在付款時，會暫時買不到，可以過幾分鐘再試。","關掉畫面不代表取消付款。離開後請到「我的票」看結果。"]],["不會自動換成別種票","付了款卻沒有名額，全額退款。結果沒出來前，請不要再付一次",["超過保留時間，銀行才回覆付款成功：同一種票還有名額，照常出票；名額不夠，不出票，全額退款，不收手續費。","看到刷卡失敗又收到銀行通知，請先到「我的票」看結果；還是不確定，寫信給我們查。","同一筆購票不小心付了兩次，只出一次票，多付的全額退回，不收手續費。","如果是另外再買的一筆，不算重複付款。請附上訂單資料，我們幫你核對。"]],["2/4（含）前可退票","手續費 10%。2/5 起不受理一般退換，可以轉讓。取消、改期等不是你造成的，全額退款",["## 2/4（含）前，每張退回",["VVIP 最前區 NT$3,880","退 NT$3,492"],["前區 NT$2,680","退 NT$2,412"],["一般區 NT$1,980","退 NT$1,782"],"寄信到 heartbeats0693@gmail.com，寫上購票 Email 和票號。以你寄出的時間為準，除了手續費，不收其他費用。","演出取消、改期、場地不能用，或其他不是你造成的原因，任何時候都全額退款。","主要演出者或主要內容有變動，我們會公告原因，並照規定辦理退費。","轉讓：到「我的票」送給朋友，朋友要在 2/14 14:45 前收下。只傳截圖不算轉讓。","收下後，你的 QR 會失效，朋友用自己的 QR 入場。收票不會重新計算退票期限。"]]],"more":[["三種票的內容",["## VVIP 最前區 NT$3,880","17:00 進場，站在最前面。公開彩排、30 秒一對一、黑金 NFC 典藏票 1 張（裝在黑封裡）、完整演唱會。","## 前區 NT$2,680","17:00 進場，站在前區。公開彩排、十週年典藏票 1 張（裝在黑封裡）、完整演唱會。不含一對一。","## 一般區 NT$1,980","17:10 進場，站在一般區。完整演唱會。不含公開彩排、一對一和典藏票。","典藏票怎麼領還沒定，定了會在這裡公告。三種票都用手機 QR 入場。","每個帳號合計最多買 5 張。付款中的訂單、轉讓出去的票也算在內。","販售張數：VVIP 最前區 50 張、前區 100 張、一般區 300 張。場地確認後如有調整，會在這裡公告。"]],["資料填錯、沒收到票",["買票要先登入，請填真實姓名和手機號碼，用來聯絡你和現場核對。我們會存進你的帳號，下次登入自動帶出來。","買完後，票會在「我的票」，也會寄到購票 Email。沒收到信，請先看「我的票」和垃圾信件，不要再買一次。","姓名、手機或 Email 填錯，請寫信到 heartbeats0693@gmail.com，附上票號和要改的地方。","改資料不等於轉讓。要給朋友用，請用「我的票」的轉讓。"]],["當天怎麼入場",["地點：NUZONE（統創企業大樓 2F），臺北市大安區市民大道三段 198 號 2 樓。","出示「我的票」或門票信裡的 QR，一個 QR 一個人入場。掃完會換手環，請戴到散場。","手機打不開票時，請到現場服務處：購票人報姓名和手機後 4 碼，朋友轉讓的票報票號。","演出中能不能拍照、錄影，以現場公告為準。","需要輪椅或其他協助，請在購票前先寫信給我們。"]],["主辦單位和聯絡信箱",[["主辦單位","夏米爾企業社"],["統一編號","38472654"],["地址","臺北市中正區懷寧街 76 號"],["聯絡信箱","heartbeats0693@gmail.com"],"寫信請附票號，簡單說明問題。請不要寄完整卡號、安全碼或銀行驗證碼。"]]]},"en":{"q":[["All standing, no seat numbers","First come, first served in each area. Late arrivals do not keep a place",["Entry is by ticket type, with no queue numbers. Please do not save places for friends who are not inside yet.","## On the day",["17:00","VVIP and Front doors"],["17:10","General doors"],["17:45","Show starts"],["19:15","Show ends"],"Times for the open rehearsal and the 30-second one-to-one are not set yet. We will announce them here.","VVIP does not guarantee the first row."]],["10 minutes to pay after holding","We lock your place before charging. No place, no charge",["Choosing a ticket does not hold it. Your place is held only after you tap \"Hold and pay\".","When you tap Pay, we lock your place first, then ask your bank to charge your card.","During your bank's check, your place is held for up to 15 more minutes, up to 20 minutes in total. Please follow the time on screen.","If you do not pay in time, the place goes to the next person.","When all remaining places are being paid for, please try again in a few minutes.","Closing the screen does not cancel a payment. Please check the result in My tickets."]],["We never switch your ticket type","If you paid but there is no place, you get a full refund. Please do not pay again before the result shows",["If your bank confirms after the hold ends: you get your ticket if that type still has enough places. If not, no ticket is issued and you get a full refund with no fee.","If the card failed but your bank sent a notice, please check My tickets first. If you are still not sure, email us.","If the same purchase is paid twice, you get the tickets once and the extra payment is refunded in full with no fee.","A separate purchase is not a double payment. Send us the order details and we will check."]],["Refunds until Feb 4 (inclusive)","10% fee. From Feb 5, no ordinary refunds or exchanges, but you can transfer. Full refund if we cancel or reschedule",["## Refund per ticket until Feb 4",["VVIP NT$3,880","NT$3,492 back"],["Front NT$2,680","NT$2,412 back"],["General NT$1,980","NT$1,782 back"],"Email heartbeats0693@gmail.com with your purchase email and ticket number. The time you send it counts. There is no charge other than the fee.","If the show is cancelled or rescheduled, the venue cannot be used, or for any other reason that is not your fault, you get a full refund at any time.","If the main performer or main content changes, we will announce why and handle refunds under the applicable rules.","To transfer: send the ticket from My tickets. Your friend must accept before 14:45 on Feb 14. A screenshot is not a transfer.","After that your QR stops working and your friend uses their own. Accepting a ticket does not restart the refund period."]]],"more":[["What each ticket includes",["## VVIP NT$3,880","Doors 17:00, standing at the very front. Open rehearsal, 30-second one-to-one, 1 black and gold NFC keepsake ticket in a black sleeve, and the full show.","## Front NT$2,680","Doors 17:00, standing in the front area. Open rehearsal, 1 tenth anniversary keepsake ticket in a black sleeve, and the full show. No one-to-one.","## General NT$1,980","Doors 17:10, standing in the general area. The full show. No open rehearsal, one-to-one or keepsake ticket.","How to collect keepsake tickets is not set yet. We will announce it here. All tickets use the QR on your phone for entry.","Up to 5 tickets per account for all types together. Orders being paid and tickets you transferred also count.","On sale: 50 for VVIP, 100 for Front and 300 for General. If the venue changes these numbers, we will announce it here."]],["Wrong details or no ticket email",["Please sign in and use your real name and phone number. We use them to contact you and for checks at the door, and save them to your account so they fill in next time you sign in.","Your tickets are in My tickets and in your email. If you cannot find the email, check My tickets and spam first. Please do not buy again.","If your name, phone or email is wrong, write to heartbeats0693@gmail.com with your ticket number and what to change.","Changing details is not a transfer. To give a ticket to a friend, use Transfer in My tickets."]],["How to get in",["Venue: NUZONE (2F, Uni-Innovation Landmark), 2F, No. 198, Sec. 3, Civic Blvd., Da'an Dist., Taipei.","Show the QR in My tickets or your ticket email. One QR admits one person. You get a wristband; please wear it until the end.","If your phone cannot open the ticket, go to the help desk. Buyers give their name and the last 4 digits of their phone. For a transferred ticket, give the ticket number.","Whether you can take photos or video during the show will be announced at the venue.","If you need wheelchair access or other help, please email us before you buy."]],["Organiser and contact",[["Organiser","夏米爾企業社"],["Tax ID","38472654"],["Address","No. 76, Huaining St., Zhongzheng Dist., Taipei"],["Email","heartbeats0693@gmail.com"],"Please include your ticket number. Never send your full card number, security code or bank code."]]]}};
   function r14Late() { return Date.now() >= Date.parse("2027-02-05T00:00:00+08:00"); }   /* 2/5 起：不能再顯示「可以退多少」 */
   function r14Fee(p) { return Math.round(Number(p || 0) * 0.1); }
-  function r14Tn(k, zh) { return sxEN() ? { vvip: "1V1", vip: "Front Standing", ga: "Back Standing" }[k] || zh || "" : zh || ""; }   /* 跟後台、門票信的英文名一樣；只寫 Back 會像「返回」 */
+  function r14Tn(k, zh) { return sxEN() ? { vvip: "VVIP", vip: "Front Standing", ga: "General Standing" }[k] || zh || "" : zh || ""; }   /* 跟後台、門票信的英文名一樣；只寫 Back 會像「返回」 */
   function r14KV(rows) { return '<dl class="r14-kv">' + rows.filter(Boolean).map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + r.slice(1).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join("") + '</dd></div>'; }).join("") + '</dl>'; }
   function r14At(k) { return [o14L("幾點到", "Arrive")].concat(c14Doors(k) ? [o14L("2/14 " + c14Doors(k) + " 進場", "Feb 14, doors " + c14Doors(k)), o14L("17:45 開演", "Show 17:45")] : [o14L("2/14 17:45 開演", "Feb 14, show 17:45")]); }
-  function r14Pos(k) { var p = { vip: o14L("前區站立，不選位", "Front area, standing"), ga: o14L("後區站立，不選位", "Back area, standing") }[k]; return p ? [o14L("位置", "Area"), p] : null; }
+  function r14Pos(k) { var p = { vvip: o14L("最前區站立，不選位，不保證第一排", "Very front, standing. First row not guaranteed"), vip: o14L("前區站立，不選位", "Front area, standing"), ga: o14L("一般區站立，不選位", "General area, standing") }[k]; return p ? [o14L("位置", "Area"), p] : null; }
   function r14BuyHTML(ev, T, b) {   /* 這筆買的是：跟著票種和張數變 */
     if (!T || !o14Cap(ev, T)) return "";
     var q = tQ(b, T), fee = r14Fee(T.price) * q, k = T.key;
     return '<div class="hd"><h2>' + o14L("確認票券", "Review tickets") + '</h2></div><div class="r14-card">' + r14KV([
-      [o14L("票種", "Ticket"), o14L(T.name + " × " + q + " 張", o14Name(T) + " × " + q)], wmCode(b) ? [o14L("加購小卡", "Photo cards")].concat(wmOf(wmCode(b)).map(function (x) { return x.name + " × " + x.n; }), o14L("2/14 現場領取", "Pick up at the concert")) : null, r14At(k), r14Pos(k),
+      [o14L("票種", "Ticket"), o14L(T.name + " × " + q + " 張", o14Name(T) + " × " + q)], wmCode(b) ? [o14L("加購小卡", "Photo cards")].concat(wmOf(wmCode(b)).map(function (x) { return x.name + " × " + x.n; }), o14L("2/14 現場領取", "Pick up at the concert")) : null, [o14L("包含", "Includes")].concat(c14Perks(k, 1)), r14At(k), r14Pos(k),
       [o14L("付款方式", "Payment"), o14L("信用卡，保留後 10 分鐘內付完", "Credit card, within 10 minutes of holding")]
     ].concat(r14Late() ? [[o14L("退票", "Refunds"), o14L("一般退票期限已過", "The refund period has ended"), o14L("可在 2/14 14:45 前轉讓", "You can transfer before 14:45, Feb 14")]] : [
       [o14L("2/4（含）前", "Refund by Feb 4"), (q > 1 ? o14L(q + " 張全退，", "All " + q + ": ") : "") + o14L("退 " + nt(T.price * q - fee), nt(T.price * q - fee) + " back"), o14L("手續費 " + nt(fee), nt(fee) + " fee")],
@@ -7044,7 +7047,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     function block(x) {
       if (L !== "en" || !current || past) return r14Block(x);
       function caption(t) {
-        return typeof t !== "string" ? t : t.replace(/Hold and pay/g,"Hold & enter card").replace(/Front doors/g,"Front area opens").replace(/Back doors/g,"Back area opens");
+        return typeof t !== "string" ? t : t.replace(/Hold and pay/g,"Hold & enter card").replace(/VVIP and Front doors/g,"VVIP and Front areas open").replace(/General doors/g,"General area opens");
       }
       return r14Block(Array.isArray(x) ? x.map(caption) : caption(x));
     }
@@ -7152,7 +7155,7 @@ html:has(#tk-test-banner) .o14{--st:calc(env(safe-area-inset-top) + 40px)}\
     S.accEv = ev.id; S.accV = j.rules || R14.v; S.accOk = false; c14Css(); o14Css(); r14Css();
     sheet('<div class="o14 a14"><header><button type="button" class="bk" data-sact="close" aria-label="' + o14L("返回", "Back") + '"><i aria-hidden="true"></i></button><h1>' + o14L("收下門票", "Accept ticket") + '</h1><span></span></header><div class="o14-sc">' + o14EvHTML(ev) +
       '<div class="hd"><h2>' + o14L("朋友送你一張票", "A friend sent you a ticket") + '</h2></div><div class="r14-card">' + r14KV([
-        [o14L("票種", "Ticket"), r14Tn(k, j.tierName) + o14L(" × 1 張", " × 1")], r14At(k), r14Pos(k),
+        [o14L("票種", "Ticket"), r14Tn(k, j.tierName) + o14L(" × 1 張", " × 1")], [o14L("包含", "Includes")].concat(c14Perks(k, 1)), r14At(k), r14Pos(k),
         r14Late() ? [o14L("退票", "Refunds"), o14L("一般退票期限已過", "The refund period has ended")] : [o14L("退票", "Refunds"), o14L("2/4（含）前可退，手續費 10%", "Until Feb 4, 10% fee"), o14L("收票不會重新計算期限", "Accepting does not restart it")],
         Number(j.exp) > 0 ? [o14L("收票期限", "Accept by"), o14L(hm(new Date(j.exp).toISOString()) + " 前", "Before " + hm(new Date(j.exp).toISOString()) + " (Taipei time)"), o14L("過了請朋友再傳一次連結", "After that, ask your friend for a new link")] : [o14L("收票期限", "Accept by"), o14L("2/14 14:45 前", "Feb 14, before 14:45")]]) + '</div><p class="r14-n">' + o14L("收下後，朋友的 QR 會失效，請用你自己的\u00a0QR\u00a0入場。", "After you accept, your friend’s QR stops working. Please enter with your own QR.") + '</p>' +
       holderPartHTML() + '<div class="ag">' + a14Ck() + '</div><div id="tk-accarea">' + (ok ? btn : loginPartHTML(o14L("登入並收下", "Sign in and accept"), o14L("用 Email 登入，不用先註冊。票會收進這個帳號。", "Sign in with your email. No sign-up needed. The ticket goes into this account."))) + '</div></div></div>');
@@ -7391,10 +7394,10 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
   }
   /* 2/14 頁面的英文（英文手機自動換；中文手機不動） */
   var C14_EN = {
-    "前區、後區站立・不選座位": "Front & Back standing", "進場時間：前區 17:00、後區 17:10。": "Doors: Front 17:00, Back 17:10.", "前區、後區站立，同一區先到先站，晚到不保留位置。": "Front and Back are standing. First come, first served within each area; places are not held for late arrivals.",
+    "全場站立・不選座位": "All standing", "進場時間：VVIP 最前區和前區 17:00、一般區 17:10。": "Doors: VVIP and Front 17:00, General 17:10.", "全場站立，同一區先到先站，晚到不保留位置。": "All standing. First come, first served within each area; places are not held for late arrivals.",
     "出道十年": "10 years on", "首場演唱會": "First concert", "出道十年 首場演唱會": "10\u00a0years\u00a0on, first\u00a0concert", "CHANCE 出道十年 首場演唱會": "CHANCE: 10\u00a0years\u00a0on, first\u00a0concert",
     "返回": "Back", "我的票": "My tickets", "沒有": "Not included", "看票種": "See tickets",
-    "你已經有這張票了": "You already have this ticket", "買 前區": "Buy Front Standing", "買 後區": "Buy Back Standing",
+    "你已經有這張票了": "You already have this ticket", "買 前區": "Buy Front Standing", "買 一般區": "Buy General Standing", "買 VVIP 最前區": "Buy VVIP",
     "銀行還沒回覆這筆付款。請等 1 分鐘再按一次「付款」，會先幫你查有沒有扣到，不會重複扣款。": "Your bank has not replied yet. Wait 1 minute, then tap Pay again. We check first, so you will not be charged twice.",
     "網路斷了，正在確認有沒有付成功，先別再付。": "Connection lost. Checking your payment, please do not pay again.",
     "正在付款，請等一下，不要關掉。": "Payment in progress. Please wait and keep this open.",
@@ -7405,11 +7408,11 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     "這張票你已經在另一個視窗付好了，請到「我的票」看。這次沒有扣款。": "You already paid for this ticket in another window. See My tickets. You have not been charged this time.", "你在另一個視窗開了新的付款，請在那邊付。這裡沒有扣款。": "You started a new payment in another window. Please pay there. You have not been charged here.",
     "NUZONE（統創企業大樓 2F）": "NUZONE (2F, Uni-Innovation Landmark)", "臺北市大安區市民大道三段 198 號 2 樓": "2F, No. 198, Sec. 3, Civic Blvd., Da'an Dist., Taipei",
     "進場": "Doors", "起分批進場": "First entry", "每個帳號最多 5 張": "Up to 5 per account", "開始": "Starts", "選擇票種": "Choose your ticket",
-    "1V1 席": "1V1", "前區": "Front Standing", "後區": "Back Standing", "購買 前區": "Buy Front Standing", "購買 後區": "Buy Back Standing", "更換票種": "Change ticket",
-    "17:00 進場・站前區": "Doors 17:00 · front area", "17:10 進場・站後區": "Doors 17:10 · back area",
+    "VVIP 最前區": "VVIP", "前區": "Front Standing", "一般區": "General Standing", "購買 VVIP 最前區": "Buy VVIP", "購買 前區": "Buy Front Standing", "購買 一般區": "Buy General Standing", "更換票種": "Change ticket",
+    "17:00 進場・站前區": "Doors 17:00 · front area", "17:10 進場・站一般區": "Doors 17:10 · general area",
     "張數待定": "Quantity to be announced",
     "演唱會資訊": "Concert info", "當天時間": "Schedule", "地點": "Venue", "站位": "Standing", "有問題": "Questions", "請寫信到": "Email us at",
-    "前區進場": "Front area entry", "後區進場": "Back area entry", "演出開始": "Show starts",
+    "前區進場": "Front area entry", "一般區進場": "General area entry", "演出開始": "Show starts",
     "購票須知": "Ticket terms", "買票前一定要知道": "Before you buy", "閱讀完整購票須知 ›": "Read the full ticket terms ›", "公告日期：測試版，還沒正式公告": "Published: test version, not announced yet",
     "票種與內容": "Tickets", "進場與站位": "Entry and standing", "進場時掃 QR 換手環，三種票的手環顏色不同，請戴到散場。": "Your QR is scanned at entry and you get a wristband. Each ticket type has its own colour. Please wear it until the end.", "需要輪椅或其他協助，請在購票前先寫信給我們。": "If you need wheelchair access or other help, please email us before you buy.",
     "購票與付款": "Buying and paying", "每個帳號最多買 5 張，三種票合計（付款中的訂單、轉讓出去的票也算）。票會寄到同一個 Email，也會放進「我的票」。": "Up to 5 tickets per account, all ticket types together (orders being paid and tickets you transferred away also count). Tickets are emailed to you and saved in My tickets.", "請填真實姓名和手機號碼，只用在這場活動的現場核對。": "Please enter your real name and mobile number. They are only used for checks at this event.", "超過時間才付款成功：同一種票的名額還夠就照常出票；不夠就不出票，全額退款，不會改成別種票。": "If payment goes through late: you still get your tickets if that ticket type has enough left. If not, no ticket is issued and you get a full refund; we never switch you to another ticket type.",
@@ -7423,7 +7426,7 @@ html:not([lang^=zh]) .c14-tx h1{letter-spacing:.02em;margin-right:0}\
     var t = String(s).trim(); if (!t) return s; var m, o = C14_EN[t];
     if (!o && (m = /^限量 (\d+) 張$/.exec(t))) o = "Limited to " + m[1];
     if (!o && (m = /^剩 (\d+) 張$/.exec(t))) o = m[1] + " left";
-    if (!o && (m = /^(1V1 席|前區|後區)( ×\d+)$/.exec(t))) o = C14_EN[m[1]] + m[2];
+    if (!o && (m = /^(VVIP 最前區|前區|一般區)( ×\d+)$/.exec(t))) o = C14_EN[m[1]] + m[2];
     if (!o && (m = /^(NT\$[\d,]+) 起$/.exec(t))) o = m[1] + " & up";
     if (!o && (m = /^(\d+\/\d+\/\d+)（([日一二三四五六])）(\d\d:\d\d)$/.exec(t))) o = m[1] + " (" + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]["日一二三四五六".indexOf(m[2])] + ") " + m[3];
     if (!o && (m = /^(\d+\/\d+)\((\w{3})\)\s*(\d\d:\d\d.*)$/.exec(t))) o = m[1] + " (" + m[2] + ") " + m[3];
